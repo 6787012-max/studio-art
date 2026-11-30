@@ -78,7 +78,7 @@ window.STORY = function (K) {
     g.add(box(.06, .6, .8, W, { pos: [-.57, .3, 0] }));                          // left side
     g.add(box(.06, .6, .8, W, { pos: [.57, .3, 0] }));                           // right side
     g.add(box(1.2, .6, .06, 0xc08a52, { pos: [0, .3, .37] }));                   // front
-    const lab = texPlane(.6, .18, drawPlain('קוביות'), { cw: 512 }); lab.position.set(0, .12, .405); g.add(lab);
+    const lab = texPlane(.5, .15, drawPlain('קוביות'), { cw: 512 }); lab.position.set(.12, .12, .405); g.add(lab);
     const f = face(Wd, { w: .4, parent: g, pos: [0, .42, .42], seed });
     return { g, f };
   }
@@ -159,7 +159,7 @@ window.STORY = function (K) {
     [3.5, HH(truck([c.wide[0], c.wide[1], -1.0], { dur: 3.5, dist0: (c.wd || 6.4) * Z, dist1: ((c.wd || 6.4) - .2) * Z, h0: .6, h1: .5, a0: -8, a1: 8, fov0: 42, fov1: 42 }), n)],
     [4.0, HH(punch(pushIn(c.med, { dur: 4.0, dist0: 3.4 * Z, dist1: 3.0 * Z, h0: .3, h1: .3, a0: 8, a1: -6, fov0: 42, fov1: 40 }), [c.pm]), n + 1)],
     [3.5, HH(punch(insert(c.ins, { dur: 3.5, dist0: 2.6 * Z, dist1: 2.5 * Z, h0: .2, h1: .25, a0: -10, a1: 8, fov0: 36, fov1: 34 }), [c.pi]), n + 2)],
-    [3.0, HH(lowHero([0, 1.0, 0], { dur: 3.0, dist0: 3.4 * Z, dist1: 3.6 * Z, h0: -.1, h1: -.05, a0: -10, a1: -2, fov0: 42, fov1: 40 }), n + 3)]
+    [3.0, HH(lowHero([0, .45, 0], { dur: 3.0, dist0: 3.4 * Z, dist1: 3.6 * Z, h0: -.1, h1: -.05, a0: -10, a1: -2, fov0: 42, fov1: 40 }), n + 3)]
   ]);
 
   // ---------------------------------------------------------------- 0. HOOK 0-14: extreme close-up on the cube's face, pull out; a tower of planks tumbles; the blocks lie on the floor; "?" above
@@ -178,11 +178,11 @@ window.STORY = function (K) {
       bx.f.set(t, { talk: 0, smile: -.1, look: [-.2, 0] });
       qT.set([CUB[0], 2.1, CUB[1]], popE(P(1.4, 2.2, t)) * NUM, .05 * Math.sin(t * 4));
     });
-    Wd.center = [0, 0]; Wd.occ = [qT.g]; Wd.qPos = [CUB[0], CUB[1]]; Wd.qSize = .9;
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [qT.g]; Wd.qPos = [CUB[0], CUB[1]]; Wd.qSize = .9;
     Wd.cam = cuts([
       [3.6, HH(pullOut([CUB[0], .55, CUB[1] + .4], { dur: 3.6, dist0: .7, dist1: 2.2, h0: .35, h1: .5, a0: -10, a1: 8, fov0: 30, fov1: 38 }), 1)],
-      [4.4, HH(punch(truck([.1, 1.0, .3], { dur: 4.4, dist0: 3.4, dist1: 3.4, h0: .4, h1: .4, a0: -12, a1: 12, fov0: 40, fov1: 40 }), [2.4]), 2)],
-      [6.0, HH(pullOut([0, 1.1, 0], { dur: 6.0, dist0: 3.2, dist1: 4.6, h0: .4, h1: .7, a0: 6, a1: -6, fov0: 40, fov1: 42 }), 3)]
+      [4.4, HH(punch(truck([-.7, .45, .3], { dur: 4.4, dist0: 3.4, dist1: 3.4, h0: .4, h1: .4, a0: -12, a1: 12, fov0: 40, fov1: 40 }), [2.4]), 2)],
+      [6.0, HH(pullOut([-.5, .5, 0], { dur: 6.0, dist0: 3.2, dist1: 4.6, h0: .4, h1: .7, a0: 6, a1: -6, fov0: 40, fov1: 42 }), 3)]
     ]);
     return Wd;
   }
@@ -202,8 +202,8 @@ window.STORY = function (K) {
       bx.f.set(t, { talk: 0, smile: .1, look: [-.3, 0] });
       tN.set([0, LABY, TAGZ], popE(P(10.0, 11.0, t)) * NUM, 0);
     });
-    Wd.center = [0, 0]; Wd.occ = [tN.g];
-    Wd.cam = std(4, { wide: [0, 1.2, 0], wd: 2.6, med: [.4, 1.1, -.4], pm: 5.4, ins: [FLD[0], .8, -.6], pi: 9.0 });
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [tN.g];
+    Wd.cam = std(4, { wide: [-.55, .45, 0], wd: 2.6, med: [.4, .45, -.4], pm: 5.4, ins: [.9, .45, -.6], pi: 9.0 });
     return Wd;
   }
 
@@ -227,8 +227,8 @@ window.STORY = function (K) {
       bx.f.set(t, { talk: 0, smile: .1, look: [.2, 0] });
       tN.set([0, LABY, TAGZ], popE(P(3.8, 4.6, t)) * NUM, 0);
     });
-    Wd.center = [0, 0]; Wd.occ = [tN.g];
-    Wd.cam = std(8, { wide: [.6, 1.2, 0], wd: 2.6, med: [FLD[0] * .5, 1.1, -.4], pm: 5.4, ins: [FLD[0], .8, -.6], pi: 9.4 });
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [tN.g];
+    Wd.cam = std(8, { wide: [.6, .45, 0], wd: 2.6, med: [FLD[0] * .5, .45, -.4], pm: 5.4, ins: [.9, .45, -.6], pi: 9.4 });
     return Wd;
   }
 
@@ -261,8 +261,8 @@ window.STORY = function (K) {
       sk.set([-1.6, 1.2, .4], P(8.0, 8.6, t), 1.0);
       tN.set([0, LABY, TAGZ], popE(P(10.0, 10.8, t)) * NUM, 0);
     });
-    Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
-    Wd.cam = std(12, { wide: [-.5, 1.2, 0], wd: 2.6, med: [-.9, 1.0, -.4], pm: 6.0, ins: [-1.4, .9, -.6], pi: 8.0 });
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
+    Wd.cam = std(12, { wide: [-.5, .45, 0], wd: 2.6, med: [-.9, .45, -.4], pm: 6.0, ins: [-1.4, .45, -.6], pi: 8.0 });
     return Wd;
   }
 
@@ -296,13 +296,13 @@ window.STORY = function (K) {
       sk.set([BOX[0], 1.25, BOX[1]], P(13.0, 13.4, t), 1.0);
       t3.set([0, LABY, TAGZ], popE(P(13.2, 14.0, t)) * NUM, 0);
     });
-    Wd.center = [0, 0]; Wd.occ = [t1.g, t2.g, t3.g, chk.g];
-    const C4 = [0, 1.2, -1.0];
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [t1.g, t2.g, t3.g, chk.g];
+    const C4 = [0, .45, -1.0];
     Wd.cam = cuts([
-      [3.5, HH(truck([0, 1.2, -1.0], { dur: 3.5, dist0: 3.6, dist1: 3.4, h0: .6, h1: .5, a0: -8, a1: 8, fov0: 42, fov1: 42 }), 16)],
+      [3.5, HH(truck([0, .45, -1.0], { dur: 3.5, dist0: 3.6, dist1: 3.4, h0: .6, h1: .5, a0: -8, a1: 8, fov0: 42, fov1: 42 }), 16)],
       [4.0, HH(punch(pushIn(C4, { dur: 4.0, dist0: 4.9, dist1: 4.6, h0: .5, h1: .5, a0: 8, a1: -6, fov0: 40, fov1: 40 }), [6.6]), 17)],
-      [3.5, HH(punch(insert([BOX[0], .9, -.6], { dur: 3.5, dist0: 4.2, dist1: 3.9, h0: .3, h1: .3, a0: -10, a1: 8, fov0: 36, fov1: 34 }), [5.8]), 18)],
-      [5.0, HH(pullOut([0, 1.1, -.8], { dur: 5.0, dist0: 5.0, dist1: 4.8, h0: .5, h1: .6, a0: 6, a1: -6, fov0: 40, fov1: 42 }), 19)]
+      [3.5, HH(punch(insert([BOX[0], .45, -.6], { dur: 3.5, dist0: 4.2, dist1: 3.9, h0: .3, h1: .3, a0: -10, a1: 8, fov0: 36, fov1: 34 }), [5.8]), 18)],
+      [5.0, HH(pullOut([0, .45, -.8], { dur: 5.0, dist0: 5.0, dist1: 4.8, h0: .5, h1: .6, a0: 6, a1: -6, fov0: 40, fov1: 42 }), 19)]
     ]);
     return Wd;
   }
@@ -334,8 +334,8 @@ window.STORY = function (K) {
       bx.f.set(t, { talk: 0, smile: .5, look: [-.2, 0] });
       tN.set([0, LABY, TAGZ], popE(P(9.0, 9.8, t)) * NUM, 0);
     });
-    Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
-    Wd.cam = std(16, { wide: [0, 1.2, 0], wd: 2.6, med: [-.2, 1.1, -.4], pm: 4.4, ins: [0, .9, -.6], pi: 8.0 });
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
+    Wd.cam = std(16, { wide: [0, .45, 0], wd: 2.6, med: [-.2, .45, -.4], pm: 4.4, ins: [0, .45, -.6], pi: 8.0 });
     return Wd;
   }
 
@@ -363,8 +363,8 @@ window.STORY = function (K) {
       bx.f.set(t, { talk: 0, smile: .6, look: [-.3, 0] });
       tN.set([0, LABY, TAGZ], popE(P(9.0, 9.8, t)) * NUM, 0);
     });
-    Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
-    Wd.cam = std(20, { wide: [0, 1.2, 0], wd: 2.6, med: [0, 1.1, -.4], pm: 6.0, ins: [CUB[0], 1.0, -.6], pi: 8.6 });
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
+    Wd.cam = std(20, { wide: [0, .45, 0], wd: 2.6, med: [0, .45, -.4], pm: 6.0, ins: [CUB[0], .45, -.6], pi: 8.6 });
     return Wd;
   }
 
@@ -372,20 +372,20 @@ window.STORY = function (K) {
   function answerBg(dur) {
     const Wd = kW(); sceneSet(Wd);
     const bx = mkToyBox(Wd, BOX, SEED_BOX);
-    const cube = mkCube(Wd, [.9, .3], SEED_CUBE);
+    const cube = mkCube(Wd, [1.5, .3], SEED_CUBE); cube.g.position.y = 1.1; Wd.add(box(1.4, 1.1, 1.2, 0xc9a27a, { pos: [1.5, .55, .3] }));
     const home = [[-1.85, .16, .2], [-1.6, .16, .2], [-1.35, .16, .2], [-1.85, .16, .6], [-1.6, .16, .6], [-1.35, .16, .6], [-1.6, .36, .4], [-1.35, .36, .4]];
     const COLS = [RED, YEL, BLU, RED, YEL, BLU, RED, YEL];
     const stat = COLS.slice(0, 7).map(c => mkBlock(Wd, c));
-    const hopper = mkBlock(Wd, BLU);
+    const hopper = mkBlock(Wd, BLU); bx.g.position.y = 1.2; Wd.add(box(1.4, 1.2, 1.2, 0xc9a27a, { pos: [-1.6, .6, .4] }));
     Wd.on(t => {
-      stat.forEach((m, i) => m.position.set(home[i][0], home[i][1] + .006 * Math.sin(t * 2 + i), home[i][2]));
-      const p = pathAt(t, [[0, [0, .1, 1.2]], [12, [0, .1, 1.2]], [14.5, home[7]], [dur, home[7]]]);
+      stat.forEach((m, i) => m.position.set(home[i][0], home[i][1] + 1.2 + .006 * Math.sin(t * 2 + i), home[i][2]));
+      const p = pathAt(t, [[0, [0, .1, 1.2]], [12, [0, .1, 1.2]], [14.5, [home[7][0], home[7][1] + 1.2, home[7][2]]], [dur, [home[7][0], home[7][1] + 1.2, home[7][2]]]]);
       hopper.position.set(p[0], p[1], p[2]);
       cube.g.rotation.y = .2 * Math.sin(t * .8);
       cube.f.set(t, { talk: .3 * talkAmt(t, SEED_CUBE), smile: 1, look: [-.5, 0] });
       bx.f.set(t, { talk: .3 * talkAmt(t, SEED_BOX), smile: 1, look: [.3, 0] });
     });
-    Wd.center = [0, 0]; Wd.occ = []; Wd.ansD = 6.4;
+    Wd.heroes = [cube.g, bx.g]; Wd.center = [0, 0]; Wd.occ = []; Wd.ansD = 6.4;
     Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: .1, h1: 1.1, a0: 8, a1: -6, fov0: 42, fov1: 42, ease: 'out' }), 28)]]);
     return Wd;
   }
