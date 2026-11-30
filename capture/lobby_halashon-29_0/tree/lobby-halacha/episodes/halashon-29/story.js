@@ -131,13 +131,23 @@ window.STORY = function (K) {
   }
 
   // ---------------------------------------------------------------- the family tree made only of books on the back wall: two old books on top, the blue siddur below, golden lines between; set(k) lights the joints
-  function tree(Wd) {
-    const mk = (x, y, col) => { const b = box(.62, .85, .14, col); b.position.set(x, y, WALL_Z); Wd.add(b); return b; };
-    mk(-2.4, 2.9, OLDC); mk(-1.0, 2.9, OLDC); mk(-1.7, 1.95, BLUE);
-    link(Wd, [-2.4, 2.475, WALL_Z + .08], [-1.7, 2.375, WALL_Z + .08]);
-    link(Wd, [-1.0, 2.475, WALL_Z + .08], [-1.7, 2.375, WALL_Z + .08]);
-    const glows = [[-2.05, 2.425], [-1.35, 2.425]].map(([x, y]) => { const b = ball(.07, GOLD); b.position.set(x, y, WALL_Z + .12); b.scale.setScalar(.001); Wd.add(b); return b; });
-    return { set(k) { glows.forEach(b => b.scale.setScalar(Math.max(.001, k))); } };
+  function tree(Wd) { return { set() {} }; }   // the wall tree was removed: the wall stays plain
+
+  // beat 2 only: a wooden shelf on the back wall with three books in ONE row (right to left: old, old, small blue); golden dots run along the shelf; set(k) lights the dots
+  function shelfBooks(Wd) {
+    const SY = 2.3, SZ = -4.1, WOODC = 0x9a6a3a;
+    Wd.add(box(3.6, .08, .5, WOODC, { pos: [.8, SY, SZ] }));
+    [-.9, 2.5].forEach(x => Wd.add(box(.08, .32, .5, WOODC, { pos: [x, SY - .2, SZ] })));
+    const bookAt = (x, h, col) => {
+      const g = new THREE.Group(); g.position.set(x, SY + .04, SZ); Wd.add(g);
+      g.add(box(.36, h, .4, col, { pos: [0, h / 2, 0] }));
+      g.add(box(.07, h - .06, .02, INK, { pos: [-.12, h / 2, .21] }));
+      g.add(box(.2, h - .14, .02, CREAM, { pos: [.07, h / 2, .21] }));
+      [.22, .78].forEach(u => g.add(box(.36, .03, .42, GOLD, { pos: [0, h * u, 0] })));
+    };
+    bookAt(1.6, .8, OLDC); bookAt(.8, .8, OLDC); bookAt(0, .55, BLUE);
+    const dots = [-.4, .4, 1.2, 2.0].map(x => { const d = ball(.04, GOLD); d.position.set(x, SY + .12, SZ + .27); Wd.add(d); return d; });
+    return { set(k) { dots.forEach(d => d.scale.setScalar(Math.max(.001, k))); } };
   }
 
   // ---------------------------------------------------------------- the golden dotted thread between the old book and the friend
@@ -176,7 +186,7 @@ window.STORY = function (K) {
 
   // ================================================================ HOOK (14 s): extreme close-up on the trembling bubble, which whispers next to the old book; the golden thread goes to the friend who does not know; pulls out; "?" above
   function hook(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd);
+    const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const qq = tag(Wd, .8, .8, '?', ...TAG_GOLD);
     Wd.qPos = [BUB[0] + .3, BUB[2] + .6];
     Wd.occ = [S.old.g, S.fr.g]; Wd.center = [-1.8, 1.2];
@@ -190,7 +200,7 @@ window.STORY = function (K) {
       qq.set([BUB[0] + .3, 2.3 + .05 * Math.sin(t * 1.7), BUB[2] + .6], popE(P(1.4, 2.2, t)));
     });
     Wd.cam = cuts([
-      [4, HH(pullOut(BUB, { dur: 4, dist0: 1.3, dist1: 4.2, h0: .4, h1: 1.7, a0: 6, a1: -6, fov0: 36, fov1: 44 }), 51)],
+      [4, HH(pullOut([BUB[0], BUB[1] + LIFT, BUB[2]], { dur: 4, dist0: 1.3, dist1: 4.2, h0: .4, h1: 1.7, a0: 6, a1: -6, fov0: 36, fov1: 44 }), 51)],
       [3.5, HH(truck([-1.8, 1.2, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 52)],
       [3.5, HH(insert([OLD[0], 1.4, PZ], { dur: 3.5, dist0: 5.6, dist1: 5.2, h0: 1.3, h1: 1.4, a0: -6, a1: 6, fov0: 40, fov1: 40 }), 53)],
       [3, HH(crane([-1.8, 1.4, PZ], { dur: 3, dist0: 6.5, dist1: 6.2, h0: .8, h1: 2.0, a0: -6, a1: 6, fov0: 42, fov1: 40 }), 54)]]);
@@ -199,7 +209,7 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 1 (14 s): the book opens, a ring of light surrounds the friend; the ink blot "אמת" floats in from the bubble; the friend dims and sinks = disgrace; tag "דבר מבזה"
   function beat1(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd);
+    const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const rg = ring(Wd, [FR[0], FR[1] + .3, FR[2]], .6, 12, GOLD, .05);
     const tTitle = tag(Wd, 1.7, .4, 'חפץ חיים', ...TAG_GOLD);
     const tAm = tag(Wd, .9, .3, 'אמת', ...TAG_NEU);
@@ -233,29 +243,30 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 2 (14 s, bad): the tree of books lights up; the bubble throws the ink blot onto the old book; the blot slides down the golden thread toward the friend; the red cross and a shock stop it; tag "אבותיו וקרוביו"
   function beat2(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd);
+    const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
     const tM = tag(Wd, 2.4, .5, 'אבותיו וקרוביו', ...TAG_BAD);
+    const shelf = shelfBooks(Wd);
     const BL0 = [BUB[0] + .6, BUB[1] + .2, PZ + .2];
-    const TOPO = [OLD[0] + .2, TOP + .95, PZ + .05];
-    const CR = [STOPX[0], 1.45, PZ + .7];
+    const TOPO = [1.6, 2.95, -3.7];                 // on the shelf, above the right old book
+    const CR = [0, 3.35, -3.5];                     // the cross stops the blot above the small blue book
     Wd.occ = [S.old.g, S.fr.g]; Wd.center = [-.9, 1.4];
     Wd.on(t => {
-      S.tr.set(sm(P(.2, 1.2, t)));
+      shelf.set(sm(P(.2, 1.2, t)));
       S.th.set(t, .6 + .4 * sm(P(2.0, 3.0, t)));
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: -.6, talk: talkAmt(t, 15), look: [1, 0] });
       const a = sm(P(.6, 1.8, t));
       const arc = [lerp(BL0[0], TOPO[0], a), lerp(BL0[1], TOPO[1], a) + .7 * Math.sin(PI * a), lerp(BL0[2], TOPO[2], a)];
       const s2 = sm(P(1.8, 2.9, t));
-      const slide = [lerp(TOPO[0], STOPX[0], s2), lerp(TOPO[1], STOPX[1], s2), PZ];
+      const slide = [lerp(TOPO[0], 0, s2), TOPO[1], TOPO[2]];          // along the shelf to the small blue book
       const jit = t > 3.2 ? Math.sin(t * 40) * .02 : 0;
       const bp = t < 1.8 ? arc : slide;
       setBlot(S.bl, [bp[0], bp[1] + jit, bp[2]], popE(P(.4, .9, t)));
       S.old.f.set(t, { smile: -.2, talk: 0, surprise: sm(P(2.6, 3.0, t)), look: [1, 0] });
       S.fr.f.set(t, { smile: -.2, talk: 0, surprise: sm(P(2.8, 3.2, t)), look: [-1, 0] });
       ck.set(CR, popE(P(2.9, 3.4, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
-      sk.set([STOPX[0], STOPX[1], PZ - .1], P(2.9, 3.4, t), 1.4);
+      sk.set([CR[0], CR[1] - .4, CR[2]], P(2.9, 3.4, t), 1.4);
       tM.set([0, 2.45, PZ + .9], popE(P(.6, 1.4, t)) * .7);
     });
     Wd.cam = cuts([
@@ -268,7 +279,7 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 3 (14 s, bad): the friend slides straight and happy onto the green rail "כשורה"; the blot tries to land on it from behind; the red cross blocks it; tag "לשון הרע"
   function beat3(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd);
+    const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const sign = tag(Wd, .9, .3, 'כשורה', ...TAG_GREEN);
     const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
     const tM = tag(Wd, 2.4, .5, 'לשון הרע', ...TAG_BAD);
@@ -299,7 +310,7 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 4 (16 s, bad): the bubble smiles innocently with a small flower and says nothing bad, but the same blot still drips out of its bottom toward the friend; the red cross stops it; the bubble looks surprised; tag "גם בלי כוונה"
   function beat4(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd, FR_RAIL);
+    const Wd = mkWorld({}); const S = stage(Wd, FR_RAIL); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
     const tM = tag(Wd, 2.6, .5, 'גם בלי כוונה', ...TAG_BAD);
     const BU4 = [-.9, 1.6, PZ + .3], DRIP0 = [-.9, 1.0, PZ + .4], CR = [.2, 1.8, PZ + .8];
@@ -329,7 +340,7 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 5 (14 s): the round mirror glides in beside the friend; the blot card appears facing it; the friend turns pinkish (two pink cheek discs), lowers its eyes and shrinks a little; orange pulse; tag "היה מתבייש"
   function beat5(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd, FR_RAIL);
+    const Wd = mkWorld({}); const S = stage(Wd, FR_RAIL); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const mir = disc(Wd, .34, FRAME, MIRROR);
     const card = box(.7, .9, .04, DARK); card.scale.setScalar(.001); card.position.set(.7, 1.45, RAIL_Z + .6); Wd.add(card);
     const cblot = ball(.16, INK); cblot.visible = false; cblot.position.set(.7, 1.45, RAIL_Z + .63); Wd.add(cblot);
@@ -362,7 +373,7 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 6 (14 s, bad): the little shul glows behind; the bubble wants to take the small blot the lens shows near the friend; a padlock clicks on the bubble; the red cross; the book shows the tab "סעיף ז׳"; tag "בין אדם למקום"
   function beat6(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd, FR_RAIL);
+    const Wd = mkWorld({}); const S = stage(Wd, FR_RAIL); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const glow = ring(Wd, [SH[0], 1.3, SH[2] + .4], .75, 12, GOLD, .06);
     const lensD = disc(Wd, .42, FRAME, LENS);
     const smallBlot = ball(.12, INK); smallBlot.scale.set(1, 1, .3); smallBlot.position.set(1.45, 1.2, RAIL_Z + .2); Wd.add(smallBlot);
@@ -399,7 +410,7 @@ window.STORY = function (K) {
 
   // ================================================================ ANSWER (20 s): slow crane; the clean friend and the old book side by side, smiling, joined by the glowing golden thread; the small locked bubble on the far side; NO red cross, NO blot
   function answer(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd, FR);
+    const Wd = mkWorld({}); const S = stage(Wd, FR); Wd.heroes = [S.old.g, S.fr.g, S.bu.g];
     const lk = padlock(Wd);
     S.rl.visible = false;
     S.bl.visible = false;
