@@ -29,9 +29,9 @@ window.STORY = function (K) {
   const COV_REST = -1.35, COV_OVER = .1;                  // x of the translucent cover (it slides along the rail)
   const BASKET_REST = [-1.45, .1, -.9], BASKET_IN = [-.55, .1, .15];
   const TINY_OFF = [[-.08, .24, 0], [.02, .26, .02], [.1, .23, 0], [-.02, .22, .06]];
-  const BIG_REST = [1.0, RAIL_Y, RAIL_Z - .1];
+  const BIG_REST = [-1.05, RAIL_Y, RAIL_Z - .1];
   const SPONGE_REST = [.8, 1.15, -1.0];
-  const TAG_Y = 2.25;                                     // beat tags stay between y 1.0 and 2.5
+  const TAG_Y = 2.45;                                     // beat tags stay between y 1.0 and 2.5
   const CLR_FLOOR = 0xb98a5a;
   const REDP = ['#ffe3e3', '#8a1a1a', '#d33b3b'];
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
@@ -126,7 +126,7 @@ window.STORY = function (K) {
     const hero = makeGarment(Wd, 0xf7f7f2, HERO, 5, true);
     const big = makeGarment(Wd, 0x2a2a30, BIG_REST, 0, false);
     const bigLab = texPlane(.7, .22, drawTag('גדולים', GREYP[0], GREYP[1], GREYP[2]), { cw: 256 });
-    bigLab.position.set(BIG_REST[0], 2.22, RAIL_Z + .05); Wd.add(bigLab);
+    bigLab.position.set(BIG_REST[0] + .3, 2.12, RAIL_Z + .05); Wd.add(bigLab);
 
     const cov = box(.62, 1.2, .03, 0xdff4ff); cov.position.set(COV_REST, 1.35, -1.18); Wd.add(cov);
     if (cov.material) { cov.material.transparent = true; cov.material.opacity = .5; cov.material.depthWrite = false; }
@@ -134,8 +134,8 @@ window.STORY = function (K) {
     sign.position.set(-1.1, 2.35, -2.22); Wd.add(sign);
 
     const sBack = box(3.5, .34, .04, 0xf6e6c0); sBack.position.set(0, STRIP_Y, STRIP_Z - .02); Wd.add(sBack);
-    const sLab = texPlane(1.6, .3, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'), { cw: 512 });
-    sLab.position.set(0, 1.85, STRIP_Z + .02); Wd.add(sLab); Wd.add(sLab);
+    const sLab = texPlane(1.3, .26, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'), { cw: 512 });
+    sLab.position.set(0, 1.82, STRIP_Z + .02); Wd.add(sLab); Wd.add(sLab);
     const seg = Array.from({ length: 9 }, (_, i) => {
       const x = SEG0 + i * SEG_DX;
       const mk = (col, vis) => { const b = box(.3, .22, .05, col); b.position.set(x, STRIP_Y, STRIP_Z); b.visible = vis; Wd.add(b); return b; };
@@ -171,7 +171,7 @@ window.STORY = function (K) {
 
   // ================================================================ HOOK 0-14: extreme close-up on the stain (a drop plops in and spreads), pull out; the machine and the strip behind; "?" above
   function hook(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     const drop = ball(.05, 0x6a3a10); Wd.add(drop);
     const sp = sparks(Wd, [STAIN[0], 1.5, -1.0], .4);
     Wd.on(t => {
@@ -195,7 +195,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- BEAT 1 (14, bad): the translucent cover slides along the rail toward the shirt under the sign; red cross + shock; it slides back; tag "כמו כיבוס"
   function s1(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     const CX = mark3d(Wd, 'cross', .6), SK = shock(Wd, 0xff5a5a);
     const TG = T2(Wd, 2.0, 'כמו כיבוס', REDP, .42);
     Wd.on(t => {
@@ -213,13 +213,13 @@ window.STORY = function (K) {
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 11),
       HH(punch(pushIn(HF, { dur: dur * .25, dist0: 2.6, dist1: 2.4, h0: 1.3, h1: 1.4, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [4.6]), 12),
       HH(insert([-.2, 1.4, -1.0], { dur: dur * .25, dist0: 2.2, dist1: 2.1, h0: 1.4, h1: 1.5, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 13),
-      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 14));
+      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 14));
     return Wd;
   }
 
   // ---------------------------------------------------------------- BEAT 2 (14, bad): the iron glides toward the shirt with steam puffs; a red cross stops it, the steam dies; the shirt is surprised; tag "גיהוץ"
   function s2(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     const sp = sparks(Wd, [HERO[0], 1.45, -.85], .38);
     const CX = mark3d(Wd, 'cross', .6), SK = shock(Wd, 0xff5a5a);
     const TG = T2(Wd, 2.0, 'גיהוץ', REDP, .42);
@@ -247,13 +247,13 @@ window.STORY = function (K) {
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.2, dist1: 3.0, h0: 1.2, h1: 1.4, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 21),
       HH(punch(pushIn(HF, { dur: dur * .25, dist0: 2.4, dist1: 2.2, h0: 1.3, h1: 1.4, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [6.6]), 22),
       HH(insert([IRON_GO[0], 1.4, -.9], { dur: dur * .25, dist0: 1.9, dist1: 1.8, h0: 1.4, h1: 1.5, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 23),
-      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.2, dist1: 3.0, h0: 1.2, h1: 1.4, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 24));
+      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.2, dist1: 3.0, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 24));
     return Wd;
   }
 
   // ---------------------------------------------------------------- BEAT 3 (14, bad): the towel, the sheet and the tablecloth float one after another from the shelf to the machine door; the padlock clicks on; they bounce back to the shelf; red cross; tag "גם מגבות וסדינים"
   function s3(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     const CX = mark3d(Wd, 'cross', .6), SK = shock(Wd, 0xff5a5a);
     const TG = T2(Wd, 2.6, 'גם מגבות וסדינים', REDP, .42);
     Wd.on(t => {
@@ -275,15 +275,15 @@ window.STORY = function (K) {
     Wd.occ = []; Wd.center = [-.3, 1.3];
     Wd.cam = C4(dur,
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 31),
-      HH(punch(pushIn([WMX, .8, -.2], { dur: dur * .25, dist0: 2.8, dist1: 2.5, h0: .9, h1: 1.0, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [6.6]), 32),
-      HH(insert([-1.5, 1.2, -1.6], { dur: dur * .25, dist0: 2.2, dist1: 2.1, h0: 1.2, h1: 1.2, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 33),
-      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 34));
+      HH(punch(pushIn([WMX, .85, -.2], { dur: dur * .25, dist0: 3.0, dist1: 2.7, h0: .9, h1: 1.0, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [6.6]), 32),
+      HH(insert([-.6, 1.5, -1.4], { dur: dur * .25, dist0: 2.2, dist1: 2.1, h0: 1.2, h1: 1.2, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 33),
+      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 34));
     return Wd;
   }
 
   // ---------------------------------------------------------------- BEAT 4 (16, good): the basket with the tiny clothes hops to the machine; the padlock opens; the tiny clothes fly into the drum; the drum spins; colourful bubbles rise; the machine smiles; green check + sparkles; tag "בגדי קטנים"
   function s4(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     const G = Array.from({ length: 9 }, (_, i) => 1 + i * .5);
     const sp = sparks(Wd, [WMX, 1.2, -.1], .35);
     const CK = mark3d(Wd, 'check', .6);
@@ -314,16 +314,16 @@ window.STORY = function (K) {
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 61),
       HH(punch(pushIn([WMX, .5, -.1], { dur: dur * .25, dist0: 2.8, dist1: 2.5, h0: .9, h1: 1.0, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [dur * .25 * .5]), 62),
       HH(insert([WMX, .36, -.1], { dur: dur * .25, dist0: 1.9, dist1: 1.8, h0: 1.0, h1: 1.1, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 63),
-      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 64));
+      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 64));
     return Wd;
   }
 
-  // ---------------------------------------------------------------- BEAT 5 (14, bad): the big dark shirt "גדולים" tries to slip into the spinning machine; the door snaps shut; red cross; the shirt bounces back to the rail; the machine shakes side to side; tag "לא להוסיף"
+  // ---------------------------------------------------------------- BEAT 5 (14, bad): the big dark shirt "גדולים" tries to slip into the spinning machine; the door snaps shut; red cross; the shirt bounces back to the rail; the machine shakes side to side; tag "לא להוסיף" Wd.pair = [Y.hero.g, Y.big.g];
   function s5(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     washedState(Y, .9);
     const CX = mark3d(Wd, 'cross', .6), SK = shock(Wd, 0xff5a5a);
-    const TG = T2(Wd, 2.0, 'לא להוסיף', REDP, .42);
+    const TG = T2(Wd, 2.0, 'לא להוסיף', REDP, .42); Wd.pair = [Y.hero.g, Y.big.g];
     Wd.on(t => {
       Y.wm.drum.rotation.z = t * 6;
       const enter = sm(P(.6, 4.0, t)), back = sm(P(5.2, 6.8, t)), k = enter * (1 - back);
@@ -342,13 +342,13 @@ window.STORY = function (K) {
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 71),
       HH(punch(pushIn(WMT, { dur: dur * .25, dist0: 2.8, dist1: 2.5, h0: .9, h1: 1.0, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [4.4]), 72),
       HH(insert([WMX, .45, -.1], { dur: dur * .25, dist0: 2.0, dist1: 1.9, h0: 1.0, h1: 1.1, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 73),
-      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 74));
+      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 74));
     return Wd;
   }
 
   // ---------------------------------------------------------------- BEAT 6 (14, good): the magnifier ring closes around ONLY the stain; the sponge dabs inside the ring; the stain shrinks to nothing; the shirt smiles; green check + sparkles; tag "רק הכתם"
   function s6(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     washedState(Y, .9);
     const ring = Array.from({ length: 10 }, () => { const b = ball(.022, 0xffd400); Wd.add(b); return b; });
     const sponge = box(.2, .12, .08, 0xffd33a); Wd.add(sponge);
@@ -379,13 +379,13 @@ window.STORY = function (K) {
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.2, dist1: 3.0, h0: 1.3, h1: 1.4, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 91),
       HH(punch(pushIn(HF, { dur: dur * .25, dist0: 2.2, dist1: 2.0, h0: 1.3, h1: 1.4, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [6.4]), 92),
       HH(insert([STAIN[0], STAIN[1], -1.1], { dur: dur * .25, dist0: 1.6, dist1: 1.5, h0: 1.25, h1: 1.25, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 93),
-      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.2, dist1: 3.0, h0: 1.3, h1: 1.4, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 94));
+      HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.2, dist1: 3.0, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 94));
     return Wd;
   }
 
   // ---------------------------------------------------------------- ANSWER (20): the clean smiling shirt on the rail, the sponge on one side, the calm padlocked machine on the other, the strip behind; slow crane. NO red cross.
   function answer(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
+    const Wd = mkWorld({}); const Y = room(Wd); Wd.heroes = [Y.hero.g, Y.wm.g];
     washedState(Y, .2);
     Y.seg.forEach(S => { S.amb.visible = false; S.dim.visible = false; S.grn.visible = true; });
     Y.hero.stain.scale.setScalar(.001);
