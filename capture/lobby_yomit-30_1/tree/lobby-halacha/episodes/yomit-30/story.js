@@ -305,7 +305,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- BEAT 4 (16, bad): the juice carton slides in next to the potato; a purple stream starts to pour into the cup and stops in the air; red cross + shock; the stream goes back into the carton; the potato shakes; tag "מיץ ענבים"
   function s4(dur) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
-    Y.juice.visible = true; Y.cup.visible = true;
+    Y.juice.visible = true; Y.cup.visible = true; Y.firstLab.visible = false;   // the beat tag would hide the wall label
     const CX = mark3d(Wd, 'cross', .5), SK = shock(Wd, 0xff5a5a);
     const TG = T2(Wd, 1.6, 'מיץ ענבים', REDP, .42);
     const SPOUT = [CART_P[0], TOP_Y + .42, CART_P[2]], CUPT = [CUP[0], TOP_Y + .12, CUP[2]];
@@ -319,8 +319,9 @@ window.STORY = function (K) {
         b.visible = t > 2.6 && u <= pr + .001;
         b.position.set(lerp(SPOUT[0], CUPT[0], u), lerp(SPOUT[1], CUPT[1], u), lerp(SPOUT[2], CUPT[2], u));
       });
-      CX.set(CROSS, popE(P(4.8, 5.4, t)) * .9, 0);
-      SK.set(CROSS, P(4.8, 5.2, t), 1.2);
+      const fadeX = 1 - P(7.6, 8.2, t);   // the red cross and its shock leave before the tag pops in (9.5)
+      CX.set(CROSS, popE(P(4.8, 5.4, t)) * .9 * fadeX, 0);
+      SK.set(CROSS, P(4.8, 5.2, t), 1.2 * fadeX);
       Y.spud.rotation.z = .035 * Math.sin(t * 18) * (t > 5.2 && t < 9 ? 1 : 0);
       TG.set([1.0, 1.45, -1.6], popE(P(9.5, 10.3, t)), 0, 1);
       F(Y.potF, t, { smile: -.4, look: [.4, .2], surprise: t > 4.8 && t < 7 ? 1 : 0, talk: t > 1 ? .3 * talkAmt(t, 111) : 0 });
@@ -401,7 +402,7 @@ window.STORY = function (K) {
         b.position.set(lerp(WTOP[0], GTOP[0], u), lerp(WTOP[1], GTOP[1], u), lerp(WTOP[2], GTOP[2], u));
       });
       CK.set(CROSS, popE(P(7.6, 8.2, t)) * .9, 0);
-      sparkUp(SPK, t, 7.8);
+      sparkUp(SPK, t, 7.8, 9.6);   // sparkles fade out before the tag is at its place
       TG.set(TAG, popE(P(9.5, 10.3, t)), 0, 1);
       F(Y.potF, t, { smile: t > 8 ? 1 : .4, look: [0, .2], talk: t > 1 ? .4 * talkAmt(t, 151) : 0 });
       F(Y.spudF, t, { smile: t > 8 ? 1 : .4, look: [-.2, .2] });
