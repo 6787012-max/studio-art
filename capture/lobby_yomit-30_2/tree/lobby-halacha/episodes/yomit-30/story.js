@@ -25,7 +25,7 @@ window.STORY = function (K) {
   const SH_P = [-1.1, TOP_Y + .02, -.9];                   // Shabbat set origin (final place)
   const STRIP_Y = 1.5, STRIP_Z = -2.22, SEG0 = 1.5, SEG_DX = -.375;
   const CROSS = [.5, 1.25, -.75];                          // mark between the two heroes, in front of the gap
-  const TAG = [.45, 1.85, -.2];                            // beat tag above the gap (y 1.0-2.5)
+  const TAG = [.45, 1.45, -1.6];                           // beat tag above the gap, set back so it projects below NDC y 0.70 and does not cover a hero
   const CLR_FLOOR = 0xb98a5a;
   const REDP = ['#ffe3e3', '#8a1a1a', '#d33b3b'];
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
@@ -89,7 +89,7 @@ window.STORY = function (K) {
     const sLab = texPlane(1.3, .26, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'), { cw: 512 });
     sLab.position.set(-1.0, 1.82, STRIP_Z + .02); Wd.add(sLab); sLab.visible = false;   // shown only in the answer
     const firstLab = texPlane(.6, .22, drawTag('ראש חודש', GOLDP[0], GOLDP[1], GOLDP[2]), { cw: 512 });
-    firstLab.position.set(1.5, 1.45, STRIP_Z + .03); Wd.add(firstLab);
+    firstLab.position.set(1.5, 1.36, STRIP_Z + .03); Wd.add(firstLab);
     const seg = Array.from({ length: 9 }, (_, i) => {
       const x = SEG0 + i * SEG_DX;
       const mk = (col, vis) => { const b = box(.3, .22, .05, col); b.position.set(x, STRIP_Y, STRIP_Z); b.visible = vis; Wd.add(b); return b; };
@@ -214,7 +214,7 @@ window.STORY = function (K) {
       Y.pot.rotation.z = .03 * Math.sin(t * 3) * (t > 5 ? 1 : 0);
       CX.set(CROSS, popE(P(5.6, 6.2, t)) * .9, 0);
       SK.set(CROSS, P(5.6, 6.4, t), 1.2);
-      TG.set([-.2, 1.85, -.2], popE(P(9.5, 10.3, t)), 0, 1);
+      TG.set([-.2, 1.4, -1.9], popE(P(9.5, 10.3, t)), 0, 1);
       F(Y.potF, t, { smile: -.6, look: [-.2, .2], surprise: t > 5.6 && t < 8 ? 1 : 0, talk: t < 4 ? 0 : .4 * talkAmt(t, 71) });
       F(Y.spudF, t, { smile: -.2, look: [0, .2], talk: t < 4 ? .3 * talkAmt(t, 72) : 0 });
     });
@@ -222,7 +222,7 @@ window.STORY = function (K) {
     Wd.cam = C4(dur,
       HH(truck(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: 1.4, h1: 1.5, a0: -8, a1: 8, fov0: 44, fov1: 42 }), 11),
       HH(punch(pushIn([.3, 1.15, -1.5], { dur: dur * .25, dist0: 2.6, dist1: 2.4, h0: 1.1, h1: 1.2, a0: -6, a1: 6, fov0: 40, fov1: 38 }), [5.6]), 12),
-      HH(insert([.4, 1.2, -1.0], { dur: dur * .25, dist0: 2.2, dist1: 2.1, h0: 1.3, h1: 1.4, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 13),
+      HH(insert([.4, 1.2, -1.0], { dur: dur * .25, dist0: 3.0, dist1: 2.8, h0: 1.3, h1: 1.4, a0: 8, a1: -8, fov0: 36, fov1: 34 }), 13),
       HH(orbitShot(WIDE, { dur: dur * .25, dist0: 3.4, dist1: 3.2, h0: .6, h1: .7, a0: -12, a1: 10, fov0: 44, fov1: 44 }), 14));
     return Wd;
   }
@@ -230,7 +230,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- BEAT 2 (14, neutral): two arrows above the strip, blue "אשכנז" from the START of the first day, green "עדות המזרח" from its END; both grow leftward; no check, no cross; tag "שני מנהגים"
   function s2(dur) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
-    const TG = T2(Wd, 2.0, 'שני מנהגים', BLUEP, .42);
+    const TG = T2(Wd, 1.5, 'שני מנהגים', BLUEP, .42);
     const lblB = T2(Wd, .8, 'אשכנז', BLUEP, .36), lblG = T2(Wd, .8, 'עדות המזרח', GREENP, .36);
     const shB = box(1, .05, .05, 0x2f6ad0), hdB = box(.1, .1, .05, 0x2f6ad0);
     const shG = box(1, .05, .05, 0x1f8a3a), hdG = box(.1, .1, .05, 0x1f8a3a);
@@ -246,7 +246,7 @@ window.STORY = function (K) {
       arrowSet(shG, hdG, SEG0 - .15, 1.66, gl);        // green: END of the first day (its left edge)
       lblB.set([1.95, 1.8, -.2], popE(P(5, 5.8, t)), 0, 1);
       lblG.set([.15, 1.66, -.2], popE(P(7, 7.8, t)), 0, 1);
-      TG.set([-.9, 1.85, -.2], popE(P(9.5, 10.3, t)), 0, 1);
+      TG.set([-.5, 1.45, -1.6], popE(P(9.5, 10.3, t)), 0, 1);
       Y.pot.rotation.z = .02 * Math.sin(t * .8);
       F(Y.potF, t, { smile: .2, look: [.4 * Math.sin(t * .6), .2], talk: t > 1 ? .4 * talkAmt(t, 81) : 0 });
       F(Y.spudF, t, { smile: .2, look: [.3 * Math.sin(t * .6 + 1), .2], talk: t > 1 ? .3 * talkAmt(t, 82) : 0 });
@@ -265,7 +265,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
     const CX = mark3d(Wd, 'cross', .5), SK = shock(Wd, 0xff5a5a);
     const TG = T2(Wd, 2.2, 'התבשל עם בשר', REDP, .42);
-    const CARD = T2(Wd, .75, 'יש מקילים', BLUEP, .36);
+    const CARD = T2(Wd, .75, 'יש מקילים', BLUEP, .36); Y.firstLab.visible = false;
     const LK = makeLock(Wd, [PLATE[0], 1.15, -1.1]); LK.g.visible = false;
     const drops = Array.from({ length: 6 }, () => { const b = ball(.04, 0x8a4a18); b.visible = false; Wd.add(b); return b; });
     Wd.on(t => {
@@ -307,7 +307,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
     Y.juice.visible = true; Y.cup.visible = true;
     const CX = mark3d(Wd, 'cross', .5), SK = shock(Wd, 0xff5a5a);
-    const TG = T2(Wd, 2.0, 'מיץ ענבים', REDP, .42);
+    const TG = T2(Wd, 1.6, 'מיץ ענבים', REDP, .42);
     const SPOUT = [CART_P[0], TOP_Y + .42, CART_P[2]], CUPT = [CUP[0], TOP_Y + .12, CUP[2]];
     const str = Array.from({ length: 6 }, () => { const b = ball(.035, 0x9a3ed0); b.visible = false; Wd.add(b); return b; });
     Wd.on(t => {
@@ -322,7 +322,7 @@ window.STORY = function (K) {
       CX.set(CROSS, popE(P(4.8, 5.4, t)) * .9, 0);
       SK.set(CROSS, P(4.8, 5.2, t), 1.2);
       Y.spud.rotation.z = .035 * Math.sin(t * 18) * (t > 5.2 && t < 9 ? 1 : 0);
-      TG.set(TAG, popE(P(9.5, 10.3, t)), 0, 1);
+      TG.set([1.0, 1.45, -1.6], popE(P(9.5, 10.3, t)), 0, 1);
       F(Y.potF, t, { smile: -.4, look: [.4, .2], surprise: t > 4.8 && t < 7 ? 1 : 0, talk: t > 1 ? .3 * talkAmt(t, 111) : 0 });
       F(Y.spudF, t, { smile: t > 5.2 ? -.6 : -.1, look: [.2, .2], surprise: t > 5.2 && t < 8 ? 1 : 0, talk: t < 4 ? .3 * talkAmt(t, 112) : 0 });
     });
@@ -339,7 +339,7 @@ window.STORY = function (K) {
   function s5(dur) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
     Y.bowl.visible = true; Y.spuds3.forEach(b => { b.visible = true; }); Y.firstLab.visible = false;
-    const CK = mark3d(Wd, 'check', .5); const SPK = sparks(Wd, CROSS, .3);
+    const CK = mark3d(Wd, 'check', .3); const SPK = sparks(Wd, [-1.05, 1.3, -.75], .2);   // beside the star bowl, away from the faces
     const TG = T2(Wd, 1.9, 'לקטנים', GREENP, .42);
     const flyers = [0, 1].map(() => { const b = ball(.1, 0xb98a5a); b.scale.set(1.3, .8, 1); b.visible = false; Wd.add(b); return b; });
     const gravy = Array.from({ length: 6 }, () => { const b = ball(.03, 0x7a4a18); b.visible = false; Wd.add(b); return b; });
@@ -357,7 +357,7 @@ window.STORY = function (K) {
         b.visible = t > 2.6 && t < 6.6;
         b.position.set(lerp(POT[0] + .1, BOWL[0], u), lerp(1.15, BOWL[1] + .2, u) + .25 * Math.sin(u * PI), lerp(POT[2] + .5, BOWL[2], u));
       });
-      CK.set(CROSS, popE(P(6.6, 7.2, t)) * .9, 0);
+      CK.set([-1.05, 1.3, -.75], popE(P(6.6, 7.2, t)) * .9, 0);
       sparkUp(SPK, t, 6.8);
       TG.set(TAG, popE(P(9.5, 10.3, t)), 0, 1);
       F(Y.potF, t, { smile: t > 6.8 ? 1 : .3, look: [-.2, .2], talk: t > 1 ? .4 * talkAmt(t, 121) : 0 });
