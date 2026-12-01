@@ -152,7 +152,7 @@ window.STORY = function (K) {
   // ================================================================ HOOK (14 s): extreme close-up on the shrugging bubble with a pale drip; pulls out to the worried siddur beside a closed Gemara; "?" above
   function hook(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
-    const qq = tag(Wd, .8, .8, '?', ...TAG_GOLD);
+    const qq = tag(Wd, .6, .6, '?', ...TAG_GOLD);
     const drip = splat(Wd, PALE);
     Wd.qPos = [BUB[0] + .3, -.4];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.2, 1.2];
@@ -161,7 +161,7 @@ window.STORY = function (K) {
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [1, 0] });
       S.fr.f.set(t, { smile: -.3, talk: talkAmt(t, 4) * .2, look: [1, 0] });
       drip.set([BUB[0] + .15, BUB[1] - .45 - .5 * ((t * .6) % 1), BUB[2] + .45], .5);
-      qq.set([BUB[0] + .3, 2.3 + .05 * Math.sin(t * 1.7), -.4], popE(P(1.4, 2.2, t)));
+      qq.set([BUB[0] + .3, 1.95 + .05 * Math.sin(t * 1.7), -.4], popE(P(4.2, 5.0, t)));
     });
     Wd.cam = cuts([
       [4, HH(pullOut([BUB[0], BUB[1] + LIFT, BUB[2]], { dur: 4, dist0: 1.3, dist1: 4.2, h0: .4, h1: 1.7, a0: 6, a1: -6, fov0: 36, fov1: 44 }), 51)],
@@ -174,9 +174,9 @@ window.STORY = function (K) {
   // ================================================================ BEAT 1 (14 s, bad): the book opens; a LARGE dark blot leaves the bubble for the siddur; the siddur dims and shrinks; red cross + shock stop the blot; tag "איסור מפורסם"
   function beat1(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
-    const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
-    const tM = tag(Wd, 2.4, .5, 'איסור מפורסם', ...TAG_BAD);
-    const FROM = [BUB[0] + .5, BUB[1] - .1, BUB[2]], STOP = [.05, 1.5, .4], CR = [.05, 1.5, .95];
+    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const tM = tag(Wd, 1.6, .4, 'איסור מפורסם', ...TAG_BAD);
+    const FROM = [BUB[0] + .5, BUB[1] - .1, BUB[2]], STOP = [-.1, 1.5, .4], CR = [-.1, 1.5, .9];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.2, 1.4];
     Wd.on(t => {
       S.bk.set(BK, 1); S.bk.pages(sm(P(.4, 1.6, t)));
@@ -191,7 +191,7 @@ window.STORY = function (K) {
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [1, 0] });
       ck.set(CR, popE(P(2.8, 3.4, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
       sk.set([CR[0], CR[1], CR[2] - .2], P(2.8, 3.4, t), 1.4);
-      tM.set([0, 2.4, -.4], popE(P(.6, 1.4, t)));
+      tM.set([-.1, 1.9, -.4], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([-.2, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 21)],
@@ -205,9 +205,9 @@ window.STORY = function (K) {
   function beat2(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const big = splat(Wd, INK);
-    const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
-    const tM = tag(Wd, 2.4, .5, 'גם דבר קטן', ...TAG_BAD);
-    const CR = [1.2, 2.05, .6];
+    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const tM = tag(Wd, 1.6, .4, 'גם דבר קטן', ...TAG_BAD);
+    const CR = [1.25, 2.3, .6];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.4];
     Wd.on(t => {
       const th = .22 * sm(P(.6, 1.6, t));
@@ -222,7 +222,7 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(3.4, 3.8, t)), look: [-1, 0] });
       ck.set(CR, popE(P(3.4, 4.0, t)) * .9, .05 * Math.sin(t * 4) * (t > 4.0 ? 1 : 0));
       sk.set([CR[0], CR[1], CR[2] - .2], P(3.4, 4.0, t), 1.4);
-      tM.set([0, 2.4, -.4], popE(P(.6, 1.4, t)));
+      tM.set([-.1, 1.9, -.4], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([0, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 31)],
@@ -238,9 +238,9 @@ window.STORY = function (K) {
     const mini = new THREE.Group(); mini.scale.setScalar(.001); Wd.add(mini);
     mini.add(box(.36, .08, .28, GEMC));
     const mb = ball(.07, INK); mb.position.set(0, .09, 0); mini.add(mb);
-    const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
-    const tM = tag(Wd, 2.4, .5, 'לא רוצה ללמוד', ...TAG_BAD);
-    const ST = [-.05, 1.55, .5], CR = [-.05, 1.55, 1.0], FROM = [BUB[0] + .55, BUB[1] + .2, BUB[2]];
+    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const tM = tag(Wd, 1.6, .4, 'לא רוצה ללמוד', ...TAG_BAD);
+    const ST = [-.05, 1.55, .5], CR = [-.1, 1.5, 1.0], FROM = [BUB[0] + .55, BUB[1] + .2, BUB[2]];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.1, 1.4];
     Wd.on(t => {
       const a = sm(P(.8, 2.6, t));
@@ -253,7 +253,7 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: -.3, talk: 0, surprise: sm(P(2.8, 3.2, t)), look: [0, -1] });
       ck.set(CR, popE(P(2.8, 3.4, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
       sk.set([ST[0], ST[1], ST[2]], P(2.8, 3.4, t), 1.4);
-      tM.set([0, 2.4, -.4], popE(P(.6, 1.4, t)));
+      tM.set([-.1, 1.9, -.4], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([-.1, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 41)],
@@ -268,20 +268,20 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const card = box(.55, .7, .04, CREAM); card.scale.setScalar(.001); Wd.add(card);
     const stamp = tag(Wd, .5, .3, 'שקר', ...TAG_BAD);
-    const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
-    const tM = tag(Wd, 2.4, .5, 'סיפר שקר', ...TAG_BAD);
+    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const tM = tag(Wd, 1.6, .4, 'סיפר שקר', ...TAG_BAD);
     const tTab = tag(Wd, 1.0, .32, 'כלל י׳', ...TAG_BLUE);
     const tLt = tag(Wd, 1.0, .32, 'לתועלת', ...TAG_GOLD);
     const glow = ring(Wd, [BK[0], BK[1] + .3, BK[2]], .6, 12, 0x6fa8ff, .05);
     const lk = padlock(Wd);
-    const CARD = [.05, 1.7, 1.0], CR = [.1, 1.25, 1.2];
+    const CARD = [.05, 1.7, 1.0], CR = [-.1, 1.2, 1.1];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.4];
     Wd.on(t => {
       const cp = L3([FR[0] - .1, FR[1] + .3, FR[2] + .3], CARD, sm(P(.6, 2.0, t)));
       card.position.set(cp[0], cp[1], cp[2]);
       card.scale.setScalar(Math.max(.001, popE(P(.4, 1.0, t))));
       stamp.set([CARD[0], CARD[1] + .05, CARD[2] + .1], popE(P(2.2, 2.9, t)) * .9);
-      const fade = 1 - sm(P(10, 11, t));
+      const fade = 1 - sm(P(9.0, 10.3, t));
       S.bu.set([BUB[0] + .3 * sm(P(1.8, 2.6, t)), BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5 * fade, talk: talkAmt(t, 9) * fade, look: [1, 0] });
       S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(3.8, 4.2, t)) * fade, look: [-1, 0] });
@@ -291,9 +291,9 @@ window.STORY = function (K) {
       S.bk.set([bookX, BK[1], BK[2]], popE(P(9.6, 10.4, t)));
       glow.set(sm(P(11, 12, t)) * .8, t * .5);
       tTab.set([bookX - .75, 1.35, -.4], popE(P(10.8, 11.6, t)));
-      tLt.set([-1.9, 2.1, -.4], popE(P(10.4, 11.2, t)));
-      lk.set([BUB[0] + .25, BUB[1] + .6, BUB[2] + .3], popE(P(10.6, 11.4, t)));
-      tM.set([0, 2.4, -.4], popE(P(.6, 1.4, t)));
+      tLt.set([-1.9, 2.0, -.4], popE(P(10.4, 11.2, t)));
+      lk.set([BUB[0] + .45, BUB[1] - .3, BUB[2] + .35], popE(P(10.6, 11.4, t)));
+      tM.set([-.1, 1.9, -.4], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [4, HH(truck([-.2, 1.5, 0], { dur: 4, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 45)],
@@ -308,7 +308,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const dots = [0, 1, 2].map(() => { const d = ball(.08, GREYB); d.scale.setScalar(.001); Wd.add(d); return d; });
     const rg = ring(Wd, BADGE_W, .5, 12, ORANGE, .05);
-    const tM = tag(Wd, 2.4, .5, 'לפי דבריו', ...TAG_NEU);
+    const tM = tag(Wd, 1.6, .4, 'לפי דבריו', ...TAG_NEU);
     const FROM = [BUB[0] + .5, BUB[1] - .05, BUB[2] + .05];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.2, 1.4];
     Wd.on(t => {
@@ -328,7 +328,7 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: -.4 * crack, talk: 0, surprise: crack, look: [0, -1] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: -.2, talk: talkAmt(t, 15), look: [1, 0] });
-      tM.set([0, 2.4, -.4], popE(P(.6, 1.4, t)));
+      tM.set([-.1, 1.9, -.4], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([.2, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 61)],
@@ -343,10 +343,10 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const lz = lens(Wd);
     const lk = padlock(Wd);
-    const ck = mark3d(Wd, 'cross', 1.0), sk = shock(Wd, 0xff7a7a);
-    const tM = tag(Wd, 2.6, .5, 'לא ראוי לכתחילה', ...TAG_BAD);
+    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const tM = tag(Wd, 1.6, .4, 'לא ראוי לכתחילה', ...TAG_BAD);
     const tAm = tag(Wd, .9, .3, 'אמת', ...TAG_NEU);
-    const CR = [-.2, 2.05, .9];
+    const CR = [-.2, 1.2, 1.0];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.2, 1.4];
     Wd.on(t => {
       lz.set(L3([2.4, 2.0, 1.0], [DOT_SP[0], DOT_SP[1] + .3, DOT_SP[2] + .5], sm(P(.2, 1.6, t))), popE(P(.1, .8, t)));
@@ -354,13 +354,13 @@ window.STORY = function (K) {
       S.pale.set(DOT_SP, .5 * (1 - sm(P(1.8, 2.4, t))));
       S.bl.set(DOT_SP, popE(P(1.8, 2.6, t)) * 1.1);
       tAm.set([DOT_SP[0] + .25, DOT_SP[1] + .45, -.4], popE(P(2.4, 3.0, t)));
-      lk.set([BUB[0] + .25, BUB[1] + .6, BUB[2] + .3], popE(P(2.8, 3.4, t)));
+      lk.set([BUB[0] + .45, BUB[1] - .3, BUB[2] + .35], popE(P(2.8, 3.4, t)));
       S.bu.set([BUB[0] + (t > 3 ? Math.sin(t * 30) * .02 : 0), BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [1, 0] });
       S.fr.f.set(t, { smile: -.2, talk: 0, surprise: sm(P(2.8, 3.2, t)), look: [-1, 0] });
       ck.set(CR, popE(P(2.8, 3.4, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
       sk.set([CR[0], CR[1], CR[2] - .2], P(2.8, 3.4, t), 1.4);
-      tM.set([0, 2.4, -.4], popE(P(.6, 1.4, t)));
+      tM.set([-.1, 1.9, -.4], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([.2, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 71)],
@@ -384,7 +384,7 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
       S.bu.set([-2.6, 1.2, BUB[2]], .45);
       S.bu.f.set(t, { smile: .2, talk: 0, look: [1, 0] });
-      lk.set([-2.5, 1.6, BUB[2] + .3], .45);
+      lk.set([-2.35, 1.0, .3], .45);
       glow.set(.6 + .3 * Math.sin(t * 2), t * .4);
     });
     Wd.camAns = cuts([[dur, HH(crane([0, 1.6, -1.0], { dur, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
