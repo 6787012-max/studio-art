@@ -26,7 +26,7 @@ window.STORY = function (K) {
   const BOXIN = [BXX, T + .25, HZ];                                     // a piece inside the box (hidden by its walls)
   const PLB = [-1.0, .75], PLO = [1.0, .75];                            // opinion plaques, same size, in front of the board
   const TAGL = [-1.2, 1.2, .5], TAGR = [1.2, 1.2, .5];                  // tags beside the board, in front of everything (nothing hides them)
-  const NLY = 2.15, GXW = -.45, PARX = -1.6, PARZ = -.6;                // number line height, gate x (between 12 and 13), parochet (left, beside the board)
+  const NLY = 2.15, GXW = -.45, PARX = -1.5, PARZ = -.6;                // number line height, gate x (between 12 and 13), parochet (left, beside the board)
   const NX = n => 1.8 - (n - 5) * .3;                                   // number line on the wall: 5 on the right, 15 on the left
   const WIDE = { t: [0, .6, .3], d: 4.4 };
   const RED = 0xd42a2a, BLU = 0x2f6ad0, ORG = 0xe07a20, GRN = 0x3f9a4a, GOLD = 0xffd060;
@@ -151,11 +151,15 @@ window.STORY = function (K) {
     const parD = texPlane(.26, .26, drawSilver('ד'), { cw: 256 }); parD.position.set(0, 1.16, .03); par.add(parD);
     const linkDots = [0, 1, 2, 3, 4].map(() => { const b = ball(.025, GOLD); Wd.add(b); return b; });
     // the closed book "משנה ברורה" (its cover swings open on the left hinge)
-    const bookG = new THREE.Group(); bookG.position.set(0, 0, .3); Wd.add(bookG);
-    bookG.add(box(.7, .9, .14, DBLUE, { pos: [0, T + .45, 0] }));
-    const cover = new THREE.Group(); cover.position.set(-.35, 0, .08); bookG.add(cover);
-    cover.add(box(.7, .9, .03, 0x2f5aa0, { pos: [.35, T + .45, 0] }));
-    const bookT = texPlane(.62, .2, drawWhite('משנה ברורה'), { cw: 512 }); bookT.position.set(.35, T + .1, .03); cover.add(bookT);
+    // a low book that lies OPEN on the table (two page halves; the right half opens on the spine), title on a small tab at the front
+    const bookG = new THREE.Group(); bookG.position.set(0, 0, .6); Wd.add(bookG);
+    bookG.add(box(.84, .04, .6, DBLUE, { pos: [0, T + .02, 0] }));
+    bookG.add(box(.38, .05, .54, 0xfff4e0, { pos: [-.2, T + .065, 0] }));
+    const cover = new THREE.Group(); cover.position.set(0, T + .045, 0); bookG.add(cover);
+    cover.add(box(.38, .05, .54, 0xfff4e0, { pos: [.2, .02, 0] }));
+    const bookTab = new THREE.Group(); bookTab.position.set(0, T + .1, .36); bookTab.rotation.x = -.5; bookG.add(bookTab);
+    bookTab.add(box(.54, .15, .02, DBLUE));
+    const bookT = texPlane(.5, .13, drawWhite('משנה ברורה'), { cw: 512 }); bookT.position.set(0, 0, .013); bookTab.add(bookT);
     // the card from the book with the two paths
     const card = texPlane(.8, .5, drawCard, { cw: 640 }); card.position.set(0, 1.1, .75); card.scale.setScalar(.001); Wd.add(card);
     return { nlBoard, nlNums, pads, bar, MG, mgF, BX, bxF, lid, tl, plB, plO, pot, quill, dots, ringB, flash, magRing, clk, par, linkDots, bookG, cover, card };
@@ -177,7 +181,7 @@ window.STORY = function (K) {
   const cam4 = (n, W, M, I, LW, durs) => {
     const [d1, d2, d3, d4] = durs || [3.5, 4, 3.5, 3];
     return cuts([
-      [d1, HH(truck(W.t, { dur: d1, dist0: W.d, dist1: W.d - .2, h0: .6, h1: .5, a0: -3, a1: 3, fov0: 42, fov1: 42 }), n)],
+      [d1, HH((W.push ? pushIn : truck)(W.t, { dur: d1, dist0: W.d, dist1: W.d - .2, h0: .6, h1: .5, a0: W.a ? W.a[0] : -3, a1: W.a ? W.a[1] : 3, fov0: 42, fov1: 42 }), n)],
       [d2, HH(punch(pushIn(M.t, { dur: d2, dist0: M.d, dist1: M.d - .1, h0: .3, h1: .3, a0: 3, a1: -2, fov0: 42, fov1: 42 }), [M.p]), n + 1)],
       [d3, HH(punch(insert(I.t, { dur: d3, dist0: I.d, dist1: I.d - .1, h0: .2, h1: .25, a0: -3, a1: 2, fov0: 42, fov1: 42 }), [I.p]), n + 2)],
       [d4, HH(pullOut(LW.t, { dur: d4, dist0: LW.d, dist1: LW.d + .2, h0: .4, h1: .45, a0: -2, a1: 2, fov0: 42, fov1: 42 }), n + 3)]
@@ -240,14 +244,15 @@ window.STORY = function (K) {
     S.plB.scale.setScalar(1); S.plO.scale.setScalar(1);
     Wd.on(t => {
       const cl = sm(P(1, 3, t)) - sm(P(4, 6, t)) + sm(P(8, 10, t)) - sm(P(11, 13, t));
-      const xa = lerp(.5, .15, cl01(cl));
+      const xa = lerp(.5, .26, cl01(cl));                               // the letters stop with a clear gap: the orange mark sits in the gap
       put3(S.tl.alef, [xa, LY, FRONT]); put3(S.tl.bet, [-xa, LY, FRONT]);
       S.ringB.visible = true; S.ringB.scale.setScalar(.001 + Math.sin(PI * P(3, 5, t)));
-      S.flash.visible = true; S.flash.scale.setScalar(.001 + .35 * Math.sin(PI * P(10, 11.8, t)));
+      S.flash.visible = true; S.flash.scale.setScalar(.001 + .3 * Math.sin(PI * P(10, 11.8, t)));
       S.mgF.set(t, { talk: .3 * talkAmt(t, 17), smile: 0, look: [.3, 0] });
       S.bxF.set(t, { talk: 0, smile: 0, look: [-.2, 0] });
       tN.set(TAGL, popE(P(.5, 1.5, t)) * NUM, 0);
     });
+    Wd.g50 = { plB: S.plB, plO: S.plO, flash: S.flash, alef: S.tl.alef, bet: S.tl.bet };
     Wd.mustSee = [{ g: S.plB, name: 'plaque blue', from: 0, to: 14, minW: .14 }, { g: S.plO, name: 'plaque orange', from: 0, to: 14, minW: .14 }];
     Wd.heroes = [S.MG, S.BX]; Wd.center = [0, 0]; Wd.occ = [tN.g];
     Wd.cam = cam4(11, WIDE, { t: [0, .7, .1], d: 3.6, p: 5.0 }, { t: [0, .7, .2], d: 3.9, p: 9.5 }, WIDE);
@@ -260,10 +265,10 @@ window.STORY = function (K) {
     const tN = tag(Wd, 'יש לו אחר - יימנע', 'orange', .8);
     hideAux(S); useTiles(S, ['alef', 'bet']);
     S.bookG.visible = true; S.card.visible = true;
-    S.plB.visible = true; S.plO.visible = true; S.plB.scale.setScalar(.7); S.plO.scale.setScalar(.7);
+    S.plB.visible = true; S.plO.visible = true; S.plB.scale.setScalar(.7); S.plO.scale.setScalar(.7); S.plB.position.x = -1.2; S.plO.position.x = 1.2;   // wider apart: the open book sits between them
     Wd.on(t => {
-      S.bookG.position.z = lerp(.45, .3, sm(P(.5, 2.0, t)));
-      S.cover.rotation.y = -.45 * sm(P(2.5, 4.0, t));
+      S.bookG.scale.setScalar(Math.max(.001, popE(P(.5, 2.0, t))));          // pops up low in the middle: never overlaps a plaque
+      S.cover.rotation.z = 2.6 * (1 - sm(P(2.5, 4.0, t)));
       S.card.position.y = lerp(T + .5, 1.1, sm(P(4, 6, t)));
       S.card.scale.setScalar(Math.max(.001, popE(P(4, 5.5, t))));
       const u = sm(P(6, 9, t));
@@ -273,6 +278,7 @@ window.STORY = function (K) {
       S.bxF.set(t, { talk: 0, smile: .2, look: [-.6, 0] });
       tN.set([-1.65, 1.2, .5], popE(P(1.0, 1.8, t)) * NUM, 0);
     });
+    Wd.g50 = { plB: S.plB, plO: S.plO, book: S.bookG, card: S.card };
     Wd.mustSee = [{ g: S.bookG, name: 'book', from: 1, to: 4, minW: .05 }, { g: S.card, name: 'card', from: 6, to: 14, minW: .14 }];
     Wd.heroes = [S.MG, S.BX]; Wd.center = [0, 0]; Wd.occ = [tN.g];
     Wd.cam = cam4(15, WIDE, { t: [0, .7, .5], d: 3.9, p: 4.5 }, { t: [0, .8, .5], d: 4.0, p: 9.0 }, WIDE);
@@ -291,7 +297,7 @@ window.STORY = function (K) {
       const pulse = Math.sin(PI * P(3, 4.5, t));
       S.magRing.scale.setScalar(.001 + 1.2 * pulse);
       S.MG.scale.setScalar(1 + .04 * pulse);
-      S.par.position.x = lerp(-3.4, PARX, sm(P(5, 7, t))); S.par.position.y = -.14;
+      S.par.position.x = PARX; S.par.position.y = -.14; S.par.scale.setScalar(Math.max(.001, popE(P(5, 6.5, t)) * 1.15));   // pops up in place: always whole inside the frame
       const lk = popE(P(8, 9, t));
       S.linkDots.forEach((b, i) => {
         b.visible = lk > .01;
@@ -302,9 +308,10 @@ window.STORY = function (K) {
       S.bxF.set(t, { talk: 0, smile: .1, look: [.2, 0] });
       tN.set(TAGR, popE(P(1, 2, t)) * NUM, 0);
     });
+    Wd.g50 = { par: S.par, qT: qT.g };
     Wd.mustSee = [{ g: S.par, name: 'parochet', from: 7.5, to: 16, minW: .06 }, { g: S.tl.gimel, name: 'board letter', from: 3.5, to: 16, minW: .035 }];
     Wd.heroes = [S.MG, S.BX]; Wd.center = [0, 0]; Wd.occ = [tN.g, qT.g];
-    Wd.cam = cam4(19, WIDE, { t: [-.6, 1.0, -.5], d: 3.9, p: 6 }, { t: [-1.5, 1.0, -.5], d: 2.8, p: 12 }, WIDE, [4.5, 4, 3.5, 4]);
+    Wd.cam = cam4(19, { t: [0, .7, .3], d: 5.3, a: [-.3, .3], push: 1 }, { t: [-.1, .9, -.3], d: 5.3, p: 6 }, { t: [-.05, 1.0, -.4], d: 5.5, p: 12 }, { t: [0, .8, .3], d: 4.8 }, [4.5, 4, 3.5, 4]);
     return Wd;
   }
 
@@ -316,25 +323,27 @@ window.STORY = function (K) {
     const cx = mark3d(Wd, 'cross', .45), sk = shock(Wd, 0xff4040);
     const tN = tag(Wd, 'מגיל 13', 'orange', .8);
     const lbl = tag(Wd, 'להימנע', 'orange', .7);
-    const xc = [GXW, 2.9, -1.25];
+    const xc = [1.25, 1.55, -.1];                                           // beside the box hero, inside the safe band
     Wd.on(t => {
       for (let n = 13; n <= 15; n++) setPad(S, n, P(1 + (n - 13) * .8, 2.2 + (n - 13) * .8, t), cRed);
       S.bar.position.y = NLY - .15 * sm(P(1, 2, t));
       S.bar.material.color.set(t > 2 ? RED : GOLD);
-      put3(S.tl.shin, pathAt(t, [[0, [-.8, LY, FRONT]], [1.5, [-.8, LY, FRONT]], [3, [-.6, LY, FRONT]], [3.8, [-.85, LY, FRONT]], [6, [-.85, LY, FRONT]], [8, BOXIN]], .25));
-      put3(S.tl.tav, pathAt(t, [[0, [-.3, LY, FRONT]], [3.8, [-.3, LY, FRONT]], [5, [-.3, LY, FRONT]], [7, BOXIN]], .25));
+      put3(S.tl.shin, pathAt(t, [[0, [-.8, LY, FRONT]], [1.5, [-.8, LY, FRONT]], [3, [-.6, LY, FRONT]], [3.8, [-.85, LY, FRONT]], [6, [-.85, LY, FRONT]], [7.6, [.6, LY, FRONT]], [8, BOXIN]], .25));
+      put3(S.tl.tav, pathAt(t, [[0, [-.3, LY, FRONT]], [3.8, [-.3, LY, FRONT]], [5, [-.3, LY, FRONT]], [6.6, [.6, LY, FRONT]], [7, BOXIN]], .25));
       S.BX.rotation.z = .035 * Math.sin(t * 25) * (t > 3.5 && t < 6.5 ? 1 : 0);
-      cx.set(xc, popE(P(3.5, 4.3, t)) * .6, .04 * Math.sin(t * 3));
-      sk.set(xc, P(3.5, 4.1, t), 1.0);
-      lbl.set([GXW, 1.62, -.2], popE(P(3.8, 4.6, t)) * NUM, 0);
-      S.mgF.set(t, { talk: .3 * talkAmt(t, 17), smile: -.6, look: [.2, 0], surprise: t > 3.5 ? 1 : 0 });
-      S.bxF.set(t, { talk: 0, smile: -.4, look: [-.3, 0], surprise: t > 3.5 ? 1 : 0 });
-      tN.set(TAGR, popE(P(8.0, 9.0, t)) * NUM, 0);
+      const kx = 1 - sm(P(13, 13.5, t));                                    // cross, shock and label: from 5.5 to 13.5
+      cx.set(xc, popE(P(5.5, 6.3, t)) * .6 * kx, .04 * Math.sin(t * 3));
+      sk.set(xc, P(5.5, 6.1, t), 1.0);
+      lbl.set([1.25, 1.0, -.05], popE(P(5.8, 6.6, t)) * NUM * kx, 0);
+      S.mgF.set(t, { talk: .3 * talkAmt(t, 17), smile: -.6, look: [.2, 0], surprise: t > 5.5 ? 1 : 0 });
+      S.bxF.set(t, { talk: 0, smile: -.4, look: [-.3, 0], surprise: t > 5.5 ? 1 : 0 });
+      tN.set([-1.4, 1.3, .5], popE(P(8.0, 9.0, t)) * NUM, 0);
     });
+    Wd.g50 = { cross: cx.g, label: lbl.g, tag13: tN.g };
     Wd.mustSee = [{ g: S.nlNums, name: 'number line', from: 0, to: 14, minW: .2 }];
     Wd.heroes = [S.MG, S.BX]; Wd.center = [0, 0]; Wd.occ = [tN.g, cx.g, lbl.g];
     // the number line is high in the frame in every shot of this beat (heroes stay in the safe area)
-    Wd.cam = cam4(23, { t: [-.2, 1.15, .3], d: 4.8 }, { t: [-.6, 1.15, .3], d: 4.6, p: 5.0 }, { t: [-.45, 1.15, -.6], d: 4.4, p: 9.0 }, { t: [0, 1.2, .3], d: 4.8 });
+    Wd.cam = cam4(23, { t: [0, 1.15, .3], d: 5.6 }, { t: [0, 1.15, .3], d: 5.0, p: 5.0 }, { t: [0, 1.15, -.1], d: 5.2, p: 9.0 }, { t: [0, 1.2, .3], d: 5.0 });
     return Wd;
   }
 
@@ -344,7 +353,7 @@ window.STORY = function (K) {
     hidePlaques(S); hideAux(S); useTiles(S, ['alef', 'bet', 'gimel']);
     const chk = mark3d(Wd, 'check', .5), sk = shock(Wd, 0x6dff9a);
     const tN = tag(Wd, 'עד גיל 13', 'green', .8);
-    const at = [0, .78, .45];
+    const at = [-1.3, 1.15, -.1];                                        // beside the magnet hero, inside the safe band
     Wd.on(t => {
       for (let n = 5; n <= 12; n++) setPad(S, n, P(.5 + (n - 5) * .3, 1.6 + (n - 5) * .3, t), cGreen);
       put3(S.tl.alef, pathAt(t, [[0, BOXIN], [.8, BOXIN], [2.8, [.5, LY, FRONT]]]));
@@ -360,8 +369,9 @@ window.STORY = function (K) {
     });
     Wd.mustSee = [{ g: S.tl.alef, name: 'alef', from: 4.5, to: 14, minW: .035 }, { g: S.tl.bet, name: 'bet', from: 4.5, to: 14, minW: .035 },
                   { g: S.tl.gimel, name: 'gimel', from: 4.5, to: 14, minW: .035 }];
+    Wd.g50 = { check: chk.g, tag13: tN.g };
     Wd.heroes = [S.MG, S.BX]; Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
-    Wd.cam = cam4(27, WIDE, { t: [.5, 1.0, -1.0], d: 3.8, p: 5.0 }, { t: [-.9, .95, -.6], d: 2.6, p: 9.0 }, WIDE);
+    Wd.cam = cam4(27, { t: [0, .8, .3], d: 5.6 }, { t: [0, 1.0, -.1], d: 5.2, p: 5.0 }, { t: [0, 1.0, -.2], d: 5.5, p: 9.0 }, { t: [0, .9, .3], d: 4.8 });
     return Wd;
   }
 
