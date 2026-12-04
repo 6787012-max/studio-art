@@ -19,15 +19,15 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- positions (metres; floor y=0; back wall at z=-2.4; camera on +z)
   const SHOE = [-.8, 0, -1.3], BUCKET = [.8, 0, -1.3];
   const BENCH = [2.6, 0, -1.6];                                  // bench top at y .5, x 1.3..3.9
-  const SHIRT = [1.7, .5, -1.6], GARM = [2.4, .5, -1.6], HAT = [3.3, .5, -1.6];
+  const SHIRT = [1.75, .5, -1.6], GARM = [2.75, .5, -1.6], HAT = [2.5, .5, -1.6];
   const TIN = [-.25, 0, -.6], CLIP = [0, .03, -.8], DISH = [.75, .01, -.55];
   const BED = [2.9, 0, -.4], SHEET0 = [1.6, 0, -.5], SHEET1 = [2.9, .33, -.4];   // bed in front of the bench, the sheet ends lying on the blanket
   const SHB = -2.4;                                              // Shabbat table piece rests around x -2.4 (glides in from the left)
-  const CROSS = [.3, .5, -1.0], CROSS_LBL = [.3, .12, -1.0];       // mark in the gap between the heroes, its label under it       // mark in the gap between the heroes, its label under it
+  const CROSS = [.3, .5, -1.0], CROSS_LBL = [.3, .12, -.65];       // mark in the gap between the heroes, its label under it       // mark in the gap between the heroes, its label under it
   const TAGL = [0, 1.0, -2.1];                                   // further back, so the rays to it pass above the mark                                   // beat tag above the gap (centred, never over a face)
-  const STRIP_Y = .72, STRIP_Z = -2.22, SEG0 = 1.5, SEG_DX = -.375;   // strip and its labels kept low enough for the top of the frame
+  const STRIP_Y = .6, STRIP_Z = -2.22, SEG0 = 1.2, SEG_DX = -.3;   // strip and its labels kept low enough for the top of the frame
   const LOCK_STRIP = [0, .66, -2.1];
-  const SIGN = [-3.0, .55, -2.27];                               // on the wall at the left, clear of the bench (never behind it)
+  const SIGN = [1.5, .91, -2.19];                             // on the wall above the strip, left of the beat tag, inside the frame
   const CLR_FLOOR = 0xb98a5a;
   const REDP = ['#ffe3e3', '#8a1a1a', '#d33b3b'];
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
@@ -86,16 +86,16 @@ window.STORY = function (K) {
     const floor = box(14, .1, 10, CLR_FLOOR); floor.position.set(0, -.05, -1.2); Wd.add(floor);
 
     // strip "תשעת הימים" with 9 segments (as in yomit-30) and the sign "ערב שבת" with a golden glow
-    const sBack = box(3.5, .34, .04, 0xf6e6c0); sBack.position.set(0, STRIP_Y, STRIP_Z - .02); Wd.add(sBack);
-    const sLab = texPlane(1.3, .26, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'), { cw: 512 });
-    sLab.position.set(-1.0, .62, STRIP_Z + .02); Wd.add(sLab);
+    const sBack = box(3.0, .36, .04, 0xf6e6c0); sBack.position.set(0, STRIP_Y, STRIP_Z - .02); Wd.add(sBack);
+    const sLab = texPlane(1.1, .22, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'), { cw: 512 });
+    sLab.position.set(-.9, .48, STRIP_Z + .02); Wd.add(sLab);
     const seg = Array.from({ length: 9 }, (_, i) => {
       const x = SEG0 + i * SEG_DX;
-      const mk = (col, vis) => { const b = box(.3, .22, .05, col); b.position.set(x, STRIP_Y, STRIP_Z); b.visible = vis; Wd.add(b); return b; };
+      const mk = (col, vis) => { const b = box(.26, .17, .05, col); b.position.set(x, STRIP_Y + .05, STRIP_Z); b.visible = vis; Wd.add(b); return b; };
       return { dim: mk(0xcfc8b8, true), amb: mk(0xffc53a, false), grn: mk(0x3fbf5b, false) };
     });
     const signGlow = glow(1.4, .7, 0xffd65a, .3, [SIGN[0], SIGN[1], -2.3]); Wd.add(signGlow);
-    const sign = texPlane(.9, .3, drawTag('ערב שבת', GOLDP[0], GOLDP[1], GOLDP[2]), { cw: 512 });
+    const sign = texPlane(.8, .27, drawTag('ערב שבת', GOLDP[0], GOLDP[1], GOLDP[2]), { cw: 512 });
     sign.position.set(SIGN[0], SIGN[1], SIGN[2]); Wd.add(sign);
     const lockS = makeLock(Wd, LOCK_STRIP);
 
@@ -119,25 +119,35 @@ window.STORY = function (K) {
     const bucketF = face(Wd, { w: .34, parent: bucket, pos: [0, .2, .45], seed: 10 });
 
     // flat garments on the bench: white Shabbat shirt, dark garment, both folded flat (never worn)
-    const shirtG = grp(Wd, SHIRT); shirtG.add(cloth(.65, .48, 0xffffff));
-    const collar = box(.12, .005, .1, 0xdddddd); collar.position.set(0, .032, -.18); shirtG.add(collar);
-    shirtG.add(sheen(.55, .36, 0xfff2b0, .25, [0, .036, 0]));
+    const flat = (g, w, d, edge, fill) => {                              // an unlit flat cloth: outline plane + bright fill plane
+      const o = sheen(w + .06, d + .06, edge, 1, [0, .02, 0]); o.material.depthWrite = true; g.add(o);
+      const f = sheen(w, d, fill, 1, [0, .026, 0]); f.material.depthWrite = true; g.add(f);
+    };
+    const shirtG = grp(Wd, SHIRT); shirtG.scale.setScalar(1.25); flat(shirtG, .62, .5, 0x4a5a78, 0xffffff);
+    const collar = sheen(.14, .1, 0xcfd6e4, 1, [0, .03, -.2]); shirtG.add(collar);
+    const slv = sheen(.14, .3, 0xffffff, 1, [.38, .028, -.06]); slv.rotation.z = .5; shirtG.add(slv);
+    const slv2 = sheen(.14, .3, 0xffffff, 1, [-.38, .028, -.06]); slv2.rotation.z = -.5; shirtG.add(slv2);
     shirtG.visible = false;
-    const garmG = grp(Wd, GARM); garmG.add(cloth(.7, .48, 0x2a2a33)); garmG.add(sheen(.6, .36, 0xfff2b0, .2, [0, .036, 0]));
+    const garmG = grp(Wd, GARM); garmG.scale.setScalar(1.25); flat(garmG, .66, .5, 0x9fb3d9, 0x14224a);
     garmG.visible = false;
 
     // the hat: a low wide brim disc with a low crown, lying on the bench (not above a hero)
-    const hatG = grp(Wd, HAT);
-    const hatBrim = own(cyl(.28, .28, .03, 0x8a8a8a)); hatBrim.position.y = .015; hatG.add(hatBrim);
-    const hatCrown = own(cyl(.13, .15, .12, 0x8a8a8a)); hatCrown.position.y = .09; hatG.add(hatCrown);
-    const hatShine = box(.14, .012, .02, 0xffffff); hatShine.position.set(-.05, .12, .135); hatShine.visible = false; hatG.add(hatShine);
-    hatG.add(sheen(.22, .22, 0xffffff, .18, [0, .158, 0]));
+    const hatG = grp(Wd, HAT); hatG.scale.setScalar(2.8);
+    const hatBrim = own(cyl(.28, .28, .03, 0x0c0c10)); hatBrim.position.y = .015; hatG.add(hatBrim);
+    const hatCrown = own(cyl(.16, .19, .13, 0x16161c)); hatCrown.position.y = .095; hatG.add(hatCrown);
+    const hatBand = own(cyl(.192, .196, .035, 0x3a3a46)); hatBand.position.y = .06; hatG.add(hatBand);
+    const hatShine = box(.14, .012, .02, 0xffffff); hatShine.position.set(-.06, .13, .15); hatShine.visible = false; hatG.add(hatShine);
+    const hatDust = sheen(.5, .5, 0xb4b4b4, .55, [0, .034, 0]); hatG.add(hatDust);       // grey dust coat on the brim, brushed away
+    const hatMS = sheen(.34, .1, 0xffffff, .22, [0, .033, .2]); hatG.add(hatMS);          // brim highlight in front (the must-see plane)
     hatG.visible = false;
-    const clothB = box(.26, .05, .12, 0x6a4a2a); clothB.visible = false; Wd.add(clothB);
-    const dust = Array.from({ length: 10 }, () => { const b = own(ball(.025, 0xb0b0b0)); b.material.transparent = true; b.visible = false; Wd.add(b); return b; });
+    const clothB = new THREE.Group(); Wd.add(clothB); clothB.visible = false;            // the clothes brush: wooden back, handle, bristles
+    const cbBack = box(.8, .1, .3, 0x8a4f22); cbBack.position.y = .09; clothB.add(cbBack);
+    const cbHandle = box(.34, .08, .1, 0x5a3314); cbHandle.position.set(.1, .19, 0); clothB.add(cbHandle);
+    const cbBristle = box(.74, .08, .26, 0xe6cf8c); cbBristle.position.y = .0; clothB.add(cbBristle);
+    const dust = Array.from({ length: 12 }, () => { const b = own(ball(.06, 0xa8a8a8)); b.material.transparent = true; b.visible = false; Wd.add(b); return b; });
 
     // wall glow behind the garments (hook, s5, s6, answer)
-    const glowG = glow(1.1, .5, 0xffe9a0, .25, [2.05, .8, -1.9]); glowG.visible = false; Wd.add(glowG);
+    const glowG = glow(1.6, .6, 0xffe9a0, .25, [2.25, .85, -1.95]); glowG.visible = false; Wd.add(glowG);
 
     // Shabbat table piece (white cloth, plate, two challot under a cover, a wide low silver cup); the group glides in
     const shbG = grp(Wd, [0, 0, 0]); shbG.visible = false;
@@ -174,8 +184,8 @@ window.STORY = function (K) {
     meter.add(glow(.9, .12, 0xffffff, .2, [0, 0, .035]));
 
     // floor shine band (grows right-to-left in s2)
-    const band = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: .55, depthWrite: false, fog: false }));
-    band.rotation.x = -PI / 2; band.position.set(0, .012, -.55); band.visible = false; Wd.add(band);
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xfff6b0, transparent: true, opacity: .85, depthWrite: false, fog: false }));
+    band.rotation.x = -PI / 2; band.position.set(0, .014, -.55); band.visible = false; Wd.add(band);
 
     // folded white sheet (a flat square) and the low bed with one flat pillow and a flat blanket
     const sheetG = grp(Wd, SHEET0); sheetG.add(cloth(.5, .5, 0xfafafa));
@@ -188,9 +198,11 @@ window.STORY = function (K) {
     const pillow = box(.35, .08, .55, 0xffffff); pillow.position.set(-.5, .3, 0); bedG.add(pillow);
     bedG.add(glow(1.2, .22, 0xffffff, .25, [0, .14, .46]));           // a flat band on the bed front (for mustSee; the sheet lies on top)
 
-    return { shoe, shoeBall, shoeF, shoeHL, bucket, bucketF, bench, shirtG, garmG, hatG, hatBrim, hatCrown, hatShine, clothB, dust,
-             glowG, shbG, clip, barA, barB, crescents, dish, sponge, tin, tinLid, wbrush, meter, meterFill, band,
+    const Yr = { shoe, shoeBall, shoeF, shoeHL, bucket, bucketF, bench, shirtG, garmG, hatG, hatBrim, hatCrown, hatShine, clothB, dust,
+             glowG, shbG, clip, barA, barB, crescents, dish, sponge, tin, tinLid, wbrush, meter, meterFill, band, hatDust, hatMS, cbBack, bucketBody: bBody,
              sheetG, bedG, sign, signGlow, lockS, sBack, sLab, seg };
+    Wd.dbg = Yr;
+    return Yr;
   }
   function setHeroes(Wd, Y) { Wd.heroes = [Y.shoe, Y.bucket]; Wd.pair = [Y.shoe, Y.bucket]; }
 
@@ -201,6 +213,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       const rise = sm(P(2, 6, t));
       Y.wbrush.position.set(SHOE[0], lerp(.05, .9, rise), SHOE[2]);      // floats above the shoe and stops in the air
+      Y.sign.visible = t > 3.5; Y.signGlow.visible = t > 3.5;
       Y.glowG.material.opacity = .2 + .12 * Math.sin(t * 1.5);
       Y.shoe.rotation.z = .03 * Math.sin(t * 1.3);
       F(Y.shoeF, t, { smile: -.4, look: [.3, .2], talk: t > 1 ? .4 * talkAmt(t, 61) : 0 });
@@ -209,9 +222,9 @@ window.STORY = function (K) {
     Wd.occ = []; Wd.center = [0, .4]; Wd.qPos = [0, -1.0];
     Wd.cam = cuts([
       [3.5, V(pullOut, [-.8, .25, -1.3], 3.5, [2.2, 3.0], [.3, .45], [4, -3], [36, 38], 41)],
-      [4, V(pushIn, [0, .2, -1.3], 4, [3.6, 3.0], [.5, .4], [-6, 4], [44, 40], 42)],
-      [3.5, V(orbitShot, [0, .2, -1.3], 3.5, [3.4, 3.2], [.5, .55], [-10, 8], [42, 42], 43)],
-      [3, V(pushIn, [0, .2, -1.3], 3, [3.3, 2.8], [.45, .4], [6, -4], [42, 38], 44, [1.8])]]);
+      [4, V(pushIn, [.3, .2, -1.3], 4, [4.2, 3.7], [.5, .4], [-6, 4], [44, 40], 42)],
+      [3.5, V(orbitShot, [.3, .2, -1.3], 3.5, [4.0, 3.9], [.5, .55], [-10, 8], [42, 42], 43)],
+      [3, V(pushIn, [.3, .2, -1.3], 3, [4.0, 3.5], [.45, .4], [6, -4], [42, 38], 44, [1.8])]]);
     return Wd;
   }
 
@@ -253,31 +266,31 @@ window.STORY = function (K) {
     Y.band.visible = true; Y.sponge.visible = true; Y.signGlow.visible = true;
     const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, CROSS, .15);
     const TG = T2(Wd, 2.0, 'לנקות את הבית', GREENP);
-    const SP0 = [BUCKET[0] + .15, .42, BUCKET[2]], SP1 = [1.2, .05, -.95], SPF = [-.8, .05, -.95];
+    const SP0 = [1.6, .05, -.8], SP1 = [1.3, .05, -.55], SPF = [-.9, .05, -.55];      // the sponge starts and ends on the floor BESIDE the bucket
     Wd.on(t => {
-      const hop = P(.8, 2.6, t), hk = sm(hop), u = clamp((t - 2.6) / 7.4, 0, 1), bk = sm(P(10, 12, t));
-      const hopP = [lerp(SP0[0], SP1[0], hk), lerp(SP0[1], SP1[1], hk) + .3 * Math.sin(hk * PI), lerp(SP0[2], SP1[2], hk)];
-      const base = t < 2.6 ? hopP : [lerp(SP1[0], SPF[0], u), .05, -.95];
+      const hk = sm(P(.8, 2.0, t)), u = clamp((t - 2.0) / 6.4, 0, 1), bk = sm(P(9.5, 11.5, t));
+      const hopP = [lerp(SP0[0], SP1[0], hk), lerp(SP0[1], SP1[1], hk) + .14 * Math.sin(hk * PI), lerp(SP0[2], SP1[2], hk)];
+      const base = t < 2.0 ? hopP : [lerp(SP1[0], SPF[0], u), .05, SP1[2]];
       Y.sponge.position.set(lerp(base[0], SP0[0], bk), lerp(base[1], SP0[1], bk), lerp(base[2], SP0[2], bk));
       Y.sponge.rotation.y = .15 * Math.sin(t * 6);
-      // the shine band grows from the right edge to the left
-      const w = 2.0 * sm(P(3, 10, t));
+      // the bright shine band grows from the right to the left over the floor in front of the heroes
+      const w = 3.2 * sm(P(2.5, 9, t));
       Y.band.visible = w > .01;
-      Y.band.scale.set(Math.max(.001, w), .4, 1); Y.band.position.x = 1.2 - w / 2;
+      Y.band.scale.set(Math.max(.001, w), .9, 1); Y.band.position.set(1.8 - w / 2, .014, -.55);
       Y.signGlow.material.opacity = .25 + .3 * sm(P(1.5, 4, t)) * (.85 + .15 * Math.sin(t * 3));
       sparkUp(SPK, t, 4, 12);
-      CK.set(CROSS, popE(P(11, 11.8, t)) * .9, 0);
-      TG.set(TAGL, popE(P(11.4, 12.2, t)), 0, 1);
-      F(Y.bucketF, t, { smile: t > 11 ? 1 : .3, look: [-.2, .2], talk: t > 1 ? .3 * talkAmt(t, 81) : 0 });
+      CK.set(CROSS, popE(P(8, 8.8, t)) * .9, 0);
+      TG.set(TAGL, popE(P(8.4, 9.2, t)), 0, 1);
+      F(Y.bucketF, t, { smile: t > 8 ? 1 : .3, look: [-.2, .2], talk: t > 1 ? .3 * talkAmt(t, 81) : 0 });
       F(Y.shoeF, t, { smile: .2, look: [.4 * Math.sin(t * .6), .2], talk: t > 1 ? .3 * talkAmt(t, 82) : 0 });
     });
     Wd.mustSee = [{ g: Y.band, name: 's2-shine', from: 5, to: 13.5, minW: .1 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
-      [4, V(pullOut, [0, .15, -1.0], 4, [3.3, 3.7], [.45, .5], [-4, 4], [44, 44], 21)],
-      [4, V(orbitShot, [.1, .15, -1.0], 4, [3.7, 3.6], [.5, .5], [-14, 8], [44, 44], 22)],
-      [3, V(pushIn, [.2, .15, -.9], 3, [3.8, 3.4], [.5, .45], [6, -4], [44, 44], 23)],
-      [3, V(orbitShot, [0, .15, -1.0], 3, [3.4, 3.6], [.45, .5], [8, -10], [44, 44], 24)]]);
+      [4, V(pullOut, [0, .1, -.8], 4, [3.6, 4.0], [1.0, 1.1], [-4, 4], [44, 44], 21)],
+      [4, V(orbitShot, [.1, .1, -.8], 4, [4.0, 3.9], [1.1, 1.1], [-12, 8], [44, 44], 22)],
+      [3, V(pushIn, [.2, .1, -.8], 3, [4.1, 3.7], [1.1, 1.0], [6, -4], [44, 44], 23)],
+      [3, V(orbitShot, [0, .1, -.8], 3, [3.8, 4.0], [1.0, 1.1], [8, -10], [44, 44], 24)]]);
     return Wd;
   }
 
@@ -315,38 +328,41 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16, good): camera on the bench; the clothes brush sweeps the hat right-to-left three times; dust flies off; the hat turns black; both heroes look up at it; green check; tag "להבריש כובע"
   function s4(dur) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
+    // both heroes stand in front of the bench so they and the big hat share one frame
+    Y.shoe.position.set(-.2, 0, -.5); Y.bucket.position.set(1.3, 0, -.5); Y.bench.position.x = 1.95;
+    Y.sign.position.set(-1.0, .91, -2.19); Y.signGlow.position.x = -1.0;
     Y.hatG.visible = true; Y.clothB.visible = true;
-    const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, CROSS, .15);
+    const C4 = [.55, .62, -.7];
+    const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, C4, .15);
     const TG = T2(Wd, 2.0, 'להבריש כובע', GREENP);
-    const dustA = new THREE.Color(0x8a8a8a), dustB = new THREE.Color(0x121212);
     Wd.on(t => {
-      // three passes, each right-to-left, between t 2 and 11
-      const ph = clamp((t - 2) / 9, 0, .999) * 3 % 1;
-      Y.clothB.position.set(HAT[0] + lerp(.6, -.6, ph), .74, HAT[2]);
+      // three passes, each right-to-left, between t 2 and 11 (the return stroke is lifted)
+      const ph = clamp((t - 2) / 9, 0, .999) * 3 % 1, ret = ph > .75;
+      const bx = ret ? lerp(-.9, .9, sm((ph - .75) / .25)) : lerp(.9, -.9, ph / .75);
+      Y.clothB.position.set(HAT[0] + bx, ret ? 1.35 : 1.03, HAT[2] - .12);
       Y.clothB.visible = t > 1.8 && t < 11.2;
       const dk = sm(P(6, 13, t));
-      Y.hatBrim.material.color.copy(dustA).lerp(dustB, dk);
-      Y.hatCrown.material.color.copy(dustA).lerp(dustB, dk);
+      Y.hatDust.material.opacity = .55 * (1 - dk);
       Y.hatShine.visible = dk > .6;
       Y.dust.forEach((d, j) => {
-        const u = ((t - 2) * .7 + j / 10) % 1;
-        d.visible = t > 2 && t < 12;
-        d.position.set(HAT[0] + .25 * Math.sin(j * 2.3) + .3 * u, .8 + .5 * u, HAT[2] + .1 * Math.cos(j));
+        const u = ((t - 2) * .7 + j / 12) % 1;
+        d.visible = t > 2 && t < 11.5;
+        d.position.set(HAT[0] + .5 - 1.5 * u + .15 * Math.sin(j * 2.3), .95 + .7 * u * (1 - .4 * u), HAT[2] + .1 * Math.cos(j));
         d.material.opacity = 1 - u;
       });
-      CK.set(CROSS, popE(P(13, 13.8, t)) * .9, 0);
+      CK.set(C4, popE(P(13, 13.8, t)) * .9, 0);
       sparkUp(SPK, t, 13.2, 15.2);
-      TG.set(TAGL, popE(P(13.4, 14.2, t)), 0, 1);
-      F(Y.shoeF, t, { smile: .2, look: [.8, .5], talk: t < 12 ? .3 * talkAmt(t, 151) : 0 });
-      F(Y.bucketF, t, { smile: .2, look: [.8, .5], talk: t < 12 ? .3 * talkAmt(t, 152) : 0 });
+      TG.set([.5, 1.0, -2.1], popE(P(13.4, 14.2, t)), 0, 1);
+      F(Y.shoeF, t, { smile: .2, look: [.6, .6], talk: t < 12 ? .3 * talkAmt(t, 151) : 0 });
+      F(Y.bucketF, t, { smile: .2, look: [.3, .6], talk: t < 12 ? .3 * talkAmt(t, 152) : 0 });
     });
-    Wd.mustSee = [{ g: Y.hatG, name: 's4-hat', from: 2, to: 15, minW: .05 }];
+    Wd.mustSee = [{ g: Y.hatMS, name: 's4-hat', from: 2, to: 15, minW: .05 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
-      [4, V(orbitShot, [1.6, .15, -1.4], 4, [3.9, 3.8], [.5, .5], [-10, 6], [44, 44], 61)],
-      [4.4, V(pushIn, [1.6, .15, -1.4], 4.4, [3.8, 3.4], [.5, .45], [6, -6], [44, 42], 62, [.8])],
-      [4, V(orbitShot, [1.6, .15, -1.4], 4, [3.5, 3.5], [.45, .45], [8, -8], [44, 44], 63)],
-      [3.6, V(pullOut, [1.6, .15, -1.4], 3.6, [3.4, 3.9], [.45, .5], [-4, 4], [44, 44], 64)]]);
+      [4, V(orbitShot, [1.0, -.05, -1.0], 4, [4.9, 4.8], [1.0, 1.0], [-8, 5], [44, 44], 61)],
+      [4.4, V(pushIn, [1.0, -.05, -1.0], 4.4, [4.9, 4.6], [1.0, .9], [5, -5], [44, 43], 62, [.8])],
+      [4, V(orbitShot, [1.0, -.05, -1.0], 4, [4.6, 4.6], [.9, .9], [7, -7], [44, 44], 63)],
+      [3.6, V(pullOut, [1.0, -.05, -1.0], 3.6, [4.6, 4.9], [.9, 1.0], [-4, 4], [44, 44], 64)]]);
     return Wd;
   }
 
@@ -354,6 +370,7 @@ window.STORY = function (K) {
   function s5(dur) {
     const Wd = mkWorld({}); const Y = room(Wd); setHeroes(Wd, Y);
     Y.shirtG.visible = true; Y.garmG.visible = true; Y.glowG.visible = true; Y.shbG.visible = true;
+    Y.shirtG.position.x = 2.05; Y.garmG.position.x = 3.05; Y.glowG.position.x = 2.5;
     const goldBand = glow(1.0, 2.0, 0xffd65a, .26, [-2.5, 1.4, -2.27]); Wd.add(goldBand);
     const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, CROSS, .15);
     const TG = T2(Wd, 2.0, 'בגדי שבת', GREENP);
@@ -361,23 +378,24 @@ window.STORY = function (K) {
       const sw = sm(P(.3, 3.4, t));
       goldBand.visible = sw > 0 && sw < 1; goldBand.position.x = lerp(-2.6, 3.8, sw);
       const k = sm(P(3.5, 6, t));
-      Y.shirtG.position.y = .5 + .15 * k; Y.shirtG.rotation.x = -.6 * k;
-      Y.garmG.position.y = .5 + .15 * k; Y.garmG.rotation.x = -.6 * k;
+      Y.shirtG.position.y = .5 + .22 * k; Y.shirtG.rotation.x = .6 * k;
+      Y.garmG.position.y = .5 + .22 * k; Y.garmG.rotation.x = .6 * k;
+      Y.sign.position.x = -1.0; Y.signGlow.position.x = -1.0;
       Y.glowG.material.opacity = .15 + .25 * k;
       Y.lockS.sh.position.y = .05 + .07 * sm(P(3, 4, t));                // the padlock opens
       Y.shbG.position.x = lerp(-4.6, 0, sm(P(5, 8, t)));                 // the Shabbat table piece glides in
       CK.set(CROSS, popE(P(8, 8.8, t)) * .9, 0);
       sparkUp(SPK, t, 8.2, 10.2);
-      TG.set(TAGL, popE(P(8.6, 9.4, t)), 0, 1);
+      TG.set([.5, 1.0, -2.1], popE(P(8.6, 9.4, t)), 0, 1);
       F(Y.shoeF, t, { smile: t > 8 ? 1 : .3, look: [-.2, .2], talk: t < 8 ? .3 * talkAmt(t, 161) : 0 });
       F(Y.bucketF, t, { smile: t > 8 ? 1 : .3, look: [.2, .2], talk: t < 8 ? .3 * talkAmt(t, 162) : 0 });
     });
     Wd.mustSee = [{ g: Y.shirtG, name: 's5-shirt', from: 4, to: 13.5, minW: .05 }, { g: Y.garmG, name: 's5-dark', from: 4, to: 13.5, minW: .05 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
-      [3.6, V(orbitShot, [.8, .15, -1.3], 3.6, [4.0, 3.8], [.4, .4], [-4, 6], [44, 44], 71)],
-      [5, V(pushIn, [.9, .15, -1.3], 5, [3.8, 3.5], [.3, .3], [8, 4], [44, 44], 72, [3.0])],
-      [5.4, V(orbitShot, [.9, .15, -1.3], 5.4, [3.6, 3.6], [.3, .3], [4, 10], [44, 44], 73)]]);
+      [3.6, V(orbitShot, [1.1, -.05, -1.3], 3.6, [5.6, 5.4], [.9, .9], [-4, 6], [44, 44], 71)],
+      [5, V(pushIn, [1.1, -.05, -1.3], 5, [5.5, 5.2], [.9, .8], [8, 4], [44, 44], 72, [3.0])],
+      [5.4, V(orbitShot, [1.1, -.05, -1.3], 5.4, [5.2, 5.2], [.8, .8], [4, 10], [44, 44], 73)]]);
     return Wd;
   }
 
@@ -388,17 +406,18 @@ window.STORY = function (K) {
     Y.lockS.g.visible = false;
     const CX = mark3d(Wd, 'cross', .45), SK = shock(Wd, 0xff5a5a);
     const LBL = T2(Wd, .7, 'מצעים', REDP, .26);
-    const lockBed = makeLock(Wd, [3.3, .75, -.9]); lockBed.g.visible = false;
+    const lockBed = makeLock(Wd, [2.1, .55, -.6]); lockBed.g.visible = false; Wd.dbg2 = lockBed;
     Wd.on(t => {
       // the sheet goes to the bed (t 2-5) and slides back to its place (t 8.5-10.5)
       const out = sm(P(2, 5, t)) * (1 - sm(P(8.5, 10.5, t)));
       Y.sheetG.position.set(lerp(SHEET0[0], SHEET1[0], out), lerp(SHEET0[1], SHEET1[1], out) + .4 * Math.sin(out * PI), lerp(SHEET0[2], SHEET1[2], out));
-      const lk = popE(P(5.4, 5.9, t)) * (1 - P(9, 9.5, t));
-      lockBed.g.visible = lk > .01; lockBed.g.scale.setScalar(Math.max(.001, lk));
-      lockBed.sh.position.y = .05 + .07 * (1 - sm(P(5.6, 6, t)));        // the shackle snaps shut
-      CX.set(CROSS, popE(P(5.6, 6.2, t)) * .9 * (1 - P(11.6, 12.4, t)), 0);
+      const lk = popE(P(5.2, 5.7, t));
+      lockBed.g.visible = lk > .01; lockBed.g.scale.setScalar(Math.max(.001, lk * 2.0));
+      Y.sign.position.set(-1.0, .98, -2.19); Y.signGlow.position.set(-1.0, .98, -2.3);
+      lockBed.sh.position.y = .05 + .07 * (1 - sm(P(5.4, 5.8, t)));        // the shackle snaps shut
+      CX.set(CROSS, popE(P(5.6, 6.2, t)) * .9, 0);
       SK.set(CROSS, P(5.6, 6.4, t), 1.2);
-      LBL.set(CROSS_LBL, popE(P(7.6, 8.2, t)) * (1 - P(11.6, 12.4, t)), 0, 1);
+      LBL.set(CROSS_LBL, popE(P(7.6, 8.2, t)), 0, 1);
       const surp = t > 5.6 && t < 8.5 ? 1 : 0;
       F(Y.shoeF, t, { smile: t > 5.6 ? -.6 : .2, look: [0, .3], surprise: surp, talk: t < 5 ? .3 * talkAmt(t, 171) : 0 });
       F(Y.bucketF, t, { smile: t > 5.6 ? -.6 : .2, look: [0, .3], surprise: surp, talk: t < 5 ? .3 * talkAmt(t, 172) : 0 });
@@ -406,9 +425,9 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: Y.bedG, name: 's6-bed', from: 1, to: 13.5, minW: .08 }, { g: Y.sheetG, name: 's6-sheet', from: 1, to: 13.5, minW: .03 }];
     Wd.occ = []; Wd.center = [1, .4];
     Wd.cam = cuts([
-      [4, V(orbitShot, [1.0, .15, -1.2], 4, [5.6, 5.5], [.5, .5], [-10, 6], [44, 44], 91)],
-      [5, V(pushIn, [1.2, .15, -1.2], 5, [5.5, 5.0], [.5, .45], [8, -4], [44, 42], 92, [3.6])],
-      [5, V(orbitShot, [1.0, .15, -1.2], 5, [5.2, 5.5], [.45, .45], [-8, 8], [44, 44], 93)]]);
+      [4, V(orbitShot, [.85, .15, -1.2], 4, [6.3, 6.2], [.5, .5], [-10, 6], [44, 44], 91)],
+      [5, V(pushIn, [.95, .15, -1.2], 5, [6.2, 5.8], [.5, .45], [8, -4], [44, 42], 92, [3.6])],
+      [5, V(orbitShot, [.85, .15, -1.2], 5, [5.9, 6.2], [.45, .45], [-8, 8], [44, 44], 93)]]);
     return Wd;
   }
 
@@ -418,6 +437,7 @@ window.STORY = function (K) {
     Y.shirtG.visible = true; Y.garmG.visible = true; Y.glowG.visible = true; Y.bedG.visible = true; Y.sheetG.visible = true;
     Y.sheetG.position.set(4.2, 0, -.2);
     makeLock(Wd, [4.2, .2, -.2]);
+    Y.sign.position.set(2.0, 1.7, -2.19); Y.signGlow.position.set(2.0, 1.7, -2.3);
     Y.sLab.visible = false;                                              // the strip label would sit behind the riser
     // the heroes stand on a low riser so the answer camera (target y 1.6) keeps them in the safe area
     const riser = box(2.8, 1.0, 1.2, 0xb98a5a); riser.position.set(-.2, .5, -1.3); Wd.add(riser);
