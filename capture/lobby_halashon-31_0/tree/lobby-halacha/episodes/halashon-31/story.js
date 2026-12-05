@@ -25,6 +25,62 @@ window.STORY = function (K) {
   const SIGN = [2.2, 1.85, -.6];             // the road sign "אסור" on its post
   const STAR = [2.1, 1.75, .9];            // the golden star card above the siddur
   const CNT = [-.1, 1.9, -.7];                 // the counter card between the heroes
+  // ---------------------------------------------------------------- frame fit (fix 4, 05/12): labels and marks are slid along the camera ray into the safe frame
+  // NDC x -0.80..0.80, y -0.33..0.60 (the check limit is x +-0.86, y -0.40..0.66), so no shot can cut them. An anchor that is already inside and free stays where it is.
+  // Each placed item registers its screen rect for the frame (Wd.slots); the next one avoids the heroes (their whole rect), Wd.fixed objects and the earlier slots.
+  const FX = .80, FYL = -.33, FYH = .60;
+  const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _b = new THREE.Box3();
+  function objRect(cam, o) {   // NDC rect of an object's box, projected by hand (the camera matrices are not refreshed yet when the updaters run)
+    _b.setFromObject(o); if (_b.isEmpty()) return null;
+    const tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9; _q.copy(cam.quaternion).invert();
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (const x of [_b.min.x, _b.max.x]) for (const y of [_b.min.y, _b.max.y]) for (const z of [_b.min.z, _b.max.z]) {
+      _v.set(x, y, z).sub(cam.position).applyQuaternion(_q); const d = -_v.z; if (d < .3) return null;
+      const nx = _v.x / (d * tn * asp), ny = _v.y / (d * tn); x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
+    }
+    return { x0, x1, y0, y1 };
+  }
+  const isVis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  function placeFit(Wd, pos, w, h, s, maxW, maxH, tgtH, up) {
+    const cam = Wd.camObj, tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9;
+    _q.copy(cam.quaternion).invert(); _v.set(pos[0], pos[1], pos[2]).sub(cam.position).applyQuaternion(_q);
+    let d = -_v.z, nx, ny;
+    if (d < .8) { d = 6; nx = .5; ny = .35; } else { nx = _v.x / (d * tn * asp); ny = _v.y / (d * tn); }
+    let se = s;
+    if (tgtH) se = s / .9 * tgtH * d * tn / h;             // marks: constant apparent size
+    se *= Math.min(1, maxW / (w * se / (d * tn * asp)), maxH / (h * se / (d * tn)));
+    const hw0 = w * se / 2 / (d * tn * asp), hh0 = (h + (up || 0)) * se / 2 / (d * tn);   // up = extra room above (the raised sheet): the rect grows upward, the anchor stays the visual centre
+    const sh0 = (up || 0) * se / 2 / (d * tn);
+    const rects = (Wd.slots ||= []).slice();
+    for (const o of Wd.heroes || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    for (const o of Wd.fixed || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    let bx = 0, by = 0, hw = hw0, hh = hh0, found = false, shf = 0;
+    for (const f of [1, .85, .72]) {   // when the crowded frame has no free spot, the item shrinks a little
+      hw = hw0 * f; hh = hh0 * f; shf = sh0 * f;
+      const ok = (x, y) => x - hw >= -FX && x + hw <= FX && y - hh >= FYL && y + hh <= FYH &&
+        !rects.some(r => x + hw > r.x0 - .015 && x - hw < r.x1 + .015 && y + hh > r.y0 - .015 && y - hh < r.y1 + .015);
+      const cx = Math.max(-FX + hw, Math.min(FX - hw, nx)), cy = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf));
+      if (ok(cx, cy)) { bx = cx; by = cy; found = true; }
+      else for (let r = .05; r <= 2 && !found; r += .05) for (let k = 0; k < 32 && !found; k++) {
+        const a = k / 32 * 2 * PI, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * .7;
+        if (ok(x, y)) { bx = x; by = y; found = true; }
+      }
+      if (found) { se *= f; break; }
+    }
+    if (!found) { hw = hw0; hh = hh0; shf = sh0; bx = Math.max(-FX + hw, Math.min(FX - hw, nx)); by = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf)); }
+    Wd.slots.push({ x0: bx - hw, x1: bx + hw, y0: by - hh, y1: by + hh });   // registered in rect-centre terms (before the shift back)
+    const dd = Math.min(d, 3.2);   // drawn nearer than the table edge and the props, so nothing can stand in front of it (same apparent size)
+    by -= shf;   // back to the item's own centre
+    _v.set(bx * dd * tn * asp, by * dd * tn, -dd).applyQuaternion(cam.quaternion).add(cam.position);
+    return { p: [_v.x, _v.y, _v.z], s: se * dd / d, d: dd, tn };
+  }
+  // a mark (cross / check) fitted into the frame; returns the fitted position
+  function markSet(Wd, ck, pos, s, wob) {
+    if (s <= .01 || !Wd.camObj) { ck.set(pos, s, wob); return { p: pos, s }; }
+    const r = placeFit(Wd, pos, .62, .62, s, .3, .4, .26); ck.set(r.p, r.s, wob); return r;
+  }
+  // world point below a fitted object on screen (dy in world units at its depth), along the camera's up axis
+  function belowOf(Wd, p, dy) { _v.set(0, 1, 0).applyQuaternion(Wd.camObj.quaternion); return [p[0] - _v.x * dy, p[1] - _v.y * dy, p[2] - _v.z * dy]; }
   const TAG_BAD = ['#ffe3e3', '#8a1010', '#c43030'];
   const TAG_NEU = ['#ffffff', '#222222', '#8a8a8a'];
   const TAG_GOLD = ['#fff6d6', '#5a3a10', '#c9a050'];
@@ -39,12 +95,13 @@ window.STORY = function (K) {
     const f = fitText(c, text, { maxW: W * .86, maxLines: 1, max: H * .62, min: H * .2, lh: 1.1 });
     c.font = `700 ${f.size}px ${FONT}`; c.fillStyle = fg; c.fillText(f.lines[0] || '', W / 2, H * .54);
   };
-  function tag(Wd, w, h, text, bg, fg, border) {
+  function tag(Wd, w, h, text, bg, fg, border, up) {
     const m = texPlane(w, h, mkDraw(text, bg, fg, border), { cw: 512, ro: 9 }), g = new THREE.Group(), inner = new THREE.Group();
     inner.add(m); g.add(inner); g.visible = false; Wd.add(g); bill(Wd, g);
-    return { g, m, set(pos, s, a) {
-      const al = a === undefined ? 1 : a; g.visible = s > .01 && al > .01; if (!g.visible) return;
-      g.position.set(pos[0], pos[1], pos[2]); inner.scale.setScalar(s); m.material.opacity = al; } };
+    return { g, m, w, h, set(pos, s, a) {
+      const al = a === undefined ? 1 : a; g.visible = s > .01 && al > .01; if (!g.visible) return null;
+      let p = pos, se = s; if (Wd.camObj) { const r = placeFit(Wd, pos, w, h, s, .6, .3, 0, up); p = r.p; se = r.s; }
+      g.position.set(p[0], p[1], p[2]); inner.scale.setScalar(se); m.material.opacity = al; return { p, s: se }; } };
   }
 
   // ---------------------------------------------------------------- the golden star card: a bright gold five-point star with its words; set(pos, s) (s 0 = hidden)
@@ -63,6 +120,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- set: floor, back wall, long warm table with four legs
   function base(Wd) {
+    Wd.on((t, cam) => { Wd.camObj = cam; Wd.slots = []; });   // runs before the scene callbacks: they fit labels to the live camera
     const fl = box(26, .2, 9, 0xe9d3a0); fl.position.set(0, -.1, -.5); Wd.add(fl);
     const wall = box(26, 5, .3, 0xf6e7c6); wall.position.set(0, 2.5, -3.0); Wd.add(wall);
     const tb = box(17, .18, 3.0, 0xb07a4a); tb.position.set(-.1, TOP - .09, 0); Wd.add(tb);
@@ -203,7 +261,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- the verse banner on the wall; unroll(s) scales it in x (mustSee for beats 6 and answer)
   function banner(Wd) {
     const m = texPlane(2.4, .4, mkDraw('בצדק תשפוט עמיתך', ...TAG_GOLD), { cw: 512, ro: 9 });
-    m.position.set(1.9, 1.9, -2.8); Wd.add(m);   // flat on the wall (not a billboard, so it never cuts into the wall)
+    m.position.set(1.9, 1.72, -2.8); Wd.add(m);   // flat on the wall (not a billboard, so it never cuts into the wall)
     return m;
   }
 
@@ -237,7 +295,7 @@ window.STORY = function (K) {
     const row = tiles(Wd);
     const tM = tag(Wd, 1.6, .4, 'איש בינוני', ...TAG_NEU);
     Wd.mustSee = [{ g: row.shelf, name: 'tile row', from: 0, to: 14, minW: .14 }];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.2, 1.4];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.2, 1.4]; Wd.fixed = [row.shelf];
     Wd.on(t => {
       row.set(t);
       S.fr.f.set(t, { smile: .3, talk: 0, look: [0, 1] });
@@ -296,20 +354,29 @@ window.STORY = function (K) {
   function beat3(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const post = cyl(.05, .05, .6, WOOD); post.position.set(SIGN[0], TOP + .3, SIGN[2]); Wd.add(post);
-    const sign = tag(Wd, 1.8, .6, 'אסור', ...TAG_BAD);
-    // a cream sheet covering the upper half of the sign (a plain panel, so the checkers treat it as cloth and not as a tag)
-    const cloth = box(1.9, .32, .05, CREAM); cloth.position.set(SIGN[0], SIGN[1] + .16, -.5); Wd.add(cloth);
+    const sign = tag(Wd, 1.8, .6, 'אסור', TAG_BAD[0], TAG_BAD[1], TAG_BAD[2], .45);   // .45 = extra room above for the raised sheet
+    // a loud violet sheet over the upper half of the sign; its hem is a wavy row of small balls (geometry, not a text plane).
+    // It rides on a camera-facing carrier fitted to the same frame position as the sign, and is pulled up like a blind (scale y) to show the word.
+    const cg = new THREE.Group(), pivot = new THREE.Group(), hem = new THREE.Group(); cg.name = 'cloth'; cg.visible = false; cg.add(pivot, hem); Wd.add(cg); bill(Wd, cg);
+    // a plain board under the sheet: while the sheet hangs, the viewer sees a board covered in violet; the word fades in when the sheet is pulled up
+    const board = box(1.7, .56, .04, 0xb0303a); board.position.set(0, 0, -.03); cg.add(board);
+    const SHEET = 0x8e3bd6, HEMC = 0xb77cf5;
+    pivot.position.y = .33; const sheet = box(1.96, .36, .04, SHEET); sheet.position.set(0, -.18, .1); pivot.add(sheet);
+    for (let k = 0; k < 11; k++) { const b = ball(.105, k % 2 ? SHEET : HEMC); b.position.set(-.98 + .196 * k, k % 2 ? 0 : -.05, .1); hem.add(b); }
+    const SH_BOT = -.36;   // hem height under the pivot at full length
     const star = starCard(Wd);
     const tM = tag(Wd, 1.6, .4, 'לא ידע', ...TAG_NEU);
     Wd.mustSee = [
       { g: sign.g, name: 'road sign', from: 4.8, to: 6.2, minW: .14 },
       { g: star.g, name: 'star card', from: 7.8, to: 13, minW: .14 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.1, 1.4];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.1, 1.4]; Wd.fixed = [star.g];
     Wd.on(t => {
       const lift01 = sm(P(4.4, 5.0, t)) - sm(P(6.5, 7.0, t));
-      cloth.position.y = SIGN[1] + .16 + 1.25 * lift01;
-      sign.set(SIGN, lift01 > .5 ? 1 : 0);
+      const sr = sign.set(SIGN, popE(P(3.5, 4.1, t)) * (1 - sm(P(7.0, 7.4, t))), Math.max(.02, clamp01((lift01 - .775) / .225)));
+      cg.visible = !!sr;
+      if (sr) { cg.position.set(sr.p[0], sr.p[1], sr.p[2]); cg.scale.setScalar(sr.s); }
+      const sy = 1 - .7 * lift01, py = .33 + .32 * lift01; pivot.scale.y = sy; pivot.position.y = py; hem.position.y = py + SH_BOT * sy;   // pulled up and shrunk: it clears the sign completely
       star.set(STAR, popE(P(7.0, 7.8, t)));
       S.fr.f.set(t, { smile: -.3, talk: 0, surprise: 0, look: [1, 0] });
       S.bu.set(BUB, 1);
@@ -335,13 +402,13 @@ window.STORY = function (K) {
     const tCross = tag(Wd, 1.0, .34, 'לגלות', ...TAG_BAD);
     const tM = tag(Wd, 1.9, .4, 'אפילו כמה פעמים', ...TAG_BAD);
     const tMeg = tag(Wd, 1.4, .36, 'מגפון', ...TAG_NEU);
-    const CR = [BUB[0], 2.75, .9];
+    const CR = [BUB[0], 2.3, .9];
     Wd.mustSee = [
       { g: cn.m, name: 'counter card', from: 0, to: 16, minW: .14 },
       { g: tMeg.g, name: 'megaphone', from: 0, to: 3.5, minW: .14 },
       { g: tMeg.g, name: 'megaphone', from: 12.5, to: 15.5, minW: .14 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.6, 1.4];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.6, 1.4]; Wd.fixed = [cn.m];
     Wd.on(t => {
       cn.dots.forEach((d, k) => d.scale.setScalar(Math.max(.001, popE(P(.5 + 1.2 * k, 1.2 + 1.2 * k, t)))));
       blots.forEach((b, k) => {
@@ -353,11 +420,12 @@ window.STORY = function (K) {
       const slide = sm(P(7.6, 9.4, t));
       S.bu.set([BUB[0] - .6 * slide, BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 9), look: [-1, 0] });
-      S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(10, 10.6, t)), look: [-1, 0] });
+      S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(4.2, 4.8, t)), look: [-1, 0] });
       lk.set([MEG[0] + .05, MEG[1] - .05, MEG[2] + .36], .9 * (.85 + .15 * sm(P(9.6, 10.6, t))));
-      ck.set(CR, popE(P(9.8, 10.6, t)) * .9, .05 * Math.sin(t * 4) * (t > 10.4 ? 1 : 0));
-      sk.set([CR[0], CR[1], CR[2] - .2], P(9.8, 10.6, t), 1.4);
-      tCross.set([CR[0], 2.2, .9], popE(P(10.2, 11, t)));
+      // the cross lands in the first third of the scene (4.2 s) and stays to the end; fitted into the frame, its label sits right under it
+      const cr = markSet(Wd, ck, CR, popE(P(4.2, 5.0, t)) * .9, .05 * Math.sin(t * 4) * (t > 4.8 ? 1 : 0));
+      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(4.2, 5.0, t), 1.4);
+      tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(4.6, 5.4, t)));
       tM.set([1.7, 1.35, 1.8], popE(P(.6, 1.4, t)));
       tMeg.set([-3.35, 1.95, -.4], popE(P(.2, .8, t)));
       cn.m.position.y = CNT[1] + .02 * Math.sin(t * 3);
@@ -380,17 +448,17 @@ window.STORY = function (K) {
     const hl = halo(Wd);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const tCross = tag(Wd, 1.0, .34, 'לשנוא', ...TAG_BAD);
-    const CR = [HRT[0], 2.6, 1.0];
+    const CR = [HRT[0], 2.3, 1.0];
     Wd.mustSee = [{ g: hl, name: 'heart halo', from: 0, to: 14, minW: .14 }];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.4];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.4]; Wd.fixed = [hl];
     Wd.on(t => {
       const dk = sm(P(1.6, 3.0, t)) * (1 - sm(P(5.4, 6.4, t)));
       ht.set(dk);
       ht.crack.visible = t > 1.6 && t < 6.4;
       ht.g.rotation.z = .08 * Math.sin(t * 6) * dk;
-      ck.set(CR, popE(P(3.2, 3.8, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
-      sk.set([CR[0], CR[1], CR[2] - .2], P(3.2, 3.8, t), 1.4);
-      tCross.set([CR[0], 1.98, 1.0], popE(P(3.6, 4.2, t)));
+      const cr = markSet(Wd, ck, CR, popE(P(3.2, 3.8, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
+      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.8, t), 1.4);
+      tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(3.6, 4.2, t)));
       S.fr.f.set(t, { smile: -.4 * dk, talk: 0, surprise: sm(P(3.2, 3.8, t)), look: [0, -1] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: -.2, talk: talkAmt(t, 15), look: [1, 0] });
@@ -418,7 +486,7 @@ window.STORY = function (K) {
       { g: sp, name: 'scale', from: 0, to: 10, minW: .14 },
       { g: ban, name: 'banner', from: 5, to: 14, minW: .14 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.2, 1.4];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.2, 1.4]; Wd.fixed = [sp, ban];
     Wd.on(t => {
       const th = -.2 + .4 * sm(P(6.5, 9.5, t));
       sc.set(th);
@@ -430,7 +498,7 @@ window.STORY = function (K) {
       const wp = L3c3([SC[0] + 1.0, 3.0, -.4], [pL[0], pL[1] + .14, pL[2]], drop);
       wt.position.set(wp[0], wp[1], wp[2]); wt.scale.setScalar(Math.max(.001, popE(P(5.6, 6.2, t))));
       ban.scale.set(Math.max(.05, sm(P(.8, 5.0, t))), 1, 1);
-      ck.set([-.1, 2.45, 1.0], popE(P(10.2, 11, t)) * .9, .05 * Math.sin(t * 4));
+      markSet(Wd, ck, [-.1, 2.45, 1.0], popE(P(10.2, 11, t)) * .9, .05 * Math.sin(t * 4));
       sp2.set(Math.max(.001, popE(P(10.4, 11.2, t)) * (.6 + .15 * Math.sin(t * 6))), t * .5);
       S.fr.f.set(t, { smile: .9 * sm(P(10, 11, t)), talk: 0, look: [0, 1] });
       S.bu.set(BUB, 1);
@@ -453,7 +521,7 @@ window.STORY = function (K) {
     const lk = padlock(Wd);
     const ban = banner(Wd);
     const glow = ring(Wd, [SC[0], 2.2, SC[2]], .5, 12, GOLD, .05);
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.3, 1.4]; Wd.ansD = 6.4;
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.3, 1.4]; Wd.ansD = 6.4; Wd.fixed = [ban];
     Wd.on(t => {
       sc.set(.2);
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
