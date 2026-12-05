@@ -383,7 +383,7 @@ window.STORY = function (K) {
       S.bu.set([BUB[0] - .45 * sm(P(1, 3, t)), BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [-1, 0] });
       S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(3.6, 4.2, t)), look: [-1, 0] });
-      lk.set([BUB[0] - .65, TOP + .55, .9], popE(P(3.2, 3.8, t)) * .9);
+      lk.set([-2.4, 1.34, .55], popE(P(3.2, 3.8, t)) * .9);
       const cr = markSet(Wd, ck, CR, popE(P(3.8, 4.5, t)) * .9, .05 * Math.sin(t * 4) * (t > 4.2 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.8, 4.5, t), 1.4);
       tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(4.2, 4.9, t)));
