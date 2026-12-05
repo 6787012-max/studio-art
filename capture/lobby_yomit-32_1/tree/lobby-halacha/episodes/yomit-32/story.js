@@ -30,7 +30,7 @@ window.STORY = function (K) {
   const RACK = [1.2, TOP, COUNTER_Z], DIAL = [-1.35, 1.2, -2.2];
   const STOVE = [.45, TOP, COUNTER_Z], SHELFPOT = [1.55, 1.22, -2.2], BT = [0, TOP, -1.45], BT4 = [-.55, TOP, -1.45];
   const HOUR = [-.75, TOP, COUNTER_Z];
-  const LOCK_FRONT = [BASKET[0], .5, -.4];
+  const LOCK_FRONT = [-.55, .85, -1.2];                          // fix 05/12: closes in the free air between the jewellery box and the basket, never over the basket
   const CLR_FLOOR = 0xb98a5a;
   const REDP = ['#ffe3e3', '#8a1a1a', '#d33b3b'];
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
@@ -351,11 +351,17 @@ window.STORY = function (K) {
     const inner = cyl(.22, .22, .012, 0x555555); inner.position.y = .008; g.add(inner);
     return g;
   }
-  function makeDashes(Wd, p) {                                  // a dashed outline (16 short dashes) of the missing pot
-    const g = grp(Wd, p); const N = 16;
-    for (let i = 0; i < N; i++) {
-      const a = i / N * 2 * PI; const d = box(.05, .012, .02, 0x3a2a1a);
-      d.position.set(Math.cos(a) * .27, .02, Math.sin(a) * .27); d.rotation.y = -a - PI / 2; g.add(d);
+  function makeDashes(Wd, p) {                                  // fix 05/12: a thick dashed silhouette of the missing pot (body, rim, two handles), standing upright on the stove, same size as makePot (dark dashes on the light plate behind)
+    const g = grp(Wd, p);
+    const poly = [[-.19, .0], [.19, .0], [.22, .2], [.26, .2], [.26, .235], [-.26, .235], [-.26, .2], [-.22, .2], [-.19, .0]];
+    const segs = [poly.map((q, i) => [q, poly[(i + 1) % poly.length]]).slice(0, 8), [[[.26, .17], [.34, .17]]], [[[-.26, .17], [-.34, .17]]]].flat();
+    const DL = .065, GP = .035;
+    for (const [A, B] of segs) {
+      const len = Math.hypot(B[0] - A[0], B[1] - A[1]), ang = Math.atan2(B[1] - A[1], B[0] - A[0]), n = Math.max(1, Math.round(len / (DL + GP)));
+      for (let i = 0; i < n; i++) {
+        const c = (i + .5) / n, d = box(Math.min(DL, len / n * .65), .042, .04, 0x2a1608);
+        d.position.set(A[0] + (B[0] - A[0]) * c, .05 + A[1] + (B[1] - A[1]) * c, 0); d.rotation.z = ang; g.add(d);
+      }
     }
     return g;
   }
@@ -499,7 +505,7 @@ window.STORY = function (K) {
     makeShelf(Wd);
     const pot = makePot(Wd, SHELFPOT); pot.visible = true; plate(pot, .6, .26, [0, .2, -.07], '#d8cbb0');
     makeStove(Wd, STOVE);
-    const outline = makeDashes(Wd, STOVE); plate(outline, .5, .26, [0, .2, -.12], '#bfa37a');
+    const outline = makeDashes(Wd, STOVE); plate(outline, .84, .4, [0, .22, -.06], '#e6d5b0');
     const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, CHK, .15);
     const TG = T2(Wd, 1.3, 'נצרך עכשיו', GREENP);
     const TD = T2(Wd, .6, 'היום', GREENP, .22);
