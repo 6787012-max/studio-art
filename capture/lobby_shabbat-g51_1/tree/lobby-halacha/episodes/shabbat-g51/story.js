@@ -9,7 +9,7 @@ window.STORY = function (K) {
   const T = .5, HZ = -.3;                            // table top, hero depth
   const SHX = -.8, TMX = .8;                         // heroes side by side, about 1.6 apart
   const STY = T + .32, STZ = .45, STROT = .17;       // the stick: lies on a low rack in the free middle between the heroes, turned about 10 degrees
-  const SKX = .45, SKY = .65;                        // stick scale: short enough to fit between the two heroes
+  const SKX = .32, SKY = .65;                        // stick scale: short enough to fit between the two heroes
   const WALLZ = -1.75;                               // wall panels, in front of the back wall
   const CHY = 1.42, CHS = .75;                         // height chart centre and scale (low and small, so it fits with the stick)
   const ROW1 = 1.25, ROW2 = 1.7;                     // day-dot rows on the wall (above the heroes)
@@ -22,9 +22,67 @@ window.STORY = function (K) {
   const ST = { gold: ['#fff4c2', '#7a5a00', '#d9a63a'], green: ['#f6fff2', '#1f6a2a', '#3f9a4a'], blue: ['#d9eaff', '#14408f', '#2f6ad0'],
                orange: ['#ffe4c4', '#8a3a00', '#e07a20'], grey: ['#ececec', '#4a4a4a', '#9a9a9a'] };
   const cWhite = new THREE.Color(0xffffff), cGold = new THREE.Color(0xffe9a8);
+  // ---------------------------------------------------------------- frame fit (fix 4, 05/12): labels and marks are slid along the camera ray into the safe frame
+  // NDC x -0.80..0.80, y -0.33..0.60 (the check limit is x +-0.86, y -0.40..0.66), so no shot can cut them. An anchor that is already inside and free stays where it is.
+  // Each placed item registers its screen rect for the frame (Wd.slots); the next one avoids the heroes (their whole rect), Wd.fixed objects and the earlier slots.
+  const FX = .80, FYL = -.33, FYH = .60;
+  const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _b = new THREE.Box3();
+  function objRect(cam, o) {   // NDC rect of an object's box, projected by hand (the camera matrices are not refreshed yet when the updaters run)
+    _b.setFromObject(o); if (_b.isEmpty()) return null;
+    const tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9; _q.copy(cam.quaternion).invert();
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (const x of [_b.min.x, _b.max.x]) for (const y of [_b.min.y, _b.max.y]) for (const z of [_b.min.z, _b.max.z]) {
+      _v.set(x, y, z).sub(cam.position).applyQuaternion(_q); const d = -_v.z; if (d < .3) return null;
+      const nx = _v.x / (d * tn * asp), ny = _v.y / (d * tn); x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
+    }
+    return { x0, x1, y0, y1 };
+  }
+  const isVis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  function placeFit(Wd, pos, w, h, s, maxW, maxH, tgtH, up) {
+    const cam = Wd.camObj, tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9;
+    _q.copy(cam.quaternion).invert(); _v.set(pos[0], pos[1], pos[2]).sub(cam.position).applyQuaternion(_q);
+    let d = -_v.z, nx, ny;
+    if (d < .8) { d = 6; nx = .5; ny = .35; } else { nx = _v.x / (d * tn * asp); ny = _v.y / (d * tn); }
+    let se = s;
+    if (tgtH) se = s / .9 * tgtH * d * tn / h;             // marks: constant apparent size
+    se *= Math.min(1, maxW / (w * se / (d * tn * asp)), maxH / (h * se / (d * tn)));
+    const hw0 = w * se / 2 / (d * tn * asp), hh0 = (h + (up || 0)) * se / 2 / (d * tn);   // up = extra room above (the raised sheet): the rect grows upward, the anchor stays the visual centre
+    const sh0 = (up || 0) * se / 2 / (d * tn);
+    const rects = (Wd.slots ||= []).slice();
+    for (const o of Wd.heroes || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    for (const o of Wd.fixed || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    let bx = 0, by = 0, hw = hw0, hh = hh0, found = false, shf = 0;
+    for (const f of [1, .85, .72]) {   // when the crowded frame has no free spot, the item shrinks a little
+      hw = hw0 * f; hh = hh0 * f; shf = sh0 * f;
+      const ok = (x, y) => x - hw >= -FX && x + hw <= FX && y - hh >= FYL && y + hh <= FYH &&
+        !rects.some(r => x + hw > r.x0 - .015 && x - hw < r.x1 + .015 && y + hh > r.y0 - .015 && y - hh < r.y1 + .015);
+      const cx = Math.max(-FX + hw, Math.min(FX - hw, nx)), cy = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf));
+      if (ok(cx, cy)) { bx = cx; by = cy; found = true; }
+      else for (let r = .05; r <= 2 && !found; r += .05) for (let k = 0; k < 32 && !found; k++) {
+        const a = k / 32 * 2 * PI, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * .7;
+        if (ok(x, y)) { bx = x; by = y; found = true; }
+      }
+      if (found) { se *= f; break; }
+    }
+    if (!found) { hw = hw0; hh = hh0; shf = sh0; bx = Math.max(-FX + hw, Math.min(FX - hw, nx)); by = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf)); }
+    Wd.slots.push({ x0: bx - hw, x1: bx + hw, y0: by - hh, y1: by + hh });   // registered in rect-centre terms (before the shift back)
+    const dd = Math.min(d, 3.2);   // drawn nearer than the table edge and the props, so nothing can stand in front of it (same apparent size)
+    by -= shf;   // back to the item's own centre
+    _v.set(bx * dd * tn * asp, by * dd * tn, -dd).applyQuaternion(cam.quaternion).add(cam.position);
+    return { p: [_v.x, _v.y, _v.z], s: se * dd / d, d: dd, tn };
+  }
+  // a mark (cross / check) fitted into the frame; returns the fitted position
+  function markSet(Wd, ck, pos, s, wob) {
+    if (s <= .01 || !Wd.camObj) { ck.set(pos, s, wob); return { p: pos, s }; }
+    const r = placeFit(Wd, pos, .62, .62, s, .3, .4, .26); ck.set(r.p, r.s, wob); return r;
+  }
+  // world point below a fitted object on screen (dy in world units at its depth), along the camera's up axis
+  function belowOf(Wd, p, dy) { _v.set(0, 1, 0).applyQuaternion(Wd.camObj.quaternion); return [p[0] - _v.x * dy, p[1] - _v.y * dy, p[2] - _v.z * dy]; }
 
   // ---------------------------------------------------------------- world: a warm room
   const kW = () => mkWorld({ skyTop: 0xbfe6ff, skyBottom: 0xfff4e0, fogColor: 0xf3e6d0, fogNear: 26, fogFar: 100, hemi: 1.0, sun: .8, sunPos: [-9, 22, 12], shadowExt: 10 });
+  const kW0 = kW;
+  const kWf = () => { const Wd = kW0(); Wd.on((t, cam) => { Wd.camObj = cam; Wd.slots = []; }); return Wd; };
 
   // ---------------------------------------------------------------- tags and text planes
   function bb(Wd, w, h, draw, cw) {
@@ -43,7 +101,14 @@ window.STORY = function (K) {
   const drawWhite = (text) => drawText(text, '#ffffff');
   // a plain coloured card (a board or a mat behind a prop, so the prop has a flat face)
   const paint = (col) => (c, W, H) => { c.fillStyle = col; c.beginPath(); c.roundRect(W * .02, H * .04, W * .96, H * .92, H * .2); c.fill(); };
-  const tag = (Wd, text, style, w) => bb(Wd, Math.min(w, .72), .42, drawTag(text, ST[style]), w > 1.6 ? 900 : 520);
+  const tag = (Wd, text, style, w) => {
+    const ww = Math.min(w, .72), hh = .42, o = bb(Wd, ww, hh, drawTag(text, ST[style]), w > 1.6 ? 900 : 520), raw = o.set;
+    o.set = (pos, sc, rz, a) => {
+      if (!Wd.camObj || sc <= .01 || (a !== undefined && a <= .01)) { raw(pos, sc, rz, a); return null; }
+      const r = placeFit(Wd, pos, ww, hh, sc, .6, .3, 0); raw(r.p, r.s, rz, a); return r;
+    };
+    return o;
+  };
 
   // a small up-down arrow over a day dot: three parts (shaft and two heads)
   function upDown(x, y) {
@@ -80,7 +145,7 @@ window.STORY = function (K) {
 
     // the walking stick, lying almost flat on the table (never upright): outer silver tube, black inner tube with 5 holes,
     // brass push-button, brown grip with knob at the handle end, rubber tip at the sliding end
-    const STK = new THREE.Group(); STK.position.set(-.04, STY, STZ); STK.rotation.y = STROT; STK.scale.set(SKX, SKY, SKY); Wd.add(STK);
+    const STK = new THREE.Group(); STK.position.set(-.02, STY, STZ); STK.rotation.y = STROT; STK.scale.set(SKX, SKY, SKY); Wd.add(STK);
     const outer = cyl(.05, .05, 1.2, SILV); outer.rotation.z = PI / 2; outer.position.set(-.25, 0, 0); STK.add(outer);
     const btn = cyl(.03, .03, .05, GOLD, { pos: [-.12, .07, 0] }); STK.add(btn);
     const grip = cyl(.06, .06, .22, BRN); grip.rotation.z = PI / 2; grip.position.set(-.97, 0, 0); STK.add(grip);
@@ -210,7 +275,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 0. HOOK 0-14: extreme close-up on the blinking brass button, pull out; the stick slides out a little and back; the shtender and the tape side by side below; "?" above
   function hook(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S);
     const qT = tag(Wd, '?', 'grey', .8);
     Wd.on(t => {
       setExt(S, .175 * Math.max(0, Math.sin(PI * P(1, 4.5, t))));
@@ -230,7 +295,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 1. BEAT 14-28 (no mood): the stick's inner tube slides out and in between three lengths, the button clicks into each hole; the height chart marker jumps between the three lines; the tape stretches its tongue; tag "מתכוונן"
   function s1(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['CH']);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['CH']);
     const tN = tag(Wd, 'מתכוונן', 'blue', .72);
     Wd.on(t => {
       const ext = .175 * (1 - Math.cos(2 * PI * t / 4.8));
@@ -243,14 +308,14 @@ window.STORY = function (K) {
       tN.set(TAGL, popE(P(.5, 1.5, t)), 0);
     });
     Wd.mustSee = [{ g: S.STK, name: 'stick', from: 0, to: 14, minW: .14 }, { g: S.CH, name: 'height chart', from: 0, to: 14, minW: .14 }];
-    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [tN.g];
+    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [tN.g]; Wd.fixed = [S.CH, S.STK];
     Wd.cam = cam4(7, { t: [0, .7, .3], d: 3.6 }, { t: [0, .75, .5], d: 3.0, p: 5.4 }, { t: [-.1, .8, .5], d: 2.9, p: 9.0 }, { t: [0, .7, .3], d: 3.6 });
     return Wd;
   }
 
   // ---------------------------------------------------------------- 2. BEAT 28-42 (bad): the Shabbat piece glows and the sign lights up; the inner tube starts to slide; the padlock snaps shut on the button and the tube stops; red cross + shock; label "לשנות גובה"
   function s2(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['PAD', 'sign']);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['PAD', 'sign']);
     const cx = mark3d(Wd, 'cross', .45), sk = shock(Wd, 0xff4040);
     const lbl = tag(Wd, 'לשנות גובה', 'orange', .6);
     const XC = [1.35, 1.15, .5];
@@ -260,21 +325,21 @@ window.STORY = function (K) {
       const lit = sm(P(.5, 2, t));
       S.cloth.material.color.copy(cWhite).lerp(cGold, lit);
       S.sign.material.color.setScalar(lerp(.35, 1, lit));
-      cx.set(XC, popE(P(3.6, 4.4, t)) * .6, .04 * Math.sin(t * 3));
-      sk.set(XC, P(3.6, 4.2, t), 1.0);
-      lbl.set([-1.5, 1.0, .5], popE(P(4.0, 4.8, t)), 0);
+      const cr = markSet(Wd, cx, XC, popE(P(3.6, 4.4, t)) * .6, .04 * Math.sin(t * 3));   // lands at 3.6 s (first third), stays to the end
+      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.6, 4.2, t), 1.0);
+      lbl.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : XC, popE(P(4.0, 4.8, t)), 0);
       S.shF.set(t, { talk: 0, smile: -.6, look: [-.2, 0], surprise: t > 3.6 ? 1 : 0 });
       S.tmF.set(t, { talk: .3 * talkAmt(t, 17), smile: -.6, look: [.2, 0], surprise: t > 3.6 ? 1 : 0 });
     });
     Wd.mustSee = [{ g: S.STK, name: 'stick', from: 0, to: 14, minW: .14 }, { g: S.PAD, name: 'padlock', from: 0, to: 14, minW: .05 }];
-    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [lbl.g, cx.g];
+    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [lbl.g, cx.g]; Wd.fixed = [S.sign, S.PAD];
     Wd.cam = cam4(11, WIDE, { t: [0, .7, .3], d: 2.8, p: 5.2 }, { t: [-.1, .85, .5], d: 2.6, p: 9.0 }, WIDE);
     return Wd;
   }
 
   // ---------------------------------------------------------------- 3. BEAT 42-56 (no mood, no check): a timeline on the wall, right-to-left: the small stick at the first day slides once and clicks; twelve day dots; above them one straight bar with a pin (the same unchanged length); tag "מצב קבוע"
   function s3(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['dots12', 'bar12', 'mini']);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['dots12', 'bar12', 'mini']);
     S.dots12.position.y = ROW1 - .03; S.mini.position.y = ROW1 - .03; S.bar12.position.y = ROW2 + .1;
     const tN = tag(Wd, 'מצב קבוע', 'blue', .72);
     Wd.on(t => {
@@ -287,14 +352,14 @@ window.STORY = function (K) {
       tN.set(TAGL, popE(P(.5, 1.5, t)), 0);
     });
     Wd.mustSee = [{ g: S.dots12, name: 'timeline', from: 0, to: 14, minW: .14 }, { g: S.bar12, name: 'pinned bar', from: 0, to: 14, minW: .14 }];
-    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [tN.g];
+    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [tN.g]; Wd.fixed = [S.dots12, S.bar12, S.STK];
     Wd.cam = cam4(15, { t: [0, .85, .3], d: 3.6 }, { t: [.2, .9, .3], d: 3.1, p: 4.5 }, { t: [.2, .95, -.2], d: 3.0, p: 9.0 }, { t: [0, .85, .3], d: 3.6 });
     return Wd;
   }
 
   // ---------------------------------------------------------------- 4. BEAT 56-72 (16 s, no mood): close on the stick: loose wobble and a dashed outline (not finished); the button clicks into its hole, the wobble stops, the outline becomes solid gold; the mallet taps ONCE on the stamp plate, "כלי גמור" appears; the blue plaque "רש״י: מכה בפטיש" pops in beside it
   function s4(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['stamp', 'mallet', 'plaque', 'dashed', 'solid']);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['stamp', 'mallet', 'plaque', 'dashed', 'solid']);
     Wd.on(t => {
       setExt(S, 0);
       const click = sm(P(2.6, 3.4, t));
@@ -316,28 +381,28 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 5. BEAT 72-86 (good): the shtender's top board slides up and down; a row of 7 day dots right-to-left, each with an up-down arrow that lights in turn; green check + sparkles; tag "סטנדר - תדיר"
   function s5(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['rowG']); S.rowG.position.y = ROW1 - .15;
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['rowG']); S.rowG.position.y = ROW1 - .15;
     const chk = mark3d(Wd, 'check', .5), sk = shock(Wd, 0x6dff9a);
     const tN = tag(Wd, 'סטנדר - תדיר', 'green', .72);
-    const AT = [-1.55, .55, .55];
+    const AT = [-1.55, 1.5, .55];
     Wd.on(t => {
       S.topB.position.y = T + .52 + .06 * Math.sin(t * 2.4) * (t > 1 ? 1 : 0);
       S.rowGArrows.forEach((parts, i) => { const lit = t >= 1.8 + i * .8; parts.forEach(p => p.material.color.set(lit ? GRN : GREY)); });
-      chk.set(AT, popE(P(1.0, 2.0, t)) * .6, .04 * Math.sin(t * 3));
-      sk.set(AT, P(1.0, 1.8, t), 1.0);
+      const cr = markSet(Wd, chk, AT, popE(P(1.0, 2.0, t)) * .6, .04 * Math.sin(t * 3));
+      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(1.0, 1.8, t), 1.0);
       S.shF.set(t, { talk: 0, smile: .3 + .7 * sm(P(1, 2, t)), look: [.3, 0] });
       S.tmF.set(t, { talk: .3 * talkAmt(t, 17), smile: .5, look: [.3, 0] });
-      tN.set(TAGL, popE(P(.5, 1.5, t)), 0);
+      tN.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : AT, popE(P(1.5, 2.2, t)), 0);
     });
     Wd.mustSee = [{ g: S.rowG, name: 'day row with arrows', from: 1, to: 14, minW: .14 }];
-    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g];
+    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [tN.g, chk.g]; Wd.fixed = [S.rowG];
     Wd.cam = cam4(23, WIDE, { t: [-.2, .7, .3], d: 2.8, p: 5.4 }, { t: [.2, 1.0, -.5], d: 2.8, p: 9.0 }, WIDE);
     return Wd;
   }
 
   // ---------------------------------------------------------------- 6. BEAT 86-100 (bad): two rows on the wall: upper green row "סטנדר" with an arrow over every dot; lower red row "מקל" with an arrow only on the first dot at the right, then one long bar with a pin over the other dots and "לתמיד"; the stick on the rack with the padlock; red cross beside the stick; label "מקל - לתמיד"
   function s6(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['rowG', 'rowR', 'PAD']);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['rowG', 'rowR', 'PAD']);
     S.rowG.scale.set(.6, .6, 1); S.rowR.scale.set(.6, .6, 1); S.rowG.position.y = 1.52; S.rowR.position.y = 1.1;
     S.rowGArrows.forEach(parts => parts.forEach(p => p.material.color.set(GRN)));
     S.rowRArrow.forEach(p => p.material.color.set(RED));
@@ -345,22 +410,22 @@ window.STORY = function (K) {
     const lbl = tag(Wd, 'מקל - לתמיד', 'orange', .6);
     const XC = [1.35, .95, .5];
     Wd.on(t => {
-      cx.set(XC, popE(P(3.5, 4.5, t)) * .6, .04 * Math.sin(t * 3));
-      sk.set(XC, P(3.5, 4.3, t), 1.0);
-      lbl.set([-1.5, 1.0, .5], popE(P(4.2, 5.0, t)), 0);
+      const cr = markSet(Wd, cx, XC, popE(P(3.5, 4.5, t)) * .6, .04 * Math.sin(t * 3));
+      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.5, 4.3, t), 1.0);
+      lbl.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : XC, popE(P(4.2, 5.0, t)), 0);
       S.shF.set(t, { talk: 0, smile: -.6, look: [-.2, 0], surprise: t > 3.5 ? 1 : 0 });
       S.tmF.set(t, { talk: .3 * talkAmt(t, 17), smile: -.4, look: [.2, 0], surprise: t > 3.5 ? 1 : 0 });
     });
     Wd.mustSee = [{ g: S.rowG, name: 'green row', from: 0, to: 14, minW: .14 }, { g: S.rowR, name: 'red row with bar', from: 0, to: 14, minW: .14 },
                   { g: S.PAD, name: 'padlock', from: 0, to: 14, minW: .05 }];
-    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [lbl.g, cx.g];
+    Wd.heroes = [S.SH, S.TM]; Wd.center = [0, 0]; Wd.occ = [lbl.g, cx.g]; Wd.fixed = [S.PAD];
     Wd.cam = cam4(27, { t: [.3, 1.0, .3], d: 3.4 }, { t: [.3, 1.05, .2], d: 3.2, p: 5.0 }, { t: [.3, 1.1, .1], d: 3.2, p: 9.0 }, { t: [.2, 1.0, .3], d: 3.8 });
     return Wd;
   }
 
   // ---------------------------------------------------------------- ANSWER 100-120: the shtender and the tape side by side, the stick resting on the table with the padlock, the Shabbat piece glowing; slow crane; no cross, no check
   function answerBg(dur) {
-    const Wd = kW(); const S = mkScene(Wd); hideAll(S); show(S, ['PAD']);
+    const Wd = kWf(); const S = mkScene(Wd); hideAll(S); show(S, ['PAD']);
     setExt(S, 0);
     // one low shelf across the table: both heroes stand on it, so they sit in the safe area of the crane shot
     const LIFT = .5;
