@@ -23,7 +23,7 @@ window.STORY = function (K) {
   const TAGL = [0, 1.05, -2.1];                                   // beat tag above the gap (centred, never over a face)
   const STRIP_Y = .6, STRIP_Z = -2.22, SEG0 = 1.2, SEG_DX = -.3;   // nine days strip (10th pale segment = after the sale)
   const LOCK_STRIP = [0, .66, -2.1];
-  const STAR = [0, 1.3, -2.1], RIBBON = [-.03, 1.1, -2.18];       // red sale ribbon over the nine segments, star hangs above it
+  const STAR = [0, 1.1, -2.1], RIBBON = [-.03, 1.1, -2.18];       // red sale ribbon over the nine segments, star hangs above it
   const CUT_X = -1.37;                                            // exactly between the ninth segment and the pale one
   const JEWEL = [0, TOP, -1.3], HOVER = [BASKET[0], .8, BASKET[2]];
   const GOB = [-1.35, TOP, COUNTER_Z], TRAY = [0, TOP, COUNTER_Z], PRICE = [1.42, TOP, COUNTER_Z];
@@ -36,12 +36,69 @@ window.STORY = function (K) {
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
   const BLUEP = ['#dbe9ff', '#14408f', '#2f6ad0'];
 
-  // ---------------------------------------------------------------- tags (same as yomit-31)
+  // ---------------------------------------------------------------- frame fit (fix 4, 05/12): copied from halashon-31. Labels and marks are slid along the camera ray into the safe frame
+  // NDC x -0.80..0.80, y -0.33..0.60 (the check limit is x +-0.86, y -0.40..0.66). Each placed item registers its screen rect (Wd.slots); the next one avoids the heroes, Wd.fixed objects and earlier slots.
+  const FX = .80, FYL = -.33, FYH = .60;
+  const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _b = new THREE.Box3();
+  function objRect(cam, o) {   // NDC rect of an object's box, projected by hand (the camera matrices are not refreshed yet when the updaters run)
+    _b.setFromObject(o); if (_b.isEmpty()) return null;
+    const tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9; _q.copy(cam.quaternion).invert();
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (const x of [_b.min.x, _b.max.x]) for (const y of [_b.min.y, _b.max.y]) for (const z of [_b.min.z, _b.max.z]) {
+      _v.set(x, y, z).sub(cam.position).applyQuaternion(_q); const d = -_v.z; if (d < .3) return null;
+      const nx = _v.x / (d * tn * asp), ny = _v.y / (d * tn); x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
+    }
+    return { x0, x1, y0, y1 };
+  }
+  const isVis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  function placeFit(Wd, pos, w, h, s, maxW, maxH, tgtH, up) {
+    const cam = Wd.camObj, tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9;
+    _q.copy(cam.quaternion).invert(); _v.set(pos[0], pos[1], pos[2]).sub(cam.position).applyQuaternion(_q);
+    let d = -_v.z, nx, ny;
+    if (d < .8) { d = 6; nx = .5; ny = .35; } else { nx = _v.x / (d * tn * asp); ny = _v.y / (d * tn); }
+    let se = s;
+    if (tgtH) se = s / .9 * tgtH * d * tn / h;             // marks: constant apparent size
+    se *= Math.min(1, maxW / (w * se / (d * tn * asp)), maxH / (h * se / (d * tn)));
+    const hw0 = w * se / 2 / (d * tn * asp), hh0 = (h + (up || 0)) * se / 2 / (d * tn);
+    const sh0 = (up || 0) * se / 2 / (d * tn);
+    const rects = (Wd.slots ||= []).slice();
+    for (const o of Wd.heroes || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    for (const o of Wd.fixed || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    let bx = 0, by = 0, hw = hw0, hh = hh0, found = false, shf = 0;
+    for (const f of [1, .85, .72]) {   // when the crowded frame has no free spot, the item shrinks a little
+      hw = hw0 * f; hh = hh0 * f; shf = sh0 * f;
+      const ok = (x, y) => x - hw >= -FX && x + hw <= FX && y - hh >= FYL && y + hh <= FYH &&
+        !rects.some(r => x + hw > r.x0 - .015 && x - hw < r.x1 + .015 && y + hh > r.y0 - .015 && y - hh < r.y1 + .015);
+      const cx = Math.max(-FX + hw, Math.min(FX - hw, nx)), cy = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf));
+      if (ok(cx, cy)) { bx = cx; by = cy; found = true; }
+      else for (let r = .05; r <= 2 && !found; r += .05) for (let k = 0; k < 32 && !found; k++) {
+        const a = k / 32 * 2 * PI, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * .7;
+        if (ok(x, y)) { bx = x; by = y; found = true; }
+      }
+      if (found) { se *= f; break; }
+    }
+    if (!found) { hw = hw0; hh = hh0; shf = sh0; bx = Math.max(-FX + hw, Math.min(FX - hw, nx)); by = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf)); }
+    Wd.slots.push({ x0: bx - hw, x1: bx + hw, y0: by - hh, y1: by + hh });
+    const dd = Math.min(d, 3.2);   // drawn nearer than the props (same apparent size)
+    by -= shf;
+    _v.set(bx * dd * tn * asp, by * dd * tn, -dd).applyQuaternion(cam.quaternion).add(cam.position);
+    return { p: [_v.x, _v.y, _v.z], s: se * dd / d, d: dd, tn };
+  }
+  // a mark (cross / check) fitted into the frame; returns the fitted position
+  function markSet(Wd, ck, pos, s, wob) {
+    if (s <= .01 || !Wd.camObj) { ck.set(pos, s, wob); return { p: pos, s }; }
+    const r = placeFit(Wd, pos, .62, .62, s, .3, .4, .26); ck.set(r.p, r.s, wob); return r;
+  }
+  // world point below a fitted object on screen (dy in world units at its depth), along the camera's up axis
+  function belowOf(Wd, p, dy) { _v.set(0, 1, 0).applyQuaternion(Wd.camObj.quaternion); return [p[0] - _v.x * dy, p[1] - _v.y * dy, p[2] - _v.z * dy]; }
+
+  // ---------------------------------------------------------------- tags (every tag is fitted into the frame by placeFit)
   function bb(Wd, w, h, draw, cw) {
     const m = texPlane(w, h, draw, { cw: cw || 512, ro: 9 }), g = new THREE.Group(), inner = new THREE.Group();
     inner.add(m); g.add(inner); g.visible = false; Wd.add(g); bill(Wd, g);
     return { g, m, set(pos, s, rz, a) { g.visible = s > .01 && (a === undefined || a > .01); if (!g.visible) return;
-      g.position.set(pos[0], pos[1], pos[2]); inner.scale.setScalar(s * .8); inner.rotation.z = rz || 0; m.material.opacity = a === undefined ? 1 : a; } };
+      let p = pos, se = s * .8; if (Wd.camObj) { const r = placeFit(Wd, pos, w, h, s * .8, .6, .3, 0, 0); p = r.p; se = r.s; }
+      g.position.set(p[0], p[1], p[2]); inner.scale.setScalar(se); inner.rotation.z = rz || 0; m.material.opacity = a === undefined ? 1 : a; } };
   }
   const drawTag = (text, bg, fg, border) => (c, W2, H) => {
     c.fillStyle = bg; c.beginPath(); c.roundRect(W2 * .03, H * .06, W2 * .94, H * .88, H * .3); c.fill();
@@ -96,13 +153,15 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- the room: wall, nine-days strip, counter, the two heroes; props are built per beat
   function room(Wd) {
+    Wd.on((t, cam) => { Wd.camObj = cam; Wd.slots = []; });   // runs before the scene callbacks: they fit labels to the live camera
     const back = box(12, 6, .2, 0xf3e3c8); back.position.set(0, 2.5, -2.4); Wd.add(back);
     const floor = box(14, .1, 10, CLR_FLOOR); floor.position.set(0, -.05, -1.2); Wd.add(floor);
 
     // strip "תשעת הימים": nine segments, then a tenth pale one (after the nine days); right-to-left
     const sBack = box(3.6, .36, .04, 0xf6e6c0); sBack.position.set(0, STRIP_Y, STRIP_Z - .02); Wd.add(sBack);
-    const sLab = texPlane(1.1, .22, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'), { cw: 512 });
-    sLab.position.set(1.85, 1.05, STRIP_Z + .02); Wd.add(sLab);
+    // the wall label of the strip: a fitted tag (never cut by the frame edge); sLab.visible switches it off
+    const sLab = { visible: true }, sLabB = bb(Wd, 1.1, .22, drawTag('תשעת הימים', '#f6e6c0', '#5a3010', '#b8862a'));
+    Wd.on(t => { sLabB.set([.75, .92, STRIP_Z + .02], sLab.visible ? 1 : 0, 0, 1); });
     const seg = Array.from({ length: 10 }, (_, i) => {
       const x = SEG0 + i * SEG_DX;
       const mk = (col, vis) => { const b = box(.26, .17, .05, col); b.position.set(x, STRIP_Y + .05, STRIP_Z); b.visible = vis; Wd.add(b); return b; };
@@ -137,7 +196,9 @@ window.STORY = function (K) {
     starBody.position.z = .03; star.add(starBody);
     const starRim = new THREE.Mesh(new THREE.ShapeGeometry(starShape(.38, .18, 5)), new THREE.MeshBasicMaterial({ color: 0x7a0f0f, side: THREE.DoubleSide }));
     star.add(starRim);
-    const starTag = texPlane(.44, .2, drawTag('מבצע', '#ffffff', '#d62828', '#d62828'), { cw: 512 }); starTag.position.set(0, -.16, .06); star.add(starTag);
+    plate(star, .4, .4, [0, 0, -.03], '#f7ead2');   // a pale sale board behind the star: the star is measurable as a must-see prop
+    const starTag = bb(Wd, .44, .2, drawTag('מבצע', '#ffffff', '#d62828', '#d62828'));   // fitted into the frame every frame (not a child of the star)
+    Wd.on(t => { starTag.set([STAR[0], STAR[1] - .16, STAR[2] + .06], star.visible ? 1 : 0, 0, 1); });
     const ribbon = box(2.6, .14, .03, 0xd62828); ribbon.position.set(RIBBON[0], RIBBON[1], RIBBON[2]); ribbon.visible = false; Wd.add(ribbon);
 
     // dashed cut line between the ninth segment and the pale one, and the small scissors
@@ -149,7 +210,7 @@ window.STORY = function (K) {
     [-.04, .04].forEach(x => { const r = cyl(.03, .03, .012, 0xd4a017); r.rotation.x = PI / 2; r.position.set(x, -.04, 0); scis.add(r); });
 
     const Yr = { basket, basketF, wallet, walletF, walletClasp, star, starBody, ribbon, cutG, scis, lockS, seg, counter, sLab };
-    setHeroes(Wd, Yr);
+    setHeroes(Wd, Yr); Wd.fixed = [];
     Wd.dbg = Yr;
     return Yr;
   }
@@ -338,12 +399,13 @@ window.STORY = function (K) {
       LK.g.visible = t > 3.0; LK.g.scale.setScalar(Math.max(.001, popE(P(3.0, 3.6, t)) * 1.4));
       LK.sh.position.y = .05 + .07 * (1 - sm(P(3.3, 3.8, t)));              // the shackle snaps shut
       sparkUp(SPJ, t, 2.6, 7.6);
-      CX.set(CROSS, popE(P(3.9, 4.5, t)) * .9, 0);
-      SK.set(CROSS, P(3.9, 4.6, t), 1.2);
-      LBL.set(CROSS_LBL, popE(P(4.5, 5.2, t)), 0, 1);
+      const cr = markSet(Wd, CX, CROSS, popE(P(3.9, 4.5, t)) * .9, 0);
+      SK.set(cr.p, P(3.9, 4.6, t), 1.2);
+      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CROSS_LBL, popE(P(4.5, 5.2, t)), 0, 1);
       F(Y.basketF, t, { smile: t > 3.8 ? -.5 : .3, look: [0, .2], surprise: t > 3.9 && t < 8.5 ? 1 : 0, talk: t > 1 && t < 3.6 ? .3 * talkAmt(t, 181) : 0 });
       F(Y.walletF, t, { smile: t > 3.8 ? -.4 : .2, look: [-.2, .2], talk: t > 3.6 ? .3 * talkAmt(t, 182) : 0 });
     });
+    Wd.fixed = [J.g];
     Wd.mustSee = [{ g: J.g, name: 's1-jewel', from: 0, to: 14, minW: .05 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
@@ -372,12 +434,13 @@ window.STORY = function (K) {
       S.tray.rotation.y = .05 * Math.sin(t * .9);
       const sh = sm(P(3, 4.5, t));
       Y.wallet.scale.setScalar(1 - .15 * sh); Y.wallet.position.z = WALLET[2] - .15 * sh;   // the wallet shrinks back
-      CX.set(CROSS, popE(P(3.8, 4.5, t)) * .9, 0);
-      SK.set(CROSS, P(3.8, 4.6, t), 1.2);
-      LBL.set(CROSS_LBL, popE(P(4.4, 5.1, t)), 0, 1);
+      const cr = markSet(Wd, CX, CROSS, popE(P(3.8, 4.5, t)) * .9, 0);
+      SK.set(cr.p, P(3.8, 4.6, t), 1.2);
+      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CROSS_LBL, popE(P(4.4, 5.1, t)), 0, 1);
       F(Y.basketF, t, { smile: t > 3.8 ? -.5 : .2, look: [.3, .4], surprise: t > 3.8 ? 1 : 0, talk: t < 3.6 ? .3 * talkAmt(t, 191) : 0 });
       F(Y.walletF, t, { smile: t > 3 ? -.8 : .2, look: [-.5, .2], surprise: t > 3 ? 1 : 0, talk: t > 4 ? .3 * talkAmt(t, 192) : 0 });
     });
+    Wd.fixed = [S.gob, S.tray, S.price];
     Wd.mustSee = [{ g: S.gob, name: 's2-goblet', from: 0, to: 14, minW: .04 }, { g: S.tray, name: 's2-tray', from: 0, to: 14, minW: .05 }, { g: S.price, name: 's2-price', from: 0, to: 14, minW: .04 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
@@ -419,6 +482,7 @@ window.STORY = function (K) {
       F(Y.basketF, t, { smile: t > 8 ? .6 : .2, look: [0, .3], talk: t > 1 && t < 12 ? .3 * talkAmt(t, 211) : 0 });
       F(Y.walletF, t, { smile: .1, look: [.2, .2], talk: t > 1 && t < 12 ? .3 * talkAmt(t, 212) : 0 });
     });
+    Wd.fixed = [dial.g, cut, pot];
     Wd.mustSee = [{ g: dial.g, name: 's3-dial', from: 0, to: 14, minW: .04 }, { g: cut, name: 's3-cutlery', from: 0, to: 14, minW: .05 }, { g: pot, name: 's3-pot', from: 0, to: 14, minW: .05 }];
     Wd.occ = []; Wd.center = [-.3, .5];
     Wd.cam = cuts([
@@ -449,12 +513,13 @@ window.STORY = function (K) {
       const pp = fb > 0 ? pb : pa;
       pot.position.set(pp[0], pp[1], pp[2]);
       Y.basket.position.y = .02 * Math.sin(t * 2) * (t > 5 ? 1 : 0);             // the basket bobs with pleasure
-      CK.set(CHK, popE(P(4.5, 5.2, t)) * .9, 0);
+      const ck = markSet(Wd, CK, CHK, popE(P(4.5, 5.2, t)) * .9, 0);
       sparkUp(SPK, t, 4.8, 9);
-      TG.set(TAGL, popE(P(5.2, 6.0, t)), 0, 1);
+      TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : TAGL, popE(P(5.2, 6.0, t)), 0, 1);
       F(Y.basketF, t, { smile: t > 4.6 ? 1 : .3, look: [0, .3], talk: t > 5 ? .3 * talkAmt(t, 221) : 0 });
       F(Y.walletF, t, { smile: .3, look: [.3, .2], talk: t > 2 && t < 4.5 ? .3 * talkAmt(t, 222) : 0 });
     });
+    Wd.fixed = [outline, pot];
     Wd.mustSee = [{ g: outline, name: 's4-outline', from: 0, to: 16, minW: .05 }, { g: pot, name: 's4-pot', from: 0, to: 16, minW: .05 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
@@ -482,12 +547,13 @@ window.STORY = function (K) {
       CARD.set([socks.position.x, 1.2 + .15 * sm(P(1.5, 5, t)), COUNTER_Z], popE(P(1.2, 1.9, t)), 0, 1 - sm(P(3.6, 5.2, t)));
       LK.g.visible = t > 3.2; LK.g.scale.setScalar(Math.max(.001, popE(P(3.2, 3.7, t)) * 1.4));
       LK.sh.position.y = .05 + .07 * (1 - sm(P(3.4, 3.9, t)));              // the padlock snaps shut
-      CX.set(CROSS, popE(P(3.9, 4.5, t)) * .9, 0);
-      SK.set(CROSS, P(3.9, 4.6, t), 1.2);
-      LBL.set(CROSS_LBL, popE(P(4.5, 5.1, t)), 0, 1);
+      const cr = markSet(Wd, CX, CROSS, popE(P(3.9, 4.5, t)) * .9, 0);
+      SK.set(cr.p, P(3.9, 4.6, t), 1.2);
+      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CROSS_LBL, popE(P(4.5, 5.1, t)), 0, 1);
       F(Y.basketF, t, { smile: t > 3.9 ? -.5 : .2, look: [0, .3], surprise: t > 3.9 && t < 8.5 ? 1 : 0, talk: t < 3.6 ? .3 * talkAmt(t, 201) : 0 });
       F(Y.walletF, t, { smile: t > 3.9 ? -.6 : .2, look: [.3, .3], talk: t > 4.5 ? .3 * talkAmt(t, 202) : 0 });
     });
+    Wd.fixed = [shirt, socks];
     Wd.mustSee = [{ g: shirt, name: 's5-shirt', from: 0, to: 14, minW: .05 }, { g: socks, name: 's5-socks', from: 0, to: 14, minW: .05 }];
     Wd.occ = []; Wd.center = [0, .4];
     Wd.cam = cuts([
@@ -505,7 +571,7 @@ window.STORY = function (K) {
     plate(Y.cutG, .32, .72, [0, 1.0, -.02], '#e0cba0');
     const hour = makeHour(Wd, HOUR); hour.g.visible = true;
     const gift = makeGift(Wd, [.6, TOP, COUNTER_Z]); gift.visible = true;
-    const arrow = makeArrow(Wd, [0, 1.0, -2.0], [BASKET[0], .66, BASKET[2]], 0x2f6ad0);
+    const arrow = makeArrow(Wd, [0, .62, -2.0], [BASKET[0], .66, BASKET[2]], 0x2f6ad0);
     const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, CHK, .15);
     const TG = T2(Wd, .95, 'מבצע מיוחד', GREENP);
     const TA = T2(Wd, .5, 'אחרי', BLUEP, .2);
@@ -519,13 +585,14 @@ window.STORY = function (K) {
       arrow.scale.z = Math.max(.001, sm(P(1.6, 2.6, t)));
       const f = sm(P(2.6, 4.2, t));
       gift.position.set(lerp(.6, BT[0], f), lerp(TOP, BT[1], f) + .45 * Math.sin(f * PI), lerp(COUNTER_Z, BT[2], f));
-      CK.set(CHK, popE(P(3.8, 4.4, t)) * .9, 0);
+      const ck = markSet(Wd, CK, CHK, popE(P(3.8, 4.4, t)) * .9, 0);
       sparkUp(SPK, t, 4.2, 9);
-      TG.set([1.75, .8, -2.1], popE(P(4.6, 5.4, t)), 0, 1);
+      TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : [1.75, .8, -2.1], popE(P(4.6, 5.4, t)), 0, 1);
       TA.set([-1.75, .9, STRIP_Z + .03], popE(P(.6, 1.3, t)), 0, 1);
       F(Y.basketF, t, { smile: t > 4.2 ? 1 : .3, look: [0, .3], talk: t < 4.5 ? .3 * talkAmt(t, 231) : 0 });
       F(Y.walletF, t, { smile: t > 4.2 ? 1 : .3, look: [-.2, .2], talk: t > 1 && t < 4 ? .3 * talkAmt(t, 232) : 0 });
     });
+    Wd.fixed.push(Y.star, Y.cutG);
     Wd.mustSee = [{ g: Y.star, name: 's6-star', from: 0, to: 14, minW: .05 }, { g: Y.cutG, name: 's6-cut', from: 0, to: 14, minW: .03 }];
     Wd.occ = []; Wd.center = [-.2, .6];
     Wd.cam = cuts([
