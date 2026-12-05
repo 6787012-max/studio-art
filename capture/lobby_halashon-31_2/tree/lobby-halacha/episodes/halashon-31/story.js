@@ -23,7 +23,7 @@ window.STORY = function (K) {
   const HRT = [0, 1.55, .2];                 // the red felt heart between the two heroes
   const MEG = [-3.2, TOP + .3, .7];          // the megaphone lying on the table (left)
   const SIGN = [2.2, 1.85, -.6];             // the road sign "אסור" on its post
-  const STAR = [FR[0], 2.0, .9];            // the golden star card above the siddur
+  const STAR = [2.1, 1.75, .9];            // the golden star card above the siddur
   const CNT = [-.1, 1.9, -.7];                 // the counter card between the heroes
   const TAG_BAD = ['#ffe3e3', '#8a1010', '#c43030'];
   const TAG_NEU = ['#ffffff', '#222222', '#8a8a8a'];
@@ -45,6 +45,20 @@ window.STORY = function (K) {
     return { g, m, set(pos, s, a) {
       const al = a === undefined ? 1 : a; g.visible = s > .01 && al > .01; if (!g.visible) return;
       g.position.set(pos[0], pos[1], pos[2]); inner.scale.setScalar(s); m.material.opacity = al; } };
+  }
+
+  // ---------------------------------------------------------------- the golden star card: a bright gold five-point star with its words; set(pos, s) (s 0 = hidden)
+  function starCard(Wd) {
+    const m = texPlane(1.1, 1.1, (c, W, H) => {
+      c.beginPath();
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? W * .2 : W * .46, a = -PI / 2 + k * PI / 5; c.lineTo(W / 2 + r * Math.cos(a), H / 2 + r * Math.sin(a)); }
+      c.closePath(); c.fillStyle = '#ffc81e'; c.fill(); c.lineWidth = H * .03; c.strokeStyle = '#b8860b'; c.stroke();
+      c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3d2600';
+      c.font = `700 ${H * .06}px ${FONT}`; c.fillText('מידה טובה', W / 2, H * .5);
+    }, { cw: 512 });
+    const g = new THREE.Group(), inner = new THREE.Group();
+    inner.add(m); g.add(inner); g.visible = false; Wd.add(g); bill(Wd, g);
+    return { g, m, set(pos, s) { g.visible = s > .01; if (!g.visible) return; g.position.set(pos[0], pos[1], pos[2]); inner.scale.setScalar(s); } };
   }
 
   // ---------------------------------------------------------------- set: floor, back wall, long warm table with four legs
@@ -229,7 +243,7 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: .3, talk: 0, look: [0, 1] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .2, talk: talkAmt(t, 15), look: [1, 0] });
-      tM.set([-2.9, 1.35, 1.8], popE(P(.6, 1.4, t)));
+      tM.set([-2.3, 1.35, 1.8], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([-.2, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 21)],
@@ -267,8 +281,8 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: -.2, talk: 0, surprise: sm(P(2.4, 2.9, t)), look: [1, 0] });
       exM.set([-.05, 1.8, .4], pop * (1 - sm(P(5, 5.6, t))));
       qM.set([-.05, 1.8, .4], popE(P(5.2, 5.9, t)));
-      tM.set([-2.9, 1.35, 1.8], popE(P(.6, 1.4, t)));
-      tStr.set([2.3, 1.35, 1.8], popE(P(3, 3.6, t)));
+      tM.set([-2.3, 1.35, 1.8], popE(P(.6, 1.4, t)));
+      tStr.set([1.7, 1.35, 1.8], popE(P(3, 3.6, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([0, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 31)],
@@ -283,8 +297,9 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const post = cyl(.05, .05, .6, WOOD); post.position.set(SIGN[0], TOP + .3, SIGN[2]); Wd.add(post);
     const sign = tag(Wd, 1.8, .6, 'אסור', ...TAG_BAD);
-    const cloth = box(1.9, .8, .05, CREAM); cloth.position.set(SIGN[0], SIGN[1], -.5); Wd.add(cloth);
-    const star = tag(Wd, 1.6, .5, 'מידה טובה', ...TAG_GOLD);
+    // a cream sheet covering the upper half of the sign (a plain panel, so the checkers treat it as cloth and not as a tag)
+    const cloth = box(1.9, .32, .05, CREAM); cloth.position.set(SIGN[0], SIGN[1] + .16, -.5); Wd.add(cloth);
+    const star = starCard(Wd);
     const tM = tag(Wd, 1.6, .4, 'לא ידע', ...TAG_NEU);
     Wd.mustSee = [
       { g: sign.g, name: 'road sign', from: 4.8, to: 6.2, minW: .14 },
@@ -293,7 +308,7 @@ window.STORY = function (K) {
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.1, 1.4];
     Wd.on(t => {
       const lift01 = sm(P(4.4, 5.0, t)) - sm(P(6.5, 7.0, t));
-      cloth.position.y = SIGN[1] + 1.25 * lift01;
+      cloth.position.y = SIGN[1] + .16 + 1.25 * lift01;
       sign.set(SIGN, lift01 > .5 ? 1 : 0);
       star.set(STAR, popE(P(7.0, 7.8, t)));
       S.fr.f.set(t, { smile: -.3, talk: 0, surprise: 0, look: [1, 0] });
@@ -332,18 +347,18 @@ window.STORY = function (K) {
       blots.forEach((b, k) => {
         const line = [-.6 + .3 * k, TOP + .1, 1.05];
         const gather = sm(P(6.0, 7.4, t));
-        const at = L3c(line, [BUB[0] - .2 * k, TOP + .1, .9], gather);
+        const at = L3c(line, [-.9 + .3 * k, TOP + .1, 1.2], gather);
         b.set(at, popE(P(1.4 + .2 * k, 2.0 + .2 * k, t)) * (1 - sm(P(12.5, 14, t))));
       });
       const slide = sm(P(7.6, 9.4, t));
       S.bu.set([BUB[0] - .6 * slide, BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 9), look: [-1, 0] });
       S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(10, 10.6, t)), look: [-1, 0] });
-      lk.set([MEG[0] + .05, MEG[1] - .05, MEG[2] + .36], popE(P(9.6, 10.6, t)) * .9);
+      lk.set([MEG[0] + .05, MEG[1] - .05, MEG[2] + .36], .9 * (.85 + .15 * sm(P(9.6, 10.6, t))));
       ck.set(CR, popE(P(9.8, 10.6, t)) * .9, .05 * Math.sin(t * 4) * (t > 10.4 ? 1 : 0));
       sk.set([CR[0], CR[1], CR[2] - .2], P(9.8, 10.6, t), 1.4);
       tCross.set([CR[0], 2.2, .9], popE(P(10.2, 11, t)));
-      tM.set([2.3, 1.35, 1.8], popE(P(.6, 1.4, t)));
+      tM.set([1.7, 1.35, 1.8], popE(P(.6, 1.4, t)));
       tMeg.set([-3.35, 1.95, -.4], popE(P(.2, .8, t)));
       cn.m.position.y = CNT[1] + .02 * Math.sin(t * 3);
     });
@@ -420,12 +435,12 @@ window.STORY = function (K) {
       S.fr.f.set(t, { smile: .9 * sm(P(10, 11, t)), talk: 0, look: [0, 1] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .6 * sm(P(10, 11, t)), talk: talkAmt(t, 9), look: [1, 0] });
-      tM.set([-2.9, 1.35, 1.8], popE(P(.6, 1.4, t)));
+      tM.set([-2.3, 1.35, 1.8], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([.2, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 71)],
       [3.5, HH(punch(insert([SC[0], 1.4, SC[2]], { dur: 3.5, dist0: 5.6, dist1: 5.2, h0: 1.3, h1: 1.5, a0: 6, a1: -6, fov0: 40, fov1: 40 }), [8.6]), 72)],
-      [3.5, HH(insert([(SC[0] + FR[0]) / 2, 1.5, .2], { dur: 3.5, dist0: 5.6, dist1: 5.2, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), 73)],
+      [3.5, HH(insert([.9, 1.5, .2], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), 73)],
       [3.5, HH(crane([.2, 1.5, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.4, h1: 1.8, a0: 6, a1: -6, fov0: 42, fov1: 42 }), 74)]]);
     return Wd;
   }
