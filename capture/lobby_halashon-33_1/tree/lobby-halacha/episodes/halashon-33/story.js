@@ -182,6 +182,10 @@ window.STORY = function (K) {
     pl.position.set(RX0 - RS * 4.5, y, -2.76); grp.add(pl);
     const ts = Array.from({ length: 10 }, (_, k) => {
       const b = box(.34, .34, .12, STONE); b.position.set(TX(k), y, -2.66); grp.add(b);
+      if (!gold) {
+        const fr = box(.44, .44, .08, 0x2a4f8a); fr.position.set(TX(k), y, -2.71); grp.add(fr);   // darker blue frame behind each plain tile
+        const dt = ball(.05, 0xfff2b8); dt.position.set(0, 0, .09); dt.scale.setScalar(.001); b.add(dt); b.userData.dot = dt;
+      }
       if (gold) {
         const l = box(.13, .17, .02, CREAM); l.position.set(-.07, 0, .075); l.rotation.z = .12;
         const r = box(.13, .17, .02, CREAM); r.position.set(.07, 0, .075); r.rotation.z = -.12;
@@ -194,7 +198,8 @@ window.STORY = function (K) {
   // the plain row: nine tiles light one after another (from t = .5), the tenth stays grey
   function plainRow(Wd) {
     const R = rowOf(Wd, PY, false);
-    R.set = t => R.ts.forEach((b, k) => { if (k === 9) return; b.material.color.set(clamp01((t - (.5 + .3 * k)) / .3) > .5 ? LITW : STONE); });
+    R.ts.forEach((b, k) => b.material.color.set(k === 9 ? 0x3a3a42 : 0x8fc4f4));   // light blue tiles, the tenth dark grey
+    R.set = t => R.ts.forEach((b, k) => { if (k === 9) return; const on = clamp01((t - (.5 + .3 * k)) / .3); b.material.color.set(on > .5 ? 0xbfe2ff : 0x8fc4f4); b.userData.dot.scale.setScalar(Math.max(.001, on * (1 + .15 * Math.sin(t * 4 + k)))); });
     return R;
   }
   // the golden row: nine tiles shine (pulsing), amt 0..1 = how strongly; the tenth is set by the caller
@@ -257,7 +262,7 @@ window.STORY = function (K) {
     const dots = Array.from({ length: 7 }, (_, k) => { const a = k * .9, r = .03 + .025 * k; const b = ball(.033, INK); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); sw.add(b); return b; });
     const circles = [[-2.3, 1.58, .06], [-2.65, 1.64, .08], [-3.0, 1.72, .1]].map(([x, y, r]) => { const b = ball(r, PALE); b.position.set(x, y, CL[2]); b.scale.setScalar(.001); root.add(b); return { b, r }; });
     const plate = withPlate ? board(Wd, 2.0, .9, [-3.65, CL[1] + .05, -2.835], '#f6e7c6', false, root) : null;
-    return { g, puffs, sw, dots, circles, plate, set(s) { g.scale.setScalar(Math.max(.001, s)); } };
+    return { g, root, puffs, sw, dots, circles, plate, set(s) { g.scale.setScalar(Math.max(.001, s)); } };
   }
 
   // ---------------------------------------------------------------- the small rain cloud (4 grey puffs)
@@ -395,7 +400,7 @@ window.STORY = function (K) {
       { g: mg.plate, name: 'megaphone with big padlock', from: 10.4, to: 13.9, minW: .14 },
       { g: aplate, name: 'kal sheken arrow', from: 4.5, to: 10.4, minW: .04 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.plate, aplate, lo.grp, lk.g];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.g, mg.plate, aplate, lo.grp, lk.g];
     Wd.on(t => {
       up.set(30); lo.set(t, 1);
       cur.set(TX(9));
@@ -436,15 +441,15 @@ window.STORY = function (K) {
     const lkM = padlock(Wd), lkC = padlock(Wd); mg.g.add(lkM.g); tc.g.add(lkC.g);
     const stream = Array.from({ length: 5 }, () => { const b = ball(.045, INK); b.scale.setScalar(.001); Wd.add(b); return b; });
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
-    const CR = [CL[0] + .2, 2.4, CL[2] + .6];
+    const CR = [1.2, 2.9, -2.3];
     const tCross = tag(Wd, 1.0, .34, 'להרהר', ...TAG_BAD);
     Wd.mustSee = [
       { g: tc.plate, name: 'thought cloud with padlock', from: 2.4, to: 3.4, minW: .14 },
       { g: tc.plate, name: 'thought cloud with padlock', from: 10.4, to: 13.9, minW: .14 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.6, 1.8]; Wd.fixed = [tc.plate];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.6, 1.8]; Wd.fixed = [tc.plate, tc.root];
     Wd.on(t => {
-      up.set(30); lo.set(t, 1); lo.ts[9].material.color.copy(STONEC); cur.set(TX(9));
+      up.grp.visible = false; lo.set(t, 1); lo.ts[9].material.color.copy(STONEC); cur.set(TX(9));
       mg.piv.rotation.z = 0;
       lkM.set(LKP, 1.15);
       tc.set(sm(P(0, 2, t)) * (1 + .03 * Math.sin(t * 6) * (1 - sm(P(3.4, 4, t)))));
@@ -538,7 +543,7 @@ window.STORY = function (K) {
     ];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.9, 1.8]; Wd.fixed = [hplate];
     Wd.on(t => {
-      up.set(30); lo.set(t, 1); cur.set(TX(9)); lo.ts[9].material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3));
+      up.grp.visible = false; lo.set(t, 1); cur.set(TX(9)); lo.ts[9].material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3));
       const tr = sm(P(.3, 1.2, t));
       ht.g.position.set(HC[0] + .025 * Math.sin(t * 41) * tr, HC[1] + .02 * Math.sin(t * 53) * tr, HC[2]);   // heart at x 2.6: beside the book (x 3.2-3.9)
       ht.g.scale.setScalar(.7 * (1 + .05 * Math.sin(t * 9)));
