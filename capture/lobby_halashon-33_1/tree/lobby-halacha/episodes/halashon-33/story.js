@@ -20,12 +20,12 @@ window.STORY = function (K) {
   const PALEC = new THREE.Color(PALE), INKC = new THREE.Color(INK), STONEC = new THREE.Color(STONE), WHITEC = new THREE.Color(WHITE), GREYC = new THREE.Color(GREYB);
   const GAC = new THREE.Color(0xe0a92a), GBC = new THREE.Color(0xffe58a), DIMC = new THREE.Color(0x9a8a5a), NIGHT = new THREE.Color(0x14204a), DAY = new THREE.Color(0x9fd4ff);
   const TOP = .99;
-  const LKP = [2.2, 1.3, 1.6];              // the padlock hangs in front of the megaphone mouth (lower than the cone top)
-  const DGREY = new THREE.Color(0x4a4a52);
+    const DGREY = new THREE.Color(0x4a4a52);
   const FR = [1.1, TOP + .4, .4];            // the small blue siddur
   const BUB = [-1.35, TOP + .5, .4];         // the grey speech bubble, resting on the table beside the siddur
   const TAGR = [2.6, 1.25, .7];             // speech-tag spot (placeFit moves it into a free spot)
-  const MG = [2.45, TOP, 1.0];              // the megaphone (right of the siddur, in front of the book)
+  const MG = [2.75, TOP, 1.0];              // the megaphone (right of the siddur, in front of the book)
+  const LKP = [MG[0] - .6 * .72 - .5, MG[1] + .8 * .72 - .08, MG[2]];   // the padlock hangs BESIDE the big open end at the cone axis height
   const BKX = 3.75, BKZ = -.9;              // the tall book on its stand
   const CL = [-3.6, 1.65, .2];              // the thought cloud, beside the bubble at its left
   const RX0 = 1.7, RS = .48, PY = 2.85, GY = 2.35;   // wall tile rows: x of tile k = RX0 - RS*k (right to left), plain row y, golden row y
@@ -111,7 +111,7 @@ window.STORY = function (K) {
   // a real visible backing plate (plain coloured plane); flat = lying on the table
   function board(Wd, w, h, pos, col, flat, parent) {
     const m = texPlane(w, h, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); }, { cw: 256 });
-    m.material.transparent = false; m.material.opacity = 1; m.position.set(pos[0], pos[1], pos[2]); if (flat) m.rotation.x = -PI / 2; (parent || Wd).add(m); return m;
+    if (Wd.wallMat) m.material = Wd.wallMat; m.position.set(pos[0], pos[1], pos[2]); if (flat) m.rotation.x = -PI / 2; (parent || Wd).add(m); return m;
   }
   // a plain group at the origin that holds a prop and its backing plate together
   function group(Wd, ...objs) { const G = new THREE.Group(); Wd.add(G); objs.forEach(o => G.add(o)); return G; }
@@ -119,7 +119,7 @@ window.STORY = function (K) {
   function base(Wd) {
     Wd.on((t, cam) => { Wd.camObj = cam; Wd.slots = []; });   // runs before the scene callbacks: they fit labels to the live camera
     const fl = box(26, .2, 9, 0xe9d3a0); fl.position.set(0, -.1, -.5); Wd.add(fl);
-    const wall = box(26, 5, .3, 0xf6e7c6); wall.position.set(0, 2.5, -3.0); Wd.add(wall);
+    const wall = box(26, 5, .3, 0xf6e7c6); wall.position.set(0, 2.5, -3.0); Wd.add(wall); Wd.wallMat = wall.material;
     const tb = box(17, .18, 3.0, 0xb07a4a); tb.position.set(-.1, TOP - .09, 0); Wd.add(tb);
     for (const lx of [-7.9, 7.9]) for (const lz of [-1.3, 1.3]) {
       const l = box(.2, TOP - .18, .2, 0x8a5a33); l.position.set(lx, (TOP - .18) / 2, lz); Wd.add(l);
@@ -220,16 +220,16 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- the megaphone on its low box: base box, pole, cone on a pivot (mouth to the left, turns up toward the wall); no face
   function megaphone(Wd, withPlate) {
     const g = new THREE.Group(); Wd.add(g);
-    const mgG = new THREE.Group(); mgG.position.set(MG[0], MG[1], MG[2]); mgG.scale.setScalar(.72); mgG.rotation.y = .6; g.add(mgG);   // mouth turned toward the camera side
-    const bs = box(.62, .3, .5, DARK); bs.position.set(0, .15, 0); mgG.add(bs);
-    const lid = box(.7, .06, .56, DKG); lid.position.set(0, .33, 0); mgG.add(lid);
-    const piv = new THREE.Group(); piv.position.set(0, .86, 0); mgG.add(piv);
-    const cone = cyl(.18, .4, .8, 0xe0603a); cone.rotation.z = -PI / 2; piv.add(cone);   // wide cone lying on its side, mouth to -x
-    const band = cyl(.37, .41, .12, WHITE); band.rotation.z = -PI / 2; band.position.x = -.34; piv.add(band);
-    const cap = cyl(.1, .1, .1, DARK); cap.rotation.z = -PI / 2; cap.position.x = .42; piv.add(cap);
-    const c1 = box(.1, .17, .3, WOOD); c1.position.set(-.1, .445, 0); mgG.add(c1);
-    const c2 = box(.1, .27, .3, WOOD); c2.position.set(.25, .495, 0); mgG.add(c2);
-    const plate = withPlate ? board(Wd, 2.1, .5, [2.95, 1.35, -2.8], '#f6e7c6', false, g) : null;
+    const S = .72, mgG = new THREE.Group(); mgG.position.set(MG[0], MG[1], MG[2]); mgG.scale.setScalar(S); g.add(mgG);
+    const bs = box(1.3, .25, .55, DARK); bs.position.set(0, .125, 0); mgG.add(bs);          // low wide box
+    const hd = box(.14, .22, .14, DKG); hd.position.set(0, .36, 0); mgG.add(hd);            // small handle under the middle
+    const piv = new THREE.Group(); piv.position.set(0, .8, 0); mgG.add(piv);
+    const cone = cyl(.2, .5, 1.2, 0xe0603a); cone.rotation.z = -PI / 2; piv.add(cone);      // one long cone seen from the side: big open end left, small end right
+    const mp = cyl(.12, .12, .22, DARK); mp.rotation.z = -PI / 2; mp.position.x = .7; piv.add(mp);   // short mouthpiece
+    const bx = MG[0] - .6 * S, ay = MG[1] + .8 * S;
+    const vb = box(.05, .8, .05, DKG); vb.position.set(bx, ay, MG[2]); g.add(vb);            // bar across the opening
+    const hb = box(.3, .05, .05, DKG); hb.position.set(bx - .15, ay, MG[2]); g.add(hb);      // short bar to the padlock
+    const plate = withPlate ? board(Wd, 2.1, .9, [3.2, 1.55, -2.835], '#f6e7c6', false, g) : null;
     return { g, piv, plate };
   }
 
@@ -250,12 +250,13 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- the thought cloud (grey puffs, three small circles leading to it, dark swirl inside); set(s) scales the cloud
   function thoughtCloud(Wd, withPlate) {
-    const g = new THREE.Group(); g.position.set(CL[0], CL[1], CL[2]); Wd.add(g);
+    const root = new THREE.Group(); Wd.add(root);
+    const g = new THREE.Group(); g.position.set(CL[0], CL[1], CL[2]); root.add(g);
     const puffs = [[0, 0, .27], [.3, -.06, .2], [-.3, -.06, .2], [.05, .22, .21], [.22, .16, .16], [-.2, .16, .16]].map(([x, y, r]) => { const b = ball(r, GREYB); b.position.set(x, y, 0); g.add(b); return b; });
     const sw = new THREE.Group(); sw.position.set(0, 0, .27); g.add(sw);
     const dots = Array.from({ length: 7 }, (_, k) => { const a = k * .9, r = .03 + .025 * k; const b = ball(.033, INK); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); sw.add(b); return b; });
-    const circles = [[-2.3, 1.58, .06], [-2.65, 1.64, .08], [-3.0, 1.72, .1]].map(([x, y, r]) => { const b = ball(r, PALE); b.position.set(x, y, CL[2]); b.scale.setScalar(.001); Wd.add(b); return { b, r }; });
-    const plate = withPlate ? board(Wd, 1.6, .9, [0, .05, -.45], '#f6e7c6', false, g) : null;
+    const circles = [[-2.3, 1.58, .06], [-2.65, 1.64, .08], [-3.0, 1.72, .1]].map(([x, y, r]) => { const b = ball(r, PALE); b.position.set(x, y, CL[2]); b.scale.setScalar(.001); root.add(b); return { b, r }; });
+    const plate = withPlate ? board(Wd, 2.0, .9, [-3.65, CL[1] + .05, -2.835], '#f6e7c6', false, root) : null;
     return { g, puffs, sw, dots, circles, plate, set(s) { g.scale.setScalar(Math.max(.001, s)); } };
   }
 
@@ -291,7 +292,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- the round window in the wall: frame ring, sky disc, two cross bars, a turning arm with a moon (+3 stars) and a sun
   function roundWindow(Wd, c, withPlate) {
     const g = new THREE.Group(); g.position.set(c[0], c[1], c[2]); Wd.add(g);
-    const plate = withPlate ? board(Wd, 1.95, .26, [0, -.2, -.05], '#7a4f2a', false, g) : null;
+    const plate = withPlate ? board(Wd, 1.95, .26, [0, -.2, -.135], '#7a4f2a', false, g) : null;
     const frm = cyl(.58, .58, .05, WOOD); frm.rotation.x = PI / 2; g.add(frm);
     const sky = cyl(.5, .5, .06, 0x14204a); sky.rotation.x = PI / 2; sky.position.z = .03; g.add(sky);
     const arm = new THREE.Group(); arm.position.z = .08; g.add(arm);
@@ -352,16 +353,16 @@ window.STORY = function (K) {
       { g: up.grp, name: 'plain tile row', from: 0, to: 3.4, minW: .14 },
       { g: mg.plate, name: 'locked megaphone', from: 0, to: 3.4, minW: .14 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.1, 1.8]; Wd.fixed = [up.grp, mg.plate];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.1, 1.8]; Wd.fixed = [up.grp, mg.plate, lk.g];
     Wd.on(t => {
       up.set(t);
       lo.set(t, .6); lo.ts[9].material.color.copy(STONEC);
       cur.set(mix(-3.95, TX(9), sm(P(5, 8, t))));
-      lk.set(LKP, 1.4);
+      lk.set(LKP, 1.15);
       S.fr.f.set(t, { smile: 0, talk: 0, look: [-1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: 0, talk: talkAmt(t, 15), look: [1, 0] });
-      tM.set(TAGR, popE(P(.6, 1.4, t)));
+      tM.set([3.7, 2.1, -2.3], popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
       [3.5, HH(truck([.1, 2.0, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 21)],
@@ -378,14 +379,14 @@ window.STORY = function (K) {
     const dg = texPlane(.3, .3, mkDraw('1', ...TAG_BAD), { cw: 256, ro: 9 }); dg.position.set(TX(9) - .62, 2.6, -2.4); up.grp.add(dg);
     // the "כל שכן" arrow: thick bright arrow in the gap BETWEEN the rows (the golden row is lowered), pointing from the plain row down to the golden row
     const ag0 = new THREE.Group(); ag0.position.set(-.46, 2.35, -2.5); ag0.scale.setScalar(.86); Wd.add(ag0);
-    const aplate = board(Wd, .6, .55, [0, 0, -.33], '#f6e7c6', false, ag0);   // wall-coloured measuring plate behind the arrow
+    const aplate = board(Wd, .6, .55, [0, 0, -.39], '#f6e7c6', false, ag0);   // wall-coloured measuring plate behind the arrow
     const ag = new THREE.Group(); ag0.add(ag);   // the growing part (shaft + head)
     const ash = box(.2, .34, .08, ORANGE); ash.position.set(0, .13, 0); ag.add(ash);
     const ahd = cyl(0, .26, .3, ORANGE); ahd.rotation.z = PI; ahd.position.set(0, -.19, 0); ag.add(ahd);
     const blots = Array.from({ length: 4 }, () => { const b = ball(.06, INK); b.scale.setScalar(.001); Wd.add(b); return b; });
     const lk = padlock(Wd); mg.g.add(lk.g);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
-    const CR = [3.0, 1.9, MG[2] + .2];
+    const CR = [3.8, 1.7, MG[2]];
     const tCross = tag(Wd, 1.0, .34, 'לפרסם', ...TAG_BAD);
     const tK = tag(Wd, 1.2, .34, 'כל שכן', ...TAG_GOLD);
     Wd.mustSee = [
@@ -394,7 +395,7 @@ window.STORY = function (K) {
       { g: mg.plate, name: 'megaphone with big padlock', from: 10.4, to: 13.9, minW: .14 },
       { g: aplate, name: 'kal sheken arrow', from: 4.5, to: 10.4, minW: .04 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.plate, aplate];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.plate, aplate, lo.grp, lk.g];
     Wd.on(t => {
       up.set(30); lo.set(t, 1);
       cur.set(TX(9));
@@ -402,18 +403,18 @@ window.STORY = function (K) {
       lo.ts[9].material.color.copy(STONEC).lerp(DIMC, fl * sm(P(.5, 1.2, t)));
       bk.trim.material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3));
       bk.emb.material.color.copy(GBC).lerp(GAC, .5 + .5 * Math.sin(t * 3));
-      mg.piv.rotation.z = -.2 * sm(P(.3, 2.2, t));
+      mg.piv.rotation.z = 0;
       blots.forEach((b, k) => {
         const p = clamp01((t - (1.2 + .3 * k)) / 1.6), dis = 1 - sm(P(3.6, 4.6, t));
-        b.position.set(mix(MG[0] - .4, 1.3, p), mix(MG[1] + 1.1, 2.1, p) + Math.sin(p * PI) * .4, mix(MG[2], -2.3, p));
+        b.position.set(mix(MG[0] - .4, 1.3, p), mix(MG[1] + .6, 2.1, p) + Math.sin(p * PI) * .4, mix(MG[2], -2.3, p));
         b.scale.setScalar(Math.max(.001, Math.sin(p * PI) * dis));
       });
-      lk.set(LKP, 1.4 * (1 + .3 * Math.sin(PI * P(2.6, 3.2, t))));
+      lk.set(LKP, 1.15 * (1 + .25 * Math.sin(PI * P(2.6, 3.2, t))));
       const cr = markSet(Wd, ck, CR, popE(P(3.2, 3.9, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.9, t), 1.4);
       tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(3.6, 4.3, t)));
-      const as = .2 + .8 * sm(P(.3, 3.8, t)); ag.scale.set(1, as, 1); ag.position.y = .3 * (1 - as);
-      tK.set([.4, 2.35, -2.3], popE(P(1.0, 1.8, t)));
+      const as = .2 + .8 * sm(P(0, 3.8, t)); ag.scale.set(1, as, 1); ag.position.y = .3 * (1 - as);
+      tK.set([.4, 2.35, -2.3], popE(P(0, .4, t)));
       lo.grp.position.y = -.5;
       S.bu.set([BUB[0] - .1 * sm(P(1, 3, t)), BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [1, 0] });
@@ -444,8 +445,8 @@ window.STORY = function (K) {
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.6, 1.8]; Wd.fixed = [tc.plate];
     Wd.on(t => {
       up.set(30); lo.set(t, 1); lo.ts[9].material.color.copy(STONEC); cur.set(TX(9));
-      mg.piv.rotation.z = -.2;
-      lkM.set(LKP, 1.4);
+      mg.piv.rotation.z = 0;
+      lkM.set(LKP, 1.15);
       tc.set(sm(P(0, 2, t)) * (1 + .03 * Math.sin(t * 6) * (1 - sm(P(3.4, 4, t)))));
       tc.circles.forEach((c, k) => { c.b.scale.setScalar(Math.max(.001, popE(P(.4 + .5 * k, 1.0 + .5 * k, t)))); c.b.material.color.copy(PALEC).lerp(WHITEC, sm(P(1.2 + .5 * k, 1.8 + .5 * k, t))); });
       const frz = 1 - sm(P(3.3, 3.8, t));
@@ -480,11 +481,11 @@ window.STORY = function (K) {
     const GYB = GY - .6; lo.grp.position.y = -.6; lo.ts[9].scale.setScalar(2.6);   // the grey tile is enlarged (it is the subject)
     const RCY = 2.55;
     const rc = rainCloud(Wd, [TX(9), RCY, -2.2], .8);
-    const tpl = board(Wd, 1.1, .36, [0, -.1, -.75], '#f6e7c6', false, rc);   // wall-coloured measuring plate behind the cloud (moves with it)
+    const tpl = board(Wd, 1.1, .36, [0, -.1, -.79], '#f6e7c6', false, rc);   // wall-coloured measuring plate behind the cloud (moves with it)
     const tpt = texPlane(.34, .34, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); }, { cw: 64 }); tpt.position.set(0, 0, .07); lo.ts[9].add(tpt);   // the flat face of the tile itself (a child of the tile, colour synced each frame), used as the measuring plate
     const drops = dropsOf(Wd, 6, .125); drops.forEach(d => rc.add(d));   // drops are children of the cloud (local units)
     const ua = uArrow(Wd, [-4.2, 1.6, -2.45]); ua.g.scale.setScalar(.8);
-    const slate = board(Wd, 2.5, 1.0, [0, 0, -.44], '#f6e7c6', false, ua.g);   // wall-coloured plate behind the arrow, moves with it
+    const slate = board(Wd, 2.5, 1.0, [0, 0, -.48], '#f6e7c6', false, ua.g);   // wall-coloured plate behind the arrow, moves with it
     const sp = ring(Wd, [TX(9), GYB, -2.4], .5, 10, 0xfff2b8, .07);
     const tM = tag(Wd, 1.6, .38, 'עשה תשובה', ...TAG_BLUE);
     Wd.mustSee = [
@@ -527,7 +528,7 @@ window.STORY = function (K) {
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const bk = tallBook(Wd);
     const HC = [2.6, 1.85, -.2];
     const ht = heart(Wd, HC);
-    const hg = group(Wd, ht.g); const hplate = board(Wd, 2.0, 1.0, [2.55, 1.85, -2.8], '#f6e7c6', false, hg);   // wall-coloured plate behind the heart, clear of the book
+    const hg = group(Wd, ht.g); const hplate = board(Wd, 2.0, 1.0, [2.55, 1.85, -2.835], '#f6e7c6', false, hg);   // wall-coloured plate behind the heart, clear of the book
     const rc = rainCloud(Wd, [1.95, 2.78, -.2], .55);
     const drops = dropsOf(Wd, 3);
     const tM = tag(Wd, 1.5, .38, 'ירא וחרד', ...TAG_NEU);
@@ -619,9 +620,9 @@ window.STORY = function (K) {
     Wd.on(t => {
       lo.set(t, 1); lo.ts[9].material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3));
       wn.set(1);
-      mg.piv.rotation.z = -.2;
+      mg.piv.rotation.z = 0;
       bk.trim.material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3));
-      lk.set(LKP, 1.4);
+      lk.set(LKP, 1.15);
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .4, talk: 0, look: [1, 0] });
