@@ -22,7 +22,7 @@ window.STORY = function (K) {
   const FR_X = [1.5, .5, -.5, -1.5], FR_Y = 2.12, FR_Z = -2.18;
   const SMALLP = [-.03, TOP, -1.0];                 // small plate with bread, in the gap between the heroes
   const CUP_P = [1.45, TOP, -1.25];                 // cup under the jug's spout
-  const BED_P = [-2.4, 0, -1.55], BAT_P = [-2.4, 1.55, -2.12], MIG_P = [-2.2, 1.55, -2.12];
+  const BED_P = [-2.4, 0, -1.55], BAT_P = [-2.4, 1.55, -2.12], MIG_P = [-2.2, 1.5, -2.12];
   const THERMO_P = [2.2, 1.05, -1.7], AGE_P = [0, 1.66, -2.12];
   const SIDE_X = -2.8, BARRIER_P = [-1.7, TOP, -1.25];
   const CLR_FLOOR = 0xb98a5a;
@@ -115,8 +115,9 @@ window.STORY = function (K) {
     m.position.set(p[0], p[1], p[2]); return m;
   };
   // a real, visible backing board directly behind a prop (a must-see prop is measured by this board; it is always the FIRST plane of its group)
+  let WALLMAT = null;   // the back wall's own material: every backing plate shares it, so it is lit exactly like the wall
   const plate = (parent, w, h, p, col) => {
-    const m = texPlane(w, h, (c, W2, H) => { c.fillStyle = col; c.beginPath(); c.roundRect(W2 * .02, H * .02, W2 * .96, H * .96, H * .08); c.fill(); }, { cw: 256 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), WALLMAT);
     m.position.set(p[0], p[1], p[2]); parent.add(m); return m;
   };
   const grp = (Wd, p) => { const g = new THREE.Group(); g.position.set(p[0], p[1], p[2]); Wd.add(g); return g; };
@@ -249,7 +250,7 @@ window.STORY = function (K) {
   function room(Wd, o) {
     o = o || {};
     Wd.on((t, cam) => { Wd.camObj = cam; Wd.slots = []; });
-    const back = box(14, 6, .2, 0xf3e3c8); back.position.set(0, 2.5, -2.4); Wd.add(back);
+    const back = box(14, 6, .2, 0xf3e3c8); back.position.set(0, 2.5, -2.4); Wd.add(back); WALLMAT = back.material;
     const floor = box(14, .1, 10, CLR_FLOOR); floor.position.set(0, -.05, -1.2); Wd.add(floor);
     const tb = box(3.2, .5, .9, 0xb07a4a); tb.position.set(0, .25, TBL_Z); Wd.add(tb);
     const tt = box(3.3, .04, .98, 0x8a5a30); tt.position.set(0, TOP - .02, TBL_Z); Wd.add(tt);
@@ -353,8 +354,8 @@ window.STORY = function (K) {
       corkW.position.set(JUG_P[0] + .66 + .5 * pop, JUG_P[1] + .33 + .5 * Math.sin(pop * PI) + .1 * pop, JUG_P[2]);
       corkW.scale.setScalar(Math.max(.001, 1 - P(4.9, 5.2, t))); corkW.rotation.z = pop * 6;
       const tilt = sm(P(4.3, 5.2, t)) * (1 - sm(P(11.5, 12.5, t)));
-      Y.jug.rotation.z = -.22 * tilt; Y.jug.position.y = JUG_P[1] + .1 * tilt;
-      const r = -.22 * tilt, tx = .6 * Math.cos(r) - .33 * Math.sin(r), ty = .6 * Math.sin(r) + .33 * Math.cos(r);
+      Y.jug.rotation.z = -.12 * tilt; Y.jug.position.y = JUG_P[1] + .1 * tilt;
+      const r = -.12 * tilt, tx = .6 * Math.cos(r) - .33 * Math.sin(r), ty = .6 * Math.sin(r) + .33 * Math.cos(r);
       const sx = JUG_P[0] + tx, sy = JUG_P[1] + .1 * tilt + ty, sTop = TOP + .15;
       const flow = sm(P(5.0, 5.5, t)) * (1 - sm(P(11.2, 11.8, t)));
       stream.visible = flow > .05; stream.scale.y = Math.max(.001, (sy - sTop) * flow); stream.position.set(sx, sTop + (sy - sTop) * flow / 2, JUG_P[2]);
@@ -373,10 +374,10 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: bed.g, name: 's2-bed', from: 1.8, to: 14, minW: .1 }, { g: bat.g, name: 's2-battery', from: 1.6, to: 14, minW: .06 }];
     Wd.occ = []; Wd.center = [-.8, .8];
     Wd.cam = cuts([
-      [4, V(orbitShot, [-1.3, 1.0, -1.6], 4, [5.4, 5.2], [.4, .4], [-6, 5], [42, 42], 121)],
-      [4, V(pushIn, [-1.3, 1.0, -1.6], 4, [5.2, 4.7], [.4, .35], [4, -4], [42, 40], 122, [.5])],
-      [3, V(orbitShot, [-1.25, 1.0, -1.6], 3, [4.9, 5.1], [.35, .4], [-5, 6], [40, 42], 123)],
-      [3, V(pullOut, [-1.25, 1.0, -1.6], 3, [4.9, 5.5], [.4, .5], [4, -4], [42, 42], 124)]]);
+      [4, V(orbitShot, [-1.3, 1.0, -1.6], 4, [6.0, 5.8], [.4, .4], [-6, 5], [42, 42], 121)],
+      [4, V(pushIn, [-1.3, 1.0, -1.6], 4, [5.9, 5.4], [.4, .35], [4, -4], [42, 40], 122, [.5])],
+      [3, V(orbitShot, [-1.25, 1.0, -1.6], 3, [5.6, 5.8], [.35, .4], [-5, 6], [40, 42], 123)],
+      [3, V(pullOut, [-1.25, 1.0, -1.6], 3, [5.6, 6.2], [.4, .5], [4, -4], [42, 42], 124)]]);
     return Wd;
   }
 
@@ -387,17 +388,21 @@ window.STORY = function (K) {
     const bed = makeBed(Wd, BED_P, false);
     const SPL = makeSmallPlate(Wd, true), cup = makeCup(Wd); cup.water.visible = true; cup.water.scale.y = 1;
     const mg = grp(Wd, MIG_P);
-    plate(mg, 2.2, .78, [0, 0, -.03], '#dde7f0');
+    plate(mg, 2.7, 1.04, [.1, .12, -.03], '#dde7f0');
     const bolts = [-.85, -.55, -.25].map((x, i) => makeBolt(mg, x, 0));
     const gx = .55, gy = -.2;
     const gface = texPlane(.96, .6, (c, W2, H) => {
       const cx = W2 / 2, cy = H * .84, R = H * .66;
       c.lineWidth = H * .13; c.lineCap = 'butt';
       [['#3fbf5b', 1.67, 2], ['#f2a03a', 1.33, 1.67], ['#d33b3b', 1, 1.33]].forEach(([col, a, b]) => { c.strokeStyle = col; c.beginPath(); c.arc(cx, cy, R, a * PI, b * PI); c.stroke(); });
-      c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2b2b2b';
-      c.font = `700 ${H * .26}px ${FONT}`; c.fillText('כאב ראש', W2 * .74, H * .93); c.fillText('מיגרנה', W2 * .24, H * .93);
     }, { cw: 512 });
     gface.position.set(gx, gy + .12, .01); gface.scale.setScalar(1.3); mg.add(gface);
+    const word = (txt, x) => { const m = texPlane(.62, .24, (c, W2, H) => {
+      c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2b2b2b';
+      const f = fitText(c, txt, { maxW: W2 * .8, maxLines: 1, max: H * .7, min: H * .25, lh: 1.1 });
+      c.font = `700 ${f.size}px ${FONT}`; c.fillText(f.lines[0] || '', W2 / 2, H * .54); }, { cw: 512 });
+      m.position.set(x, .5, .02); mg.add(m); return m; };
+    word('כאב ראש', 1.05); word('מיגרנה', .1);
     const pivot = new THREE.Group(); pivot.position.set(gx, gy + .0, .05); mg.add(pivot);
     const needle = box(.3, .035, .03, 0xd33b3b); needle.position.x = .15; pivot.add(needle);
     const hub = ball(.04, 0x333333); pivot.add(hub);
@@ -555,9 +560,9 @@ window.STORY = function (K) {
       armG.rotation.x = -1.2 * (1 - drop);
       bar.rotation.y = .04 * Math.sin(t * 9) * (t > 2.5 && t < 4.5 ? 1 : 0);
       Y.plate.rotation.y = t > 3 && t < 9 ? .22 * Math.sin(t * 7) * (1 - P(7, 9, t)) : 0;   // the plate shakes its "no"
-      const cr = markSet(Wd, CX, [-2.6, 1.3, -1.35], popE(P(2.9, 3.6, t)) * .9, 0);
+      const cr = markSet(Wd, CX, [-3.0, 1.3, -1.35], popE(P(2.9, 3.6, t)) * .9, 0);
       SK.set(cr.p, P(2.9, 3.7, t), 1.2);
-      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [-2.6, 1.0, -1.35], popE(P(3.6, 4.3, t)), 0, 1);
+      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [-3.0, 1.0, -1.35], popE(P(3.6, 4.3, t)), 0, 1);
       eyes(Y, t, { smile: t > 2.9 ? -.5 : .2, look: [-.8, .2], surprise: t > 2.9 && t < 9 ? 1 : 0, talk: t > 4.5 && t < 12 ? .3 * talkAmt(t, 121) : 0 }, { smile: t > 2.9 ? -.3 : .2, look: [-.5, .3], talk: t > 1 && t < 3 ? .3 * talkAmt(t, 122) : 0 });
     });
     Wd.fixed = [tray];
