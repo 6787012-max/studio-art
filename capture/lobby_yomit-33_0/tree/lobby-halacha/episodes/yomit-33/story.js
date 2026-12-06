@@ -179,7 +179,7 @@ window.STORY = function (K) {
   const fillBefore = (Fr, n) => { for (let i = 0; i < n; i++) Fr.fill(i, 1); };
   function makeBed(Wd, p, withPlate) {                          // an EMPTY bed: legs, rails, head and foot boards, flat mattress, flat blanket, pillow
     const g = grp(Wd, p);
-    if (withPlate) plate(g, 1.6, .6, [0, .95, -.6], '#d3e0ec');
+    if (withPlate) plate(g, 1.5, .5, [0, .7, -.6], '#f3e3c8');
     [[-.58, -.3], [.58, -.3], [-.58, .3], [.58, .3]].forEach(([x, z]) => { const l = box(.07, .2, .07, 0x6e4422); l.position.set(x, .1, z); g.add(l); });
     [-.34, .34].forEach(z => { const r = box(1.3, .08, .05, 0x8a5a30); r.position.set(0, .24, z); g.add(r); });
     const head = box(.07, .42, .8, 0x8a5a30); head.position.set(-.64, .3, 0); g.add(head);
@@ -191,7 +191,7 @@ window.STORY = function (K) {
   }
   function makeBattery(Wd, p) {                                 // a battery outline with 4 bars (bars[0] is the right one and drops first)
     const g = grp(Wd, p); g.scale.setScalar(.001);
-    plate(g, .95, .55, [0, 0, -.03], '#dfe6ee');
+    plate(g, .95, .55, [0, 0, -.03], '#f3e3c8');
     const body = box(.72, .32, .05, 0x333a45); g.add(body);
     const inner = box(.66, .26, .06, 0xf6f6f6); inner.position.z = .01; g.add(inner);
     const nub = box(.06, .14, .05, 0x333a45); nub.position.x = .39; g.add(nub);
@@ -226,7 +226,7 @@ window.STORY = function (K) {
   }
   function makeTray(Wd, p) {                                    // a tray with a wrapped candy, a slice of cake, a drumstick; a backing plate behind (first plane)
     const g = grp(Wd, p);
-    plate(g, 1.1, .78, [0, .38, -.62], '#eadbbd');
+    plate(g, 1.0, .5, [0, .25, -.62], '#f3e3c8');
     const tb = box(.9, .04, .5, 0xd4a017); tb.position.y = .02; g.add(tb);
     const tr = box(.94, .03, .54, 0xffe36a); tr.position.y = .012; g.add(tr);
     { const c = new THREE.Group(); c.position.set(.28, .1, 0); g.add(c);          // candy: body, two twisted ends, a stripe
@@ -395,9 +395,9 @@ window.STORY = function (K) {
       c.lineWidth = H * .13; c.lineCap = 'butt';
       [['#3fbf5b', 1.67, 2], ['#f2a03a', 1.33, 1.67], ['#d33b3b', 1, 1.33]].forEach(([col, a, b]) => { c.strokeStyle = col; c.beginPath(); c.arc(cx, cy, R, a * PI, b * PI); c.stroke(); });
       c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2b2b2b';
-      c.font = `700 ${H * .15}px ${FONT}`; c.fillText('כאב ראש', W2 * .8, H * .96); c.fillText('מיגרנה', W2 * .2, H * .96);
+      c.font = `700 ${H * .26}px ${FONT}`; c.fillText('כאב ראש', W2 * .74, H * .93); c.fillText('מיגרנה', W2 * .24, H * .93);
     }, { cw: 512 });
-    gface.position.set(gx, gy + .06, .01); mg.add(gface);
+    gface.position.set(gx, gy + .12, .01); gface.scale.setScalar(1.3); mg.add(gface);
     const pivot = new THREE.Group(); pivot.position.set(gx, gy + .0, .05); mg.add(pivot);
     const needle = box(.3, .035, .03, 0xd33b3b); needle.position.x = .15; pivot.add(needle);
     const hub = ball(.04, 0x333333); pivot.add(hub);
@@ -438,7 +438,7 @@ window.STORY = function (K) {
     fillBefore(Y.Fr, 2);
     const SPL = makeSmallPlate(Wd, true), cup = makeCup(Wd); cup.water.visible = true; cup.water.scale.y = 1;
     const th = grp(Wd, THERMO_P);
-    plate(th, 1.1, 1.0, [.05, 0, -.03], '#dfeaf2');
+    plate(th, 1.1, 1.0, [.05, 0, -.03], '#f3e3c8');
     { const st = box(.9, .56, .3, 0x8a5a30); st.position.set(0, -.78, -.05); th.add(st); }
     const tube = box(.1, .84, .03, 0xf0f6fa); tube.position.set(-.06, .1, .02); th.add(tube);
     const bulb = ball(.1, 0xd33b3b); bulb.position.set(-.06, -.4, .03); th.add(bulb);
@@ -502,7 +502,7 @@ window.STORY = function (K) {
     const arch = box(.3, .05, .05, 0xffe36a); arch.position.set(0, .23, 0); gate.add(arch);
     const gem = ball(.035, 0xff6a3a); gem.position.set(0, .28, 0); gate.add(gem);
     const lab = texPlane(.8, .16, (c, W2, H) => { c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#8a5a00'; c.font = `700 ${H * .78}px ${FONT}`; c.fillText('גיל מצוות', W2 / 2, H * .54); }, { cw: 512 });
-    lab.position.set(gxs(13) + .02, -.23, .02); ag.add(lab);
+    lab.position.set(gxs(13) + .02, -.26, .07); ag.add(lab);
     const dot = ball(.08, 0xffe36a); dot.position.set(gxs(9), .12, .06); ag.add(dot);
     const dotGlow = glow(.3, .3, 0xfff1a0, .5, [gxs(9), .08, .055]); ag.add(dotGlow);
     const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, [0, 1.25, -1.5], .2);
@@ -542,10 +542,10 @@ window.STORY = function (K) {
     const SPL = makeSmallPlate(Wd, true), cup = makeCup(Wd); cup.water.visible = true; cup.water.scale.y = 1;
     const tray = makeTray(Wd, [SIDE_X, TOP, -1.35]);
     const bar = new THREE.Group(); bar.position.set(BARRIER_P[0], BARRIER_P[1], BARRIER_P[2]); Wd.add(bar);
-    [-.22, .22].forEach(z => { const p = box(.07, .62, .07, 0xffffff); p.position.set(0, .31, z); bar.add(p); const c = box(.075, .1, .075, 0xd33b3b); c.position.set(0, .45, z); bar.add(c); });
-    const armG = new THREE.Group(); armG.position.set(0, .6, -.22); bar.add(armG);
-    const arm = box(.06, .1, .44, 0xd33b3b); arm.position.set(0, 0, .22); armG.add(arm);
-    [.08, .22, .36].forEach(z => { const st = box(.065, .1, .06, 0xffffff); st.position.set(0, 0, z); armG.add(st); });
+    { const p = box(.07, .62, .07, 0xffffff); p.position.set(0, .31, 0); bar.add(p); const c = box(.09, .1, .09, 0xd33b3b); c.position.set(0, .66, 0); bar.add(c); }
+    const armG = new THREE.Group(); armG.position.set(0, .6, 0); bar.add(armG);
+    const arm = box(.06, .1, .5, 0xd33b3b); arm.position.set(0, 0, .25); armG.add(arm);
+    [.1, .25, .4].forEach(z => { const st = box(.065, .1, .06, 0xffffff); st.position.set(0, 0, z); armG.add(st); });
     const CX = mark3d(Wd, 'cross', .45), SK = shock(Wd, 0xff5a5a);
     const LBL = T2(Wd, 1.15, 'מתיקה ובשר', REDP, .26);
     Wd.on(t => {
@@ -555,9 +555,9 @@ window.STORY = function (K) {
       armG.rotation.x = -1.2 * (1 - drop);
       bar.rotation.y = .04 * Math.sin(t * 9) * (t > 2.5 && t < 4.5 ? 1 : 0);
       Y.plate.rotation.y = t > 3 && t < 9 ? .22 * Math.sin(t * 7) * (1 - P(7, 9, t)) : 0;   // the plate shakes its "no"
-      const cr = markSet(Wd, CX, [-1.5, 1.35, -1.3], popE(P(2.9, 3.6, t)) * .9, 0);
+      const cr = markSet(Wd, CX, [-2.6, 1.3, -1.35], popE(P(2.9, 3.6, t)) * .9, 0);
       SK.set(cr.p, P(2.9, 3.7, t), 1.2);
-      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [-1.5, 1.0, -1.3], popE(P(3.6, 4.3, t)), 0, 1);
+      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [-2.6, 1.0, -1.35], popE(P(3.6, 4.3, t)), 0, 1);
       eyes(Y, t, { smile: t > 2.9 ? -.5 : .2, look: [-.8, .2], surprise: t > 2.9 && t < 9 ? 1 : 0, talk: t > 4.5 && t < 12 ? .3 * talkAmt(t, 121) : 0 }, { smile: t > 2.9 ? -.3 : .2, look: [-.5, .3], talk: t > 1 && t < 3 ? .3 * talkAmt(t, 122) : 0 });
     });
     Wd.fixed = [tray];
