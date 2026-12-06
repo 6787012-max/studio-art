@@ -20,12 +20,14 @@ window.STORY = function (K) {
   const PALEC = new THREE.Color(PALE), INKC = new THREE.Color(INK), STONEC = new THREE.Color(STONE), WHITEC = new THREE.Color(WHITE), GREYC = new THREE.Color(GREYB);
   const GAC = new THREE.Color(0xe0a92a), GBC = new THREE.Color(0xffe58a), DIMC = new THREE.Color(0x9a8a5a), NIGHT = new THREE.Color(0x14204a), DAY = new THREE.Color(0x9fd4ff);
   const TOP = .99;
+  const LKP = [2.2, 1.3, 1.6];              // the padlock hangs in front of the megaphone mouth (lower than the cone top)
+  const DGREY = new THREE.Color(0x4a4a52);
   const FR = [1.1, TOP + .4, .4];            // the small blue siddur
   const BUB = [-1.35, TOP + .5, .4];         // the grey speech bubble, resting on the table beside the siddur
   const TAGR = [2.6, 1.25, .7];             // speech-tag spot (placeFit moves it into a free spot)
   const MG = [2.45, TOP, 1.0];              // the megaphone (right of the siddur, in front of the book)
-  const BKX = 3.55, BKZ = -.9;              // the tall book on its stand
-  const CL = [-3.2, 1.65, .2];              // the thought cloud, beside the bubble at its left
+  const BKX = 3.75, BKZ = -.9;              // the tall book on its stand
+  const CL = [-3.6, 1.65, .2];              // the thought cloud, beside the bubble at its left
   const RX0 = 1.7, RS = .48, PY = 2.85, GY = 2.35;   // wall tile rows: x of tile k = RX0 - RS*k (right to left), plain row y, golden row y
   const TX = k => RX0 - RS * k;
   // ---------------------------------------------------------------- frame fit (labels and marks are slid along the camera ray into the safe frame)
@@ -109,7 +111,7 @@ window.STORY = function (K) {
   // a real visible backing plate (plain coloured plane); flat = lying on the table
   function board(Wd, w, h, pos, col, flat, parent) {
     const m = texPlane(w, h, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); }, { cw: 256 });
-    m.position.set(pos[0], pos[1], pos[2]); if (flat) m.rotation.x = -PI / 2; (parent || Wd).add(m); return m;
+    m.material.transparent = false; m.material.opacity = 1; m.position.set(pos[0], pos[1], pos[2]); if (flat) m.rotation.x = -PI / 2; (parent || Wd).add(m); return m;
   }
   // a plain group at the origin that holds a prop and its backing plate together
   function group(Wd, ...objs) { const G = new THREE.Group(); Wd.add(G); objs.forEach(o => G.add(o)); return G; }
@@ -136,7 +138,7 @@ window.STORY = function (K) {
   function bubble(Wd) {
     const g = new THREE.Group(); g.position.set(BUB[0], BUB[1], BUB[2]); Wd.add(g);
     g.add(ball(.5, 0xa4aab8));
-    const f = face(Wd, { w: .48, parent: g, pos: [0, .05, .48], seed: 81 });
+    const f = face(Wd, { w: .64, parent: g, pos: [0, .03, .485], seed: 81 });
     return { g, f, set(p, s) { g.position.set(p[0], p[1], p[2]); g.scale.setScalar(Math.max(.001, s)); } };
   }
 
@@ -150,10 +152,10 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- a golden padlock (body + shackle); set(pos, scale)
   function padlock(Wd) {
     const g = new THREE.Group(); g.scale.setScalar(.001); Wd.add(g);
-    // body (bright gold), U-shaped dark shackle (two posts + top bar), keyhole (dot + slot) on the front face (+z, toward the camera)
+    // gold body, a thin dark U-shaped shackle (two posts + top bar) clearly narrower than the body, keyhole on the front face (+z)
     g.add(box(.34, .26, .12, 0xf2c14e));
-    [-.1, .1].forEach(x => { const p = cyl(.03, .03, .2, INK); p.position.set(x, .21, 0); g.add(p); });
-    const tb = cyl(.03, .03, .23, INK); tb.rotation.z = PI / 2; tb.position.set(0, .31, 0); g.add(tb);
+    [-.07, .07].forEach(x => { const p = cyl(.018, .018, .17, INK); p.position.set(x, .21, 0); g.add(p); });
+    const tb = cyl(.018, .018, .16, INK); tb.rotation.z = PI / 2; tb.position.set(0, .295, 0); g.add(tb);
     const kh = ball(.035, INK); kh.position.set(0, .03, .07); g.add(kh);
     const ks = box(.025, .09, .02, INK); ks.position.set(0, -.04, .07); g.add(ks);
     return { g, set(pos, s) { g.position.set(pos[0], pos[1], pos[2]); g.scale.setScalar(Math.max(.001, s)); } };
@@ -205,22 +207,29 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- a heavy curtain on a rail; set(x) moves the panel (open = -3.7, closed over the grey plain tile = -2.62)
   function curtain(Wd) {
     const g = new THREE.Group(); Wd.add(g);
-    const rail = cyl(.03, .03, 2.0, DKG); rail.rotation.z = PI / 2; rail.position.set(-3.0, PY + .3, -2.45); g.add(rail);
-    const pan = box(.62, .42, .06, CURT); pan.position.set(-3.7, PY, -2.5); g.add(pan);
-    const hem = box(.62, .08, .08, GOLD); hem.position.set(-3.7, PY - .2, -2.5); g.add(hem);
-    return { g, set(x) { pan.position.x = x; hem.position.x = x; } };
+    const rail = cyl(.03, .03, 2.0, DKG); rail.rotation.z = PI / 2; rail.position.set(-3.1, PY + .36, -2.45); g.add(rail);
+    const pan = new THREE.Group(); pan.position.set(-3.95, PY, -2.5); g.add(pan);
+    for (let k = 0; k < 6; k++) {   // six vertical folds, alternating dark red and darker red, alternate ones pushed forward
+      const st = box(.115, .56, .05, k % 2 ? 0x5e0f1c : 0x9a1c2e); st.position.set((k - 2.5) * .115, 0, (k % 2) * .04); pan.add(st);
+      const rg = ball(.04, GOLD); rg.position.set((k - 2.5) * .115, .36, .05); pan.add(rg);
+    }
+    const hem = box(.72, .06, .08, GOLD); hem.position.set(0, -.3, .03); pan.add(hem);
+    return { g, set(x) { pan.position.x = x; } };
   }
 
   // ---------------------------------------------------------------- the megaphone on its low box: base box, pole, cone on a pivot (mouth to the left, turns up toward the wall); no face
   function megaphone(Wd, withPlate) {
     const g = new THREE.Group(); Wd.add(g);
-    const mgG = new THREE.Group(); mgG.position.set(MG[0], MG[1], MG[2]); mgG.scale.setScalar(.72); g.add(mgG);   // the prop itself is a bit smaller than the plate behind it
-    const bs = box(.46, .3, .46, DARK); bs.position.set(0, .15, 0); mgG.add(bs);
-    const pole = box(.1, .5, .1, DKG); pole.position.set(0, .55, 0); mgG.add(pole);
-    const piv = new THREE.Group(); piv.position.set(0, 1.0, 0); mgG.add(piv);
-    const cone = cyl(.14, .36, .5, DKG); cone.rotation.z = -PI / 2; cone.position.set(-.2, 0, 0); piv.add(cone);
-    const grip = box(.12, .2, .1, DARK); grip.position.set(.1, -.12, 0); piv.add(grip);
-    const plate = withPlate ? board(Wd, 2.1, 1.0, [2.8, 1.6, -.7], '#c8b48a', false, g) : null;
+    const mgG = new THREE.Group(); mgG.position.set(MG[0], MG[1], MG[2]); mgG.scale.setScalar(.72); mgG.rotation.y = .6; g.add(mgG);   // mouth turned toward the camera side
+    const bs = box(.62, .3, .5, DARK); bs.position.set(0, .15, 0); mgG.add(bs);
+    const lid = box(.7, .06, .56, DKG); lid.position.set(0, .33, 0); mgG.add(lid);
+    const piv = new THREE.Group(); piv.position.set(0, .86, 0); mgG.add(piv);
+    const cone = cyl(.18, .4, .8, 0xe0603a); cone.rotation.z = -PI / 2; piv.add(cone);   // wide cone lying on its side, mouth to -x
+    const band = cyl(.37, .41, .12, WHITE); band.rotation.z = -PI / 2; band.position.x = -.34; piv.add(band);
+    const cap = cyl(.1, .1, .1, DARK); cap.rotation.z = -PI / 2; cap.position.x = .42; piv.add(cap);
+    const c1 = box(.1, .17, .3, WOOD); c1.position.set(-.1, .445, 0); mgG.add(c1);
+    const c2 = box(.1, .27, .3, WOOD); c2.position.set(.25, .495, 0); mgG.add(c2);
+    const plate = withPlate ? board(Wd, 2.1, .5, [2.95, 1.35, -2.8], '#f6e7c6', false, g) : null;
     return { g, piv, plate };
   }
 
@@ -245,8 +254,8 @@ window.STORY = function (K) {
     const puffs = [[0, 0, .27], [.3, -.06, .2], [-.3, -.06, .2], [.05, .22, .21], [.22, .16, .16], [-.2, .16, .16]].map(([x, y, r]) => { const b = ball(r, GREYB); b.position.set(x, y, 0); g.add(b); return b; });
     const sw = new THREE.Group(); sw.position.set(0, 0, .27); g.add(sw);
     const dots = Array.from({ length: 7 }, (_, k) => { const a = k * .9, r = .03 + .025 * k; const b = ball(.033, INK); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); sw.add(b); return b; });
-    const circles = [[-2.05, 1.58, .06], [-2.3, 1.64, .08], [-2.55, 1.72, .1]].map(([x, y, r]) => { const b = ball(r, PALE); b.position.set(x, y, CL[2]); b.scale.setScalar(.001); Wd.add(b); return { b, r }; });
-    const plate = withPlate ? board(Wd, 1.7, 1.2, [0, .05, -.45], '#c8b48a', false, g) : null;
+    const circles = [[-2.3, 1.58, .06], [-2.65, 1.64, .08], [-3.0, 1.72, .1]].map(([x, y, r]) => { const b = ball(r, PALE); b.position.set(x, y, CL[2]); b.scale.setScalar(.001); Wd.add(b); return { b, r }; });
+    const plate = withPlate ? board(Wd, 1.6, .9, [0, .05, -.45], '#f6e7c6', false, g) : null;
     return { g, puffs, sw, dots, circles, plate, set(s) { g.scale.setScalar(Math.max(.001, s)); } };
   }
 
@@ -256,7 +265,7 @@ window.STORY = function (K) {
     [[0, 0, 0, .2], [.2, -.02, 0, .15], [-.2, -.02, 0, .15], [0, .12, 0, .16]].forEach(([x, y, z, r]) => { const b = ball(r, GREYB); b.position.set(x, y, z); g.add(b); });
     return g;
   }
-  const dropsOf = (Wd, n, r) => Array.from({ length: n }, () => { const b = ball(r || .05, BLUE); b.scale.setScalar(.001); Wd.add(b); return b; });
+  const dropsOf = (Wd, n, r) => Array.from({ length: n }, () => { const b = ball(r || .05, 0x2aa0ff); b.scale.setScalar(.001); Wd.add(b); return b; });
 
   // ---------------------------------------------------------------- a U-turn arrow (two bars, top bar, arrowhead pointing down); set(s) scales it
   function uArrow(Wd, c) {
@@ -266,7 +275,7 @@ window.STORY = function (K) {
     const top = box(.49, .09, .08, BLUE); top.position.set(0, .25, 0);
     const hd = cyl(0, .14, .22, BLUE); hd.rotation.z = PI; hd.position.set(.2, -.4, 0);
     g.add(l, r, top, hd);
-    return { g, set(s) { g.scale.setScalar(Math.max(.001, s)); } };
+    return { g, parts: [l, top, r, hd], set(s) { g.scale.setScalar(Math.max(.001, s)); } };
   }
 
   // ---------------------------------------------------------------- a flat red heart symbol (two lobes + a turned square) with 4 tremble lines
@@ -347,8 +356,8 @@ window.STORY = function (K) {
     Wd.on(t => {
       up.set(t);
       lo.set(t, .6); lo.ts[9].material.color.copy(STONEC);
-      cur.set(mix(-3.7, TX(9), sm(P(5, 8, t))));
-      lk.set([MG[0] - .3, TOP + .5, MG[2] + .5], 1.7);
+      cur.set(mix(-3.95, TX(9), sm(P(5, 8, t))));
+      lk.set(LKP, 1.4);
       S.fr.f.set(t, { smile: 0, talk: 0, look: [-1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: 0, talk: talkAmt(t, 15), look: [1, 0] });
@@ -367,12 +376,12 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const mg = megaphone(Wd, true); const bk = tallBook(Wd, -3.3, -.35);
     const dg = texPlane(.3, .3, mkDraw('1', ...TAG_BAD), { cw: 256, ro: 9 }); dg.position.set(TX(9) - .62, 2.6, -2.4); up.grp.add(dg);
-    // the "כל שכן" arrow: shaft + head on a small plate at the right end of the rows, pointing from the plain row down to the golden row
-    const ag0 = new THREE.Group(); ag0.position.set(2.6, 2.48, -2.5); Wd.add(ag0);
-    const aplate = board(Wd, .8, .8, [0, 0, -.06], '#fff2d6', false, ag0);
-    const ag = new THREE.Group(); ag0.add(ag);   // the growing part (shaft + head); the plate stays whole
-    const ash = box(.2, .7, .08, ORANGE); ash.position.set(0, .2, 0); ag.add(ash);
-    const ahd = cyl(0, .3, .38, ORANGE); ahd.rotation.z = PI; ahd.position.set(0, -.25, 0); ag.add(ahd);
+    // the "כל שכן" arrow: thick bright arrow in the gap BETWEEN the rows (the golden row is lowered), pointing from the plain row down to the golden row
+    const ag0 = new THREE.Group(); ag0.position.set(-.46, 2.35, -2.5); ag0.scale.setScalar(.86); Wd.add(ag0);
+    const aplate = board(Wd, .6, .55, [0, 0, -.33], '#f6e7c6', false, ag0);   // wall-coloured measuring plate behind the arrow
+    const ag = new THREE.Group(); ag0.add(ag);   // the growing part (shaft + head)
+    const ash = box(.2, .34, .08, ORANGE); ash.position.set(0, .13, 0); ag.add(ash);
+    const ahd = cyl(0, .26, .3, ORANGE); ahd.rotation.z = PI; ahd.position.set(0, -.19, 0); ag.add(ahd);
     const blots = Array.from({ length: 4 }, () => { const b = ball(.06, INK); b.scale.setScalar(.001); Wd.add(b); return b; });
     const lk = padlock(Wd); mg.g.add(lk.g);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
@@ -383,7 +392,7 @@ window.STORY = function (K) {
       { g: lo.grp, name: 'golden tile row', from: 0, to: 3.4, minW: .14 },
       { g: mg.plate, name: 'megaphone with big padlock', from: 0, to: 3.4, minW: .14 },
       { g: mg.plate, name: 'megaphone with big padlock', from: 10.4, to: 13.9, minW: .14 },
-      { g: aplate, name: 'kal sheken arrow', from: 5, to: 13.9, minW: .05 }
+      { g: aplate, name: 'kal sheken arrow', from: 4.5, to: 10.4, minW: .04 }
     ];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.plate, aplate];
     Wd.on(t => {
@@ -393,18 +402,19 @@ window.STORY = function (K) {
       lo.ts[9].material.color.copy(STONEC).lerp(DIMC, fl * sm(P(.5, 1.2, t)));
       bk.trim.material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3));
       bk.emb.material.color.copy(GBC).lerp(GAC, .5 + .5 * Math.sin(t * 3));
-      mg.piv.rotation.z = -.55 * sm(P(.3, 2.2, t));
+      mg.piv.rotation.z = -.2 * sm(P(.3, 2.2, t));
       blots.forEach((b, k) => {
         const p = clamp01((t - (1.2 + .3 * k)) / 1.6), dis = 1 - sm(P(3.6, 4.6, t));
-        b.position.set(mix(MG[0] - .4, 1.3, p), mix(MG[1] + 1.1, 3.1, p) + Math.sin(p * PI) * .4, mix(MG[2], -2.3, p));
+        b.position.set(mix(MG[0] - .4, 1.3, p), mix(MG[1] + 1.1, 2.1, p) + Math.sin(p * PI) * .4, mix(MG[2], -2.3, p));
         b.scale.setScalar(Math.max(.001, Math.sin(p * PI) * dis));
       });
-      lk.set([MG[0] - .3, TOP + .5, MG[2] + .5], popE(P(2.6, 3.2, t)) * 1.9);
+      lk.set(LKP, 1.4 * (1 + .3 * Math.sin(PI * P(2.6, 3.2, t))));
       const cr = markSet(Wd, ck, CR, popE(P(3.2, 3.9, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.9, t), 1.4);
       tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(3.6, 4.3, t)));
-      const as = .2 + .8 * sm(P(.6, 4.4, t)); ag.scale.set(1, as, 1); ag.position.y = .35 * (1 - as);
-      tK.set([3.5, 2.7, -2.3], popE(P(2.4, 3.2, t)));
+      const as = .2 + .8 * sm(P(.3, 3.8, t)); ag.scale.set(1, as, 1); ag.position.y = .3 * (1 - as);
+      tK.set([.4, 2.35, -2.3], popE(P(1.0, 1.8, t)));
+      lo.grp.position.y = -.5;
       S.bu.set([BUB[0] - .1 * sm(P(1, 3, t)), BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [1, 0] });
       S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(3.8, 4.4, t)), look: [1, 0] });
@@ -422,7 +432,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const mg = megaphone(Wd);
     const tc = thoughtCloud(Wd, true);
-    const lkM = padlock(Wd), lkC = padlock(Wd); mg.g.add(lkM.g);
+    const lkM = padlock(Wd), lkC = padlock(Wd); mg.g.add(lkM.g); tc.g.add(lkC.g);
     const stream = Array.from({ length: 5 }, () => { const b = ball(.045, INK); b.scale.setScalar(.001); Wd.add(b); return b; });
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const CR = [CL[0] + .2, 2.4, CL[2] + .6];
@@ -434,8 +444,8 @@ window.STORY = function (K) {
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.6, 1.8]; Wd.fixed = [tc.plate];
     Wd.on(t => {
       up.set(30); lo.set(t, 1); lo.ts[9].material.color.copy(STONEC); cur.set(TX(9));
-      mg.piv.rotation.z = -.9;
-      lkM.set([MG[0] - .3, TOP + .5, MG[2] + .5], 1.7);
+      mg.piv.rotation.z = -.2;
+      lkM.set(LKP, 1.4);
       tc.set(sm(P(0, 2, t)) * (1 + .03 * Math.sin(t * 6) * (1 - sm(P(3.4, 4, t)))));
       tc.circles.forEach((c, k) => { c.b.scale.setScalar(Math.max(.001, popE(P(.4 + .5 * k, 1.0 + .5 * k, t)))); c.b.material.color.copy(PALEC).lerp(WHITEC, sm(P(1.2 + .5 * k, 1.8 + .5 * k, t))); });
       const frz = 1 - sm(P(3.3, 3.8, t));
@@ -446,7 +456,7 @@ window.STORY = function (K) {
         b.position.set(mix(CL[0] + .1, TX(9), p), mix(CL[1] + .3, GY - .1, p) + Math.sin(p * PI) * .15, mix(CL[2], -2.4, p));
         b.scale.setScalar(Math.max(.001, Math.sin(p * PI) * on));
       });
-      lkC.set([CL[0] + .3, CL[1] - .2, CL[2] + .4], popE(P(3.0, 3.6, t)) * .8);
+      lkC.set([.3, -.2, .4], popE(P(3.0, 3.6, t)) * .8);
       const cr = markSet(Wd, ck, CR, popE(P(3.8, 4.4, t)) * .9, .05 * Math.sin(t * 4) * (t > 4.2 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.8, 4.4, t), 1.4);
       tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(4.2, 4.9, t)));
@@ -458,7 +468,7 @@ window.STORY = function (K) {
       [3.5, HH(truck([-.6, 1.9, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 41)],
       [3.5, HH(punch(insert([-1.0, 1.8, 0], { dur: 3.5, dist0: 6.2, dist1: 5.8, h0: 1.3, h1: 1.5, a0: 6, a1: -6, fov0: 40, fov1: 40 }), [3.8]), 42)],
       [3.5, HH(insert([-.4, 1.8, 0], { dur: 3.5, dist0: 6.2, dist1: 5.8, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), 43)],
-      [3.5, HH(crane([-.6, 1.9, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: .8, h1: 2.0, a0: 6, a1: -6, fov0: 42, fov1: 40 }), 44)]]);
+      [3.5, HH(crane([-1.1, 1.9, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: .8, h1: 2.0, a0: 6, a1: -6, fov0: 42, fov1: 40 }), 44)]]);
     return Wd;
   }
 
@@ -466,42 +476,48 @@ window.STORY = function (K) {
   function beat4(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd);
-    const rc = rainCloud(Wd, [TX(9), 2.72, -2.2], .7);
-    const drops = dropsOf(Wd, 6, .15);
-    const tplate = group(Wd); const tpl = board(Wd, .9, .16, [TX(9), 2.7, -2.3], '#c8b48a', false, tplate); tplate.add(rc);
-    const ua = uArrow(Wd, [-3.0, 1.55, -2.45]); ua.g.scale.setScalar(.8);
-    const G4 = group(Wd, ua.g); const slate = board(Wd, 2.0, .8, [-3.0, 1.6, -2.55], '#c8b48a', false, G4);
-    const sp = ring(Wd, [TX(9), GY, -2.4], .36, 8, 0xfff2b8, .06);
+    up.grp.visible = false; cur.g.visible = false;   // only the golden row is the subject here; nothing in front of or behind the cloud
+    const GYB = GY - .6; lo.grp.position.y = -.6; lo.ts[9].scale.setScalar(2.6);   // the grey tile is enlarged (it is the subject)
+    const RCY = 2.55;
+    const rc = rainCloud(Wd, [TX(9), RCY, -2.2], .8);
+    const tpl = board(Wd, 1.1, .36, [0, -.1, -.75], '#f6e7c6', false, rc);   // wall-coloured measuring plate behind the cloud (moves with it)
+    const tpt = texPlane(.34, .34, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); }, { cw: 64 }); tpt.position.set(0, 0, .07); lo.ts[9].add(tpt);   // the flat face of the tile itself (a child of the tile, colour synced each frame), used as the measuring plate
+    const drops = dropsOf(Wd, 6, .125); drops.forEach(d => rc.add(d));   // drops are children of the cloud (local units)
+    const ua = uArrow(Wd, [-4.2, 1.6, -2.45]); ua.g.scale.setScalar(.8);
+    const slate = board(Wd, 2.5, 1.0, [0, 0, -.44], '#f6e7c6', false, ua.g);   // wall-coloured plate behind the arrow, moves with it
+    const sp = ring(Wd, [TX(9), GYB, -2.4], .5, 10, 0xfff2b8, .07);
     const tM = tag(Wd, 1.6, .38, 'עשה תשובה', ...TAG_BLUE);
     Wd.mustSee = [
       { g: lo.grp, name: 'golden tile row', from: 0, to: 3.9, minW: .14 },
-      { g: tpl, name: 'rain cloud', from: 6.5, to: 11.5, minW: .05 },
-      { g: lo.grp, name: 'grey golden tile', from: 6.5, to: 11.5, minW: .14 },
+      { g: tpl, name: 'rain cloud', from: 6.5, to: 11.5, minW: .1 },
+      { g: tpt, name: 'grey golden tile', from: 6.5, to: 11.5, minW: .09 },
       { g: slate, name: 'U-turn arrow', from: 0, to: 3.9, minW: .14 },
       { g: slate, name: 'U-turn arrow', from: 12.2, to: 15.9, minW: .14 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.8, 1.8]; Wd.fixed = [lo.grp, slate];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-1.2, 1.8]; Wd.fixed = [lo.grp, rc, ua.g];
     Wd.on(t => {
       up.set(30); lo.set(t, 1); cur.set(TX(9));
       const br = sm(P(2.5, 10.5, t));
-      lo.ts[9].material.color.copy(STONEC).lerp(GAC, br).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3) > 0 ? br * (.5 + .5 * Math.sin(t * 3 - 6.3)) : 0);
+      lo.ts[9].material.color.copy(DGREY).lerp(GAC, br).lerp(GBC, br * (.5 + .5 * Math.sin(t * 3)));
+      tpt.material.color.copy(lo.ts[9].material.color);
+      rc.position.y = RCY + .03 * Math.sin(t * 2);
       drops.forEach((b, k) => {
-        const p = P(2.2 + 1.4 * k, 3.0 + 1.4 * k, t);
-        b.position.set(TX(9) + (k % 3 - 1) * .07, mix(2.5, GY + .08, p), -2.45);
-        b.scale.setScalar(Math.max(.001, popE(P(2 + 1.4 * k, 2.3 + 1.4 * k, t)) * (1 - sm(P(2.9 + 1.4 * k, 3.1 + 1.4 * k, t)))));
+        const u = t > 2 ? ((t - 2) * .8 + k / 6) % 1 : 0, on = t > 2 && t < 11 ? 1 : 0;
+        b.position.set((k % 3 - 1) * .11, -.2 - .5 * u * u, -.4);   // falls from the cloud onto the enlarged tile (local units, x .8)
+        b.scale.setScalar(Math.max(.001, sm(clamp01(u / .12)) * (1 - sm(clamp01((u - .86) / .14))) * on));
       });
-      ua.set((.35 + .65 * sm(P(7, 11, t))) * .8);
-      sp.set(Math.max(.001, popE(P(10, 10.8, t)) * (.04 + .015 * Math.sin(t * 9))), t * 2);
+      ua.set(.8); ua.parts.forEach((p, k) => { p.visible = t > 7 + 1.0 * k; });   // the U-turn arrow draws itself bar by bar
+      sp.set(Math.max(.001, popE(P(9, 9.8, t)) * (.05 + .02 * Math.sin(t * 9))), t * 2);
       S.fr.f.set(t, { smile: .2, talk: 0, look: [-1, 0] });
-      S.bu.set(BUB, 1);
+      S.bu.set([BUB[0], BUB[1] + .12 + .33 * sm(P(5, 6.5, t)) * (1 - sm(P(11.5, 12.5, t))), BUB[2]], 1);
       S.bu.f.set(t, { smile: .3, talk: talkAmt(t, 15), look: [-1, 0] });
-      tM.set(TAGR, popE(P(.6, 1.4, t)));
+      tM.set(TAGR, popE(P(.6, 1.4, t)) * Math.min(1, 1 - sm(P(5, 5.4, t)) + sm(P(11, 11.5, t))));
     });
     Wd.cam = cuts([
-      [3, HH(truck([-.8, 2.0, 0], { dur: 3, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 45)],
+      [3, HH(truck([-1.7, 2.0, 0], { dur: 3, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 45)],
       [3, HH(punch(insert([-1.6, 2.0, 0], { dur: 3, dist0: 5.6, dist1: 5.2, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), [2.6]), 46)],
-      [6, HH(insert([-1.5, 2.25, 0], { dur: 6, dist0: 5.7, dist1: 5.5, h0: 1.6, h1: 1.8, a0: 4, a1: -4, fov0: 40, fov1: 40 }), 47)],
-      [4, HH(crane([-.8, 2.0, 0], { dur: 4, dist0: 6.5, dist1: 6.2, h0: .8, h1: 2.0, a0: -6, a1: 6, fov0: 42, fov1: 40 }), 48)]]);
+      [6, HH(insert([-2.0, 2.65, 0], { dur: 6, dist0: 5.6, dist1: 5.4, h0: 1.7, h1: 1.8, a0: 3, a1: -3, fov0: 30, fov1: 30 }), 47)],
+      [4, HH(crane([-1.7, 2.0, 0], { dur: 4, dist0: 6.5, dist1: 6.2, h0: .8, h1: 2.0, a0: -6, a1: 6, fov0: 42, fov1: 40 }), 48)]]);
     return Wd;
   }
 
@@ -511,7 +527,7 @@ window.STORY = function (K) {
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const bk = tallBook(Wd);
     const HC = [2.6, 1.85, -.2];
     const ht = heart(Wd, HC);
-    const hg = group(Wd); const hplate = board(Wd, 1.9, 1.5, [2.55, 2.2, -.5], '#c8b48a', false, hg);
+    const hg = group(Wd, ht.g); const hplate = board(Wd, 2.0, 1.0, [2.55, 1.85, -2.8], '#f6e7c6', false, hg);   // wall-coloured plate behind the heart, clear of the book
     const rc = rainCloud(Wd, [1.95, 2.78, -.2], .55);
     const drops = dropsOf(Wd, 3);
     const tM = tag(Wd, 1.5, .38, 'ירא וחרד', ...TAG_NEU);
@@ -603,9 +619,9 @@ window.STORY = function (K) {
     Wd.on(t => {
       lo.set(t, 1); lo.ts[9].material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3));
       wn.set(1);
-      mg.piv.rotation.z = -.9;
+      mg.piv.rotation.z = -.2;
       bk.trim.material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3));
-      lk.set([MG[0] - .3, TOP + .5, MG[2] + .5], 1.5);
+      lk.set(LKP, 1.4);
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .4, talk: 0, look: [1, 0] });
