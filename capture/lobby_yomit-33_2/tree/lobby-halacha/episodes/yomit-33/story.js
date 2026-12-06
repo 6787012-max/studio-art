@@ -22,9 +22,9 @@ window.STORY = function (K) {
   const FR_X = [1.5, .5, -.5, -1.5], FR_Y = 2.12, FR_Z = -2.18;
   const SMALLP = [-.03, TOP, -1.0];                 // small plate with bread, in the gap between the heroes
   const CUP_P = [1.45, TOP, -1.25];                 // cup under the jug's spout
-  const BED_P = [-2.55, 0, -1.55], BAT_P = [-2.55, 1.55, -2.12], MIG_P = [-2.2, 1.55, -2.12];
-  const THERMO_P = [0, 1.55, -2.12], AGE_P = [0, 1.66, -2.12];
-  const SIDE_X = -2.8, BARRIER_P = [-1.45, TOP, -1.25];
+  const BED_P = [-2.4, 0, -1.55], BAT_P = [-2.4, 1.55, -2.12], MIG_P = [-2.2, 1.55, -2.12];
+  const THERMO_P = [2.2, 1.05, -1.7], AGE_P = [0, 1.66, -2.12];
+  const SIDE_X = -2.8, BARRIER_P = [-1.7, TOP, -1.25];
   const CLR_FLOOR = 0xb98a5a;
   const REDP = ['#ffe3e3', '#8a1a1a', '#d33b3b'];
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
@@ -373,10 +373,10 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: bed.g, name: 's2-bed', from: 1.8, to: 14, minW: .1 }, { g: bat.g, name: 's2-battery', from: 1.6, to: 14, minW: .06 }];
     Wd.occ = []; Wd.center = [-.8, .8];
     Wd.cam = cuts([
-      [4, V(orbitShot, [-.9, 1.0, -1.6], 4, [5.4, 5.2], [.4, .4], [-6, 5], [42, 42], 121)],
-      [4, V(pushIn, [-.9, 1.0, -1.6], 4, [5.2, 4.7], [.4, .35], [4, -4], [42, 40], 122, [.5])],
-      [3, V(orbitShot, [-.85, 1.0, -1.6], 3, [4.9, 5.1], [.35, .4], [-5, 6], [40, 42], 123)],
-      [3, V(pullOut, [-.85, 1.0, -1.6], 3, [4.9, 5.5], [.4, .5], [4, -4], [42, 42], 124)]]);
+      [4, V(orbitShot, [-1.3, 1.0, -1.6], 4, [5.4, 5.2], [.4, .4], [-6, 5], [42, 42], 121)],
+      [4, V(pushIn, [-1.3, 1.0, -1.6], 4, [5.2, 4.7], [.4, .35], [4, -4], [42, 40], 122, [.5])],
+      [3, V(orbitShot, [-1.25, 1.0, -1.6], 3, [4.9, 5.1], [.35, .4], [-5, 6], [40, 42], 123)],
+      [3, V(pullOut, [-1.25, 1.0, -1.6], 3, [4.9, 5.5], [.4, .5], [4, -4], [42, 42], 124)]]);
     return Wd;
   }
 
@@ -425,10 +425,10 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: mg, name: 's3-gauge-zigzags', from: 0, to: 14, minW: .1 }];
     Wd.occ = []; Wd.center = [-.9, .8];
     Wd.cam = cuts([
-      [4, V(orbitShot, [-1.0, 1.0, -1.6], 4, [5.4, 5.2], [.4, .4], [-6, 5], [42, 42], 131)],
-      [4, V(pushIn, [-1.0, 1.05, -1.6], 4, [5.2, 4.6], [.4, .35], [4, -4], [42, 40], 132, [.5])],
-      [3, V(orbitShot, [-.95, 1.0, -1.6], 3, [4.9, 5.1], [.35, .4], [-5, 6], [40, 42], 133)],
-      [3, V(pullOut, [-.95, 1.0, -1.6], 3, [4.9, 5.5], [.4, .5], [4, -4], [42, 42], 134)]]);
+      [4, V(orbitShot, [-1.4, 1.0, -1.6], 4, [5.4, 5.2], [.4, .4], [-6, 5], [42, 42], 131)],
+      [4, V(pushIn, [-1.4, 1.05, -1.6], 4, [5.2, 4.6], [.4, .35], [4, -4], [42, 40], 132, [.5])],
+      [3, V(orbitShot, [-1.35, 1.0, -1.6], 3, [4.9, 5.1], [.35, .4], [-5, 6], [40, 42], 133)],
+      [3, V(pullOut, [-1.35, 1.0, -1.6], 3, [4.9, 5.5], [.4, .5], [4, -4], [42, 42], 134)]]);
     return Wd;
   }
 
@@ -438,35 +438,36 @@ window.STORY = function (K) {
     fillBefore(Y.Fr, 2);
     const SPL = makeSmallPlate(Wd, true), cup = makeCup(Wd); cup.water.visible = true; cup.water.scale.y = 1;
     const th = grp(Wd, THERMO_P);
-    plate(th, .64, 1.0, [0, 0, -.03], '#dfeaf2');
+    plate(th, 1.1, 1.0, [.05, 0, -.03], '#dfeaf2');
+    { const st = box(.9, .56, .3, 0x8a5a30); st.position.set(0, -.78, -.05); th.add(st); }
     const tube = box(.1, .84, .03, 0xf0f6fa); tube.position.set(-.06, .1, .02); th.add(tube);
     const bulb = ball(.1, 0xd33b3b); bulb.position.set(-.06, -.4, .03); th.add(bulb);
     const col = box(.05, 1, .04, 0xd33b3b); col.position.set(-.06, -.4, .04); th.add(col); col.scale.y = .001;
-    const yv = v => -.2 + (v - 36) * .2;
-    const nums = texPlane(.2, .9, (c, W2, H) => {
-      c.direction = 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2b2b2b'; c.font = `700 ${H * .075}px ${FONT}`;
-      [36, 37, 38, 39].forEach(v => c.fillText(String(v), W2 / 2, H * (.5 - (yv(v) - .1) / .9)));
+    const yv = v => -.2 + (v - 36) * .21;
+    const nums = texPlane(.34, .9, (c, W2, H) => {
+      c.direction = 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      [36, 37, 38, 39].forEach(v => { c.fillStyle = v === 38 ? '#b01818' : '#2b2b2b'; c.font = `700 ${W2 * (v === 38 ? .5 : .36)}px ${FONT}`; c.fillText(String(v), W2 / 2, H * (.5 - (yv(v) - .1) / .9)); });
     }, { cw: 256 });
-    nums.position.set(-.23, .1, .02); th.add(nums);
-    [36, 37, 38, 39].forEach(v => { const tk = box(v === 38 ? .2 : .08, .02, .03, v === 38 ? 0xd33b3b : 0x555555); tk.position.set(v === 38 ? .0 : -.09 + .0, yv(v), .035); th.add(tk); });
+    nums.position.set(-.32, .1, .02); th.add(nums);
+    [36, 37, 38, 39].forEach(v => { const tk = box(v === 38 ? .2 : .06, .02, .03, v === 38 ? 0xd33b3b : 0x555555); tk.position.set(v === 38 ? .0 : -.1, yv(v), .035); th.add(tk); });
     const line38 = box(.3, .03, .03, 0xd33b3b); line38.position.set(.02, yv(38), .045); th.add(line38);
-    const big = new THREE.Group(); big.position.set(.2, yv(38), .05); th.add(big);
-    const bigGlow = glow(.3, .24, 0xffe27a, .0, [0, 0, -.005]); big.add(bigGlow);
+    const big = new THREE.Group(); big.position.set(.38, yv(38), .05); th.add(big);
+    const bigGlow = glow(.26, .22, 0xffe27a, .0, [0, 0, -.005]); big.add(bigGlow);
     const bigTx = texPlane(.26, .2, (c, W2, H) => { c.direction = 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#d33b3b'; c.font = `700 ${H * .8}px ${FONT}`; c.fillText('38', W2 / 2, H * .54); }, { cw: 256 });
     big.add(bigTx);
     const burst = []; for (let i = 0; i < 8; i++) { const b = ball(.03, 0xffb02e); b.visible = false; th.add(b); burst.push(b); }
-    const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, [1.1, 1.15, -1.4], .2);
+    const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, [0, 1.25, -1.3], .2);
     const TG = T2(Wd, .95, 'חום 38', GREENP);
     Wd.on(t => {
-      th.position.x = lerp(2.4, THERMO_P[0], sm(P(0, 1.8, t)));
+      th.scale.setScalar(Math.max(.001, popE(P(0, 1.0, t))));
       const v = t < 1.5 ? 36 : t < 3 ? lerp(36, 37, sm(P(1.5, 3, t))) : lerp(37, 38, sm(P(3, 5, t)));
       const top = yv(v) + .0;
       col.scale.y = Math.max(.001, top + .4); col.position.y = -.4 + (top + .4) / 2;
       const gl = sm(P(5, 6, t)); big.scale.setScalar(.7 + .6 * gl + .08 * Math.sin(t * 5) * gl); bigGlow.material.opacity = .55 * gl * (.7 + .3 * Math.sin(t * 6));
       burst.forEach((b, i) => { const k = P(5, 6.4, t); b.visible = k > 0 && k < 1; const a = i / 8 * 2 * PI; b.position.set(.02 + Math.cos(a) * .3 * k, yv(38) + Math.sin(a) * .3 * k, .06); b.scale.setScalar(Math.max(.001, 1 - k)); });
-      const ck = markSet(Wd, CK, [1.1, 1.15, -1.4], popE(P(5.3, 6.0, t)) * .9, 0);
+      const ck = markSet(Wd, CK, [0, 1.25, -1.3], popE(P(5.3, 6.0, t)) * .9, 0);
       sparkUp(SPK, t, 5.6, 12);
-      TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : [1.1, .9, -1.4], popE(P(6.0, 6.8, t)), 0, 1);
+      TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : [0, 1.0, -1.3], popE(P(6.0, 6.8, t)), 0, 1);
       Y.Fr.fill(2, popE(P(8.5, 9.5, t)));
       eyes(Y, t, { smile: t > 5.3 ? 1 : .2, look: [.4, .7], talk: t > 6 && t < 14 ? .3 * talkAmt(t, 101) : 0 }, { smile: t > 5.3 ? 1 : .2, look: [-.4, .7], talk: t > 2 && t < 5 ? .3 * talkAmt(t, 102) : 0 });
     });
@@ -474,10 +475,10 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: th, name: 's4-thermometer', from: 2.2, to: 16, minW: .06 }];
     Wd.occ = []; Wd.center = [0, .8];
     Wd.cam = cuts([
-      [4, V(orbitShot, [0, 1.1, -1.7], 4, [5.0, 4.8], [.4, .4], [-6, 5], [42, 42], 141)],
-      [4.4, V(pushIn, [0, 1.1, -1.7], 4.4, [4.8, 4.3], [.4, .35], [5, -5], [42, 40], 142, [.8])],
-      [4, V(orbitShot, [0, 1.1, -1.7], 4, [4.5, 4.7], [.35, .4], [-5, 7], [40, 42], 143)],
-      [3.6, V(pullOut, [0, 1.1, -1.7], 3.6, [4.6, 5.3], [.4, .5], [4, -4], [42, 42], 144)]]);
+      [4, V(orbitShot, [1.0, 1.0, -1.6], 4, [5.0, 4.8], [.4, .4], [-6, 5], [42, 42], 141)],
+      [4.4, V(pushIn, [1.0, 1.0, -1.6], 4.4, [4.8, 4.3], [.4, .35], [5, -5], [42, 40], 142, [.8])],
+      [4, V(orbitShot, [1.0, 1.0, -1.6], 4, [4.5, 4.7], [.35, .4], [-5, 7], [40, 42], 143)],
+      [3.6, V(pullOut, [1.0, 1.0, -1.6], 3.6, [4.6, 5.3], [.4, .5], [4, -4], [42, 42], 144)]]);
     return Wd;
   }
 
@@ -541,17 +542,17 @@ window.STORY = function (K) {
     const SPL = makeSmallPlate(Wd, true), cup = makeCup(Wd); cup.water.visible = true; cup.water.scale.y = 1;
     const tray = makeTray(Wd, [SIDE_X, TOP, -1.35]);
     const bar = new THREE.Group(); bar.position.set(BARRIER_P[0], BARRIER_P[1], BARRIER_P[2]); Wd.add(bar);
-    [-.3, .3].forEach(z => { const p = box(.07, .62, .07, 0xffffff); p.position.set(0, .31, z); bar.add(p); const c = box(.075, .1, .075, 0xd33b3b); c.position.set(0, .45, z); bar.add(c); });
-    const arm = box(.06, .1, .7, 0xd33b3b); arm.position.set(0, 1.0, 0); bar.add(arm);
-    [-.2, 0, .2].forEach(z => { const s = box(.065, .1, .06, 0xffffff); s.position.set(0, 1.0, z); s.userData.stripe = true; bar.add(s); arm.userData.st = 1; });
-    bar.children.forEach(m => { if (m !== arm && m.position.y === 1.0) m.userData.arm = 1; });
+    [-.22, .22].forEach(z => { const p = box(.07, .62, .07, 0xffffff); p.position.set(0, .31, z); bar.add(p); const c = box(.075, .1, .075, 0xd33b3b); c.position.set(0, .45, z); bar.add(c); });
+    const armG = new THREE.Group(); armG.position.set(0, .6, -.22); bar.add(armG);
+    const arm = box(.06, .1, .44, 0xd33b3b); arm.position.set(0, 0, .22); armG.add(arm);
+    [.08, .22, .36].forEach(z => { const st = box(.065, .1, .06, 0xffffff); st.position.set(0, 0, z); armG.add(st); });
     const CX = mark3d(Wd, 'cross', .45), SK = shock(Wd, 0xff5a5a);
     const LBL = T2(Wd, 1.15, 'מתיקה ובשר', REDP, .26);
     Wd.on(t => {
       const go = sm(P(.5, 2.0, t)) * (1 - sm(P(3.0, 4.4, t)));
-      tray.position.x = SIDE_X + .65 * go;
+      tray.position.x = SIDE_X + .3 * go;
       const drop = sm(P(1.8, 2.5, t)) * (1 - sm(P(8.5, 9.5, t)));
-      bar.children.forEach(m => { if (m.userData.arm || m === arm) m.position.y = lerp(1.0, .52, drop); });
+      armG.rotation.x = -1.2 * (1 - drop);
       bar.rotation.y = .04 * Math.sin(t * 9) * (t > 2.5 && t < 4.5 ? 1 : 0);
       Y.plate.rotation.y = t > 3 && t < 9 ? .22 * Math.sin(t * 7) * (1 - P(7, 9, t)) : 0;   // the plate shakes its "no"
       const cr = markSet(Wd, CX, [-1.5, 1.35, -1.3], popE(P(2.9, 3.6, t)) * .9, 0);
