@@ -135,7 +135,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- the grey speech bubble with a face; set(pos, scale) moves it
   function bubble(Wd) {
     const g = new THREE.Group(); g.position.set(BUB[0], BUB[1], BUB[2]); Wd.add(g);
-    g.add(ball(.5, DKG));
+    g.add(ball(.5, 0xa4aab8));
     const f = face(Wd, { w: .48, parent: g, pos: [0, .05, .48], seed: 81 });
     return { g, f, set(p, s) { g.position.set(p[0], p[1], p[2]); g.scale.setScalar(Math.max(.001, s)); } };
   }
@@ -150,8 +150,12 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- a golden padlock (body + shackle); set(pos, scale)
   function padlock(Wd) {
     const g = new THREE.Group(); g.scale.setScalar(.001); Wd.add(g);
-    g.add(box(.26, .2, .12, GOLD));
-    const sh = cyl(.07, .07, .16, DKG); sh.position.y = .16; g.add(sh);
+    // body (bright gold), U-shaped dark shackle (two posts + top bar), keyhole (dot + slot) on the front face (+z, toward the camera)
+    g.add(box(.34, .26, .12, 0xf2c14e));
+    [-.1, .1].forEach(x => { const p = cyl(.03, .03, .2, INK); p.position.set(x, .21, 0); g.add(p); });
+    const tb = cyl(.03, .03, .23, INK); tb.rotation.z = PI / 2; tb.position.set(0, .31, 0); g.add(tb);
+    const kh = ball(.035, INK); kh.position.set(0, .03, .07); g.add(kh);
+    const ks = box(.025, .09, .02, INK); ks.position.set(0, -.04, .07); g.add(ks);
     return { g, set(pos, s) { g.position.set(pos[0], pos[1], pos[2]); g.scale.setScalar(Math.max(.001, s)); } };
   }
 
@@ -216,7 +220,7 @@ window.STORY = function (K) {
     const piv = new THREE.Group(); piv.position.set(0, 1.0, 0); mgG.add(piv);
     const cone = cyl(.14, .36, .5, DKG); cone.rotation.z = -PI / 2; cone.position.set(-.2, 0, 0); piv.add(cone);
     const grip = box(.12, .2, .1, DARK); grip.position.set(.1, -.12, 0); piv.add(grip);
-    const plate = withPlate ? board(Wd, 2.1, 1.9, [2.8, 2.0, -.7], '#c8b48a', false, g) : null;
+    const plate = withPlate ? board(Wd, 2.1, 1.0, [2.8, 1.6, -.7], '#c8b48a', false, g) : null;
     return { g, piv, plate };
   }
 
@@ -252,7 +256,7 @@ window.STORY = function (K) {
     [[0, 0, 0, .2], [.2, -.02, 0, .15], [-.2, -.02, 0, .15], [0, .12, 0, .16]].forEach(([x, y, z, r]) => { const b = ball(r, GREYB); b.position.set(x, y, z); g.add(b); });
     return g;
   }
-  const dropsOf = (Wd, n) => Array.from({ length: n }, () => { const b = ball(.05, BLUE); b.scale.setScalar(.001); Wd.add(b); return b; });
+  const dropsOf = (Wd, n, r) => Array.from({ length: n }, () => { const b = ball(r || .05, BLUE); b.scale.setScalar(.001); Wd.add(b); return b; });
 
   // ---------------------------------------------------------------- a U-turn arrow (two bars, top bar, arrowhead pointing down); set(s) scales it
   function uArrow(Wd, c) {
@@ -278,15 +282,20 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- the round window in the wall: frame ring, sky disc, two cross bars, a turning arm with a moon (+3 stars) and a sun
   function roundWindow(Wd, c, withPlate) {
     const g = new THREE.Group(); g.position.set(c[0], c[1], c[2]); Wd.add(g);
-    const plate = withPlate ? board(Wd, 1.8, .7, [0, 0, -.05], '#7a4f2a', false, g) : null;
-    const frm = cyl(.34, .34, .05, WOOD); frm.rotation.x = PI / 2; g.add(frm);
-    const sky = cyl(.3, .3, .06, 0x14204a); sky.rotation.x = PI / 2; sky.position.z = .03; g.add(sky);
+    const plate = withPlate ? board(Wd, 1.95, .26, [0, -.2, -.05], '#7a4f2a', false, g) : null;
+    const frm = cyl(.58, .58, .05, WOOD); frm.rotation.x = PI / 2; g.add(frm);
+    const sky = cyl(.5, .5, .06, 0x14204a); sky.rotation.x = PI / 2; sky.position.z = .03; g.add(sky);
     const arm = new THREE.Group(); arm.position.z = .08; g.add(arm);
-    const moon = ball(.075, 0xf4f1ea); moon.position.set(0, .14, 0); arm.add(moon);
-    const stars = [[-.1, .03], [.1, .1], [.03, .22]].map(([x, y]) => { const s = ball(.025, 0xffffff); s.position.set(x, y, 0); arm.add(s); return s; });
-    const sun = ball(.09, 0xffc23a); sun.position.set(0, -.14, 0); arm.add(sun);
-    const bh = box(.6, .025, .03, WOOD); bh.position.z = .1; g.add(bh);
-    const bv = box(.025, .6, .03, WOOD); bv.position.z = .1; g.add(bv);
+    // clear crescent moon: 13 bright balls along a left-bulging arc, thick in the middle and thin at the tips
+    const moon = new THREE.Group(); moon.position.set(0, .22, 0); arm.add(moon);
+    for (let k = 0; k < 13; k++) { const a = PI / 2 + k / 12 * PI, r = .05 + .06 * Math.sin(k / 12 * PI);
+      const b = ball(r, 0xfff6c0); b.position.set(Math.cos(a) * .2, Math.sin(a) * .2, 0); moon.add(b); }
+    const stars = [[-.3, .0], [.28, .12], [.05, .38], [-.18, -.12], [.3, -.05]].map(([x, y]) => { const s = ball(.04, 0xffffff); s.position.set(x, y, 0); arm.add(s); return s; });
+    const sun = new THREE.Group(); sun.position.set(0, -.22, 0); arm.add(sun);
+    sun.add(ball(.16, 0xffc23a));
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 2 * PI, r = box(.05, .14, .04, 0xff9a1a); r.position.set(Math.cos(a) * .27, Math.sin(a) * .27, 0); r.rotation.z = a - PI / 2; sun.add(r); }
+    const bh = box(1.0, .025, .03, WOOD); bh.position.z = .1; g.add(bh);
+    const bv = box(.025, 1.0, .03, WOOD); bv.position.z = .1; g.add(bv);
     // set(v): 0 = night (moon on top), 1 = day (sun on top)
     return { g, plate, set(v) {
       sky.material.color.copy(NIGHT).lerp(DAY, v); arm.rotation.z = PI * v;
@@ -328,7 +337,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const mg = megaphone(Wd, true);
     const dg = texPlane(.3, .3, mkDraw('1', ...TAG_BAD), { cw: 256, ro: 9 }); dg.position.set(TX(9) - .62, 2.6, -2.4); up.grp.add(dg);
-    const lk = padlock(Wd);
+    const lk = padlock(Wd); mg.g.add(lk.g);
     const tM = tag(Wd, 1.3, .36, 'בינוני', ...TAG_NEU);
     Wd.mustSee = [
       { g: up.grp, name: 'plain tile row', from: 0, to: 3.4, minW: .14 },
@@ -339,7 +348,7 @@ window.STORY = function (K) {
       up.set(t);
       lo.set(t, .6); lo.ts[9].material.color.copy(STONEC);
       cur.set(mix(-3.7, TX(9), sm(P(5, 8, t))));
-      lk.set([MG[0] + .05, TOP + .55, MG[2] + .3], .9);
+      lk.set([MG[0] - .3, TOP + .5, MG[2] + .5], 1.7);
       S.fr.f.set(t, { smile: 0, talk: 0, look: [-1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: 0, talk: talkAmt(t, 15), look: [1, 0] });
@@ -359,12 +368,13 @@ window.STORY = function (K) {
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const mg = megaphone(Wd, true); const bk = tallBook(Wd, -3.3, -.35);
     const dg = texPlane(.3, .3, mkDraw('1', ...TAG_BAD), { cw: 256, ro: 9 }); dg.position.set(TX(9) - .62, 2.6, -2.4); up.grp.add(dg);
     // the "כל שכן" arrow: shaft + head on a small plate at the right end of the rows, pointing from the plain row down to the golden row
-    const ag = new THREE.Group(); ag.position.set(2.45, 2.6, -2.55); Wd.add(ag);
-    const aplate = box(.7, 1.0, .04, 0xc8b48a); aplate.position.set(0, 0, -.06); ag.add(aplate);
-    const ash = box(.1, .55, .06, RED); ash.position.set(0, .12, 0); ag.add(ash);
-    const ahd = cyl(0, .16, .26, RED); ahd.rotation.z = PI; ahd.position.set(0, -.28, 0); ag.add(ahd);
+    const ag0 = new THREE.Group(); ag0.position.set(2.6, 2.48, -2.5); Wd.add(ag0);
+    const aplate = board(Wd, .8, .8, [0, 0, -.06], '#fff2d6', false, ag0);
+    const ag = new THREE.Group(); ag0.add(ag);   // the growing part (shaft + head); the plate stays whole
+    const ash = box(.2, .7, .08, ORANGE); ash.position.set(0, .2, 0); ag.add(ash);
+    const ahd = cyl(0, .3, .38, ORANGE); ahd.rotation.z = PI; ahd.position.set(0, -.25, 0); ag.add(ahd);
     const blots = Array.from({ length: 4 }, () => { const b = ball(.06, INK); b.scale.setScalar(.001); Wd.add(b); return b; });
-    const lk = padlock(Wd);
+    const lk = padlock(Wd); mg.g.add(lk.g);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const CR = [3.0, 1.9, MG[2] + .2];
     const tCross = tag(Wd, 1.0, .34, 'לפרסם', ...TAG_BAD);
@@ -372,9 +382,10 @@ window.STORY = function (K) {
     Wd.mustSee = [
       { g: lo.grp, name: 'golden tile row', from: 0, to: 3.4, minW: .14 },
       { g: mg.plate, name: 'megaphone with big padlock', from: 0, to: 3.4, minW: .14 },
-      { g: mg.plate, name: 'megaphone with big padlock', from: 10.4, to: 13.9, minW: .14 }
+      { g: mg.plate, name: 'megaphone with big padlock', from: 10.4, to: 13.9, minW: .14 },
+      { g: aplate, name: 'kal sheken arrow', from: 5, to: 13.9, minW: .05 }
     ];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.plate];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.8]; Wd.fixed = [mg.plate, aplate];
     Wd.on(t => {
       up.set(30); lo.set(t, 1);
       cur.set(TX(9));
@@ -388,12 +399,12 @@ window.STORY = function (K) {
         b.position.set(mix(MG[0] - .4, 1.3, p), mix(MG[1] + 1.1, 3.1, p) + Math.sin(p * PI) * .4, mix(MG[2], -2.3, p));
         b.scale.setScalar(Math.max(.001, Math.sin(p * PI) * dis));
       });
-      lk.set([MG[0] + .05, TOP + .5, MG[2] + .3], popE(P(2.6, 3.2, t)) * 1.3);
+      lk.set([MG[0] - .3, TOP + .5, MG[2] + .5], popE(P(2.6, 3.2, t)) * 1.9);
       const cr = markSet(Wd, ck, CR, popE(P(3.2, 3.9, t)) * .9, .05 * Math.sin(t * 4) * (t > 3.6 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.9, t), 1.4);
       tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(3.6, 4.3, t)));
-      const as = .35 + .65 * sm(P(5, 9, t)); ag.scale.set(1, as, 1);
-      tK.set([2.45, 2.4, -2.3], popE(P(5.5, 6.3, t)));
+      const as = .2 + .8 * sm(P(.6, 4.4, t)); ag.scale.set(1, as, 1); ag.position.y = .35 * (1 - as);
+      tK.set([3.5, 2.7, -2.3], popE(P(2.4, 3.2, t)));
       S.bu.set([BUB[0] - .1 * sm(P(1, 3, t)), BUB[1], BUB[2]], 1);
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [1, 0] });
       S.fr.f.set(t, { smile: -.4, talk: 0, surprise: sm(P(3.8, 4.4, t)), look: [1, 0] });
@@ -411,7 +422,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd); const mg = megaphone(Wd);
     const tc = thoughtCloud(Wd, true);
-    const lkM = padlock(Wd), lkC = padlock(Wd);
+    const lkM = padlock(Wd), lkC = padlock(Wd); mg.g.add(lkM.g);
     const stream = Array.from({ length: 5 }, () => { const b = ball(.045, INK); b.scale.setScalar(.001); Wd.add(b); return b; });
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const CR = [CL[0] + .2, 2.4, CL[2] + .6];
@@ -424,7 +435,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       up.set(30); lo.set(t, 1); lo.ts[9].material.color.copy(STONEC); cur.set(TX(9));
       mg.piv.rotation.z = -.9;
-      lkM.set([MG[0] + .05, TOP + .6, MG[2] + .3], 1.8);
+      lkM.set([MG[0] - .3, TOP + .5, MG[2] + .5], 1.7);
       tc.set(sm(P(0, 2, t)) * (1 + .03 * Math.sin(t * 6) * (1 - sm(P(3.4, 4, t)))));
       tc.circles.forEach((c, k) => { c.b.scale.setScalar(Math.max(.001, popE(P(.4 + .5 * k, 1.0 + .5 * k, t)))); c.b.material.color.copy(PALEC).lerp(WHITEC, sm(P(1.2 + .5 * k, 1.8 + .5 * k, t))); });
       const frz = 1 - sm(P(3.3, 3.8, t));
@@ -435,7 +446,7 @@ window.STORY = function (K) {
         b.position.set(mix(CL[0] + .1, TX(9), p), mix(CL[1] + .3, GY - .1, p) + Math.sin(p * PI) * .15, mix(CL[2], -2.4, p));
         b.scale.setScalar(Math.max(.001, Math.sin(p * PI) * on));
       });
-      lkC.set([CL[0] + .3, CL[1] - .2, CL[2] + .4], popE(P(3.0, 3.6, t)) * 1.1);
+      lkC.set([CL[0] + .3, CL[1] - .2, CL[2] + .4], popE(P(3.0, 3.6, t)) * .8);
       const cr = markSet(Wd, ck, CR, popE(P(3.8, 4.4, t)) * .9, .05 * Math.sin(t * 4) * (t > 4.2 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.8, 4.4, t), 1.4);
       tCross.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : CR, popE(P(4.2, 4.9, t)));
@@ -455,38 +466,41 @@ window.STORY = function (K) {
   function beat4(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const up = plainRow(Wd); const lo = goldRow(Wd); const cur = curtain(Wd);
-    const rc = rainCloud(Wd, [-3.5, 2.55, -2.25], .85);
-    const drops = dropsOf(Wd, 6);
+    const rc = rainCloud(Wd, [TX(9), 2.72, -2.2], .7);
+    const drops = dropsOf(Wd, 6, .15);
+    const tplate = group(Wd); const tpl = board(Wd, .9, .16, [TX(9), 2.7, -2.3], '#c8b48a', false, tplate); tplate.add(rc);
     const ua = uArrow(Wd, [-3.0, 1.55, -2.45]); ua.g.scale.setScalar(.8);
     const G4 = group(Wd, ua.g); const slate = board(Wd, 2.0, .8, [-3.0, 1.6, -2.55], '#c8b48a', false, G4);
-    const sp = ring(Wd, [TX(9), GY, -2.4], .34, 8, GOLD, .045);
+    const sp = ring(Wd, [TX(9), GY, -2.4], .36, 8, 0xfff2b8, .06);
     const tM = tag(Wd, 1.6, .38, 'עשה תשובה', ...TAG_BLUE);
     Wd.mustSee = [
       { g: lo.grp, name: 'golden tile row', from: 0, to: 3.9, minW: .14 },
+      { g: tpl, name: 'rain cloud', from: 6.5, to: 11.5, minW: .05 },
+      { g: lo.grp, name: 'grey golden tile', from: 6.5, to: 11.5, minW: .14 },
       { g: slate, name: 'U-turn arrow', from: 0, to: 3.9, minW: .14 },
       { g: slate, name: 'U-turn arrow', from: 12.2, to: 15.9, minW: .14 }
     ];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.8, 1.8]; Wd.fixed = [lo.grp, slate];
     Wd.on(t => {
       up.set(30); lo.set(t, 1); cur.set(TX(9));
-      const br = sm(P(2, 13, t));
+      const br = sm(P(2.5, 10.5, t));
       lo.ts[9].material.color.copy(STONEC).lerp(GAC, br).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3) > 0 ? br * (.5 + .5 * Math.sin(t * 3 - 6.3)) : 0);
       drops.forEach((b, k) => {
-        const p = P(2.2 + 1.7 * k, 3.6 + 1.7 * k, t);
-        b.position.set(mix(-3.35, TX(9) + .02, sm(p)), mix(2.4, GY + .2, sm(p)), -2.4);
-        b.scale.setScalar(Math.max(.001, popE(P(2 + 1.7 * k, 2.4 + 1.7 * k, t)) * (1 - sm(P(3.4 + 1.7 * k, 3.7 + 1.7 * k, t)))));
+        const p = P(2.2 + 1.4 * k, 3.0 + 1.4 * k, t);
+        b.position.set(TX(9) + (k % 3 - 1) * .07, mix(2.5, GY + .08, p), -2.45);
+        b.scale.setScalar(Math.max(.001, popE(P(2 + 1.4 * k, 2.3 + 1.4 * k, t)) * (1 - sm(P(2.9 + 1.4 * k, 3.1 + 1.4 * k, t)))));
       });
       ua.set((.35 + .65 * sm(P(7, 11, t))) * .8);
-      sp.set(Math.max(.001, popE(P(12.6, 13.4, t)) * (.04 + .015 * Math.sin(t * 9))), t * 2);
+      sp.set(Math.max(.001, popE(P(10, 10.8, t)) * (.04 + .015 * Math.sin(t * 9))), t * 2);
       S.fr.f.set(t, { smile: .2, talk: 0, look: [-1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .3, talk: talkAmt(t, 15), look: [-1, 0] });
       tM.set(TAGR, popE(P(.6, 1.4, t)));
     });
     Wd.cam = cuts([
-      [4, HH(truck([-.8, 2.0, 0], { dur: 4, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 45)],
-      [4, HH(punch(insert([-1.3, 2.0, 0], { dur: 4, dist0: 6.0, dist1: 5.6, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), [2.6]), 46)],
-      [4, HH(insert([-.5, 1.9, 0], { dur: 4, dist0: 6.2, dist1: 5.8, h0: 1.5, h1: 1.6, a0: 6, a1: -6, fov0: 40, fov1: 40 }), 47)],
+      [3, HH(truck([-.8, 2.0, 0], { dur: 3, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 45)],
+      [3, HH(punch(insert([-1.6, 2.0, 0], { dur: 3, dist0: 5.6, dist1: 5.2, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), [2.6]), 46)],
+      [6, HH(insert([-1.5, 2.25, 0], { dur: 6, dist0: 5.7, dist1: 5.5, h0: 1.6, h1: 1.8, a0: 4, a1: -4, fov0: 40, fov1: 40 }), 47)],
       [4, HH(crane([-.8, 2.0, 0], { dur: 4, dist0: 6.5, dist1: 6.2, h0: .8, h1: 2.0, a0: -6, a1: 6, fov0: 42, fov1: 40 }), 48)]]);
     return Wd;
   }
@@ -536,7 +550,7 @@ window.STORY = function (K) {
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const lo = goldRow(Wd);
-    const WN = [-1.6, 2.92, -2.7];
+    const WN = [-1.6, 3.05, -2.7];
     const wn = roundWindow(Wd, WN, true);
     const tc = thoughtCloud(Wd, false);
     const sparks = Array.from({ length: 7 }, () => { const b = ball(.07, 0xfff2b8); b.scale.setScalar(.001); Wd.add(b); return b; });
@@ -573,10 +587,10 @@ window.STORY = function (K) {
       S.bu.f.set(t, { smile: .6 * sm(P(3, 5, t)), talk: talkAmt(t, 9), look: [-1, .4] });
     });
     Wd.cam = cuts([
-      [3.5, HH(truck([-.5, 2.3, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 71)],
-      [3.5, HH(punch(insert([-.9, 2.3, 0], { dur: 3.5, dist0: 6.2, dist1: 5.8, h0: 1.3, h1: 1.5, a0: 6, a1: -6, fov0: 40, fov1: 40 }), [3.4]), 72)],
+      [3, HH(truck([-.5, 2.3, 0], { dur: 3, dist0: 6.5, dist1: 6.2, h0: 1.8, h1: 2.0, a0: -6, a1: 6, fov0: 44, fov1: 44, shift: [.6, 0, 0] }), 71)],
+      [4.5, HH(punch(insert([-1.1, 2.35, 0], { dur: 4.5, dist0: 5.8, dist1: 5.6, h0: 1.6, h1: 1.8, a0: 4, a1: -4, fov0: 40, fov1: 40 }), [3.4]), 72)],
       [3.5, HH(insert([-.1, 2.4, 0], { dur: 3.5, dist0: 6.2, dist1: 5.8, h0: 1.4, h1: 1.5, a0: -6, a1: 6, fov0: 40, fov1: 40 }), 73)],
-      [3.5, HH(crane([-.5, 2.3, 0], { dur: 3.5, dist0: 6.5, dist1: 6.2, h0: 1.4, h1: 1.8, a0: 6, a1: -6, fov0: 42, fov1: 42 }), 74)]]);
+      [3, HH(crane([-.5, 2.3, 0], { dur: 3, dist0: 6.5, dist1: 6.2, h0: 1.4, h1: 1.8, a0: 6, a1: -6, fov0: 42, fov1: 42 }), 74)]]);
     return Wd;
   }
 
@@ -584,14 +598,14 @@ window.STORY = function (K) {
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g]; Wd.mustSee = [];
     const lo = goldRow(Wd); const wn = roundWindow(Wd, [-1.6, 3.0, -2.7], false); const mg = megaphone(Wd); const bk = tallBook(Wd);
-    const lk = padlock(Wd);
+    const lk = padlock(Wd); mg.g.add(lk.g);
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [-.3, 1.8]; Wd.ansD = 6.4;
     Wd.on(t => {
       lo.set(t, 1); lo.ts[9].material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3 - 6.3));
       wn.set(1);
       mg.piv.rotation.z = -.9;
       bk.trim.material.color.copy(GAC).lerp(GBC, .5 + .5 * Math.sin(t * 3));
-      lk.set([MG[0] + .05, TOP + .6, MG[2] + .3], 1.4);
+      lk.set([MG[0] - .3, TOP + .5, MG[2] + .5], 1.5);
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .4, talk: 0, look: [1, 0] });
