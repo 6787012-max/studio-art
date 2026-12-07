@@ -285,6 +285,27 @@ window.STORY = function (K) {
     return { g: o };
   }
 
+  // ---------------------------------------------------------------- a flat EYE icon (not a face): wall-material backing plate 0.015 behind a drawn almond eye (white, dark-blue iris, black pupil, thin dark outline) with a digit plane under it; fitted into the frame like a tag
+  const drawEye = (c, W, H) => {
+    const almond = () => { c.beginPath(); c.moveTo(W * .04, H * .5); c.quadraticCurveTo(W * .5, -H * .3, W * .96, H * .5); c.quadraticCurveTo(W * .5, H * 1.3, W * .04, H * .5); c.closePath(); };
+    almond(); c.fillStyle = '#ffffff'; c.fill();
+    c.save(); almond(); c.clip();
+    c.beginPath(); c.arc(W / 2, H / 2, H * .37, 0, 2 * PI); c.fillStyle = '#1f3f8a'; c.fill();
+    c.beginPath(); c.arc(W / 2, H / 2, H * .17, 0, 2 * PI); c.fillStyle = '#000000'; c.fill();
+    c.restore();
+    almond(); c.lineWidth = H * .045; c.strokeStyle = '#14204a'; c.stroke();
+  };
+  function eyeIcon(Wd, digit) {
+    const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); g.visible = false; Wd.add(g); bill(Wd, g);
+    const plate = board(Wd, 1.3, 1.05, [0, 0, 0], '#f6e7c6', false, inner);
+    const eye = texPlane(1.2, .56, drawEye, { cw: 512, ro: 9 }); eye.position.set(0, .24, .015); inner.add(eye);
+    const dg = texPlane(.36, .36, mkDraw(digit, ...TAG_NEU), { cw: 256, ro: 9 }); dg.position.set(0, -.3, .03); inner.add(dg);
+    return { g, plate, set(pos, s, a) {
+      const al = a === undefined ? 1 : a; g.visible = s > .01 && al > .01; if (!g.visible) return null;
+      let p = pos, se = s; if (Wd.camObj) { const r = placeFit(Wd, pos, 1.3, 1.05, s, .4, .55, 0); p = r.p; se = r.s; }
+      g.position.set(p[0], p[1], p[2]); inner.scale.setScalar(se); eye.material.opacity = al; dg.material.opacity = al; return { p, s: se }; } };
+  }
+
   // ---------------------------------------------------------------- red-white barrier board with two feet
   function barrier(Wd) {
     const g = new THREE.Group(); Wd.add(g);
@@ -528,22 +549,19 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  // ================================================================ BEAT 6 (14 s, bad): two magnifying glasses side by side: the letter may go; one glass slides away, a red barrier drops in front of the letter, it turns grey; red cross + shock; label "עד אחד"
+  // ================================================================ BEAT 6 (14 s, bad): two eye icons on the wall (1 right, 2 left): the letter may go; the left eye fades away, a red barrier drops in front of the letter, it turns grey; red cross + shock; label "עד אחד"
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
-    const bd = building(Wd); const g1 = glass(Wd), g2 = glass(Wd); const lt = letter(Wd); const br = barrier(Wd);
+    const bd = building(Wd); const eR = eyeIcon(Wd, '1'), eL = eyeIcon(Wd, '2'); const lt = letter(Wd); const br = barrier(Wd);
     const dots = Array.from({ length: 9 }, (_, k) => { const b = ball(.05, GREEN); b.position.set(mix(.4, 1.5, k / 8), TOP + .06, .3); b.scale.setScalar(.001); Wd.add(b); return b; });
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
-    const p1 = plated(Wd, 1.0, 1.5, 1.7, 1.2, g1.g, br.g, lt.g);
-    dots.forEach(d => p1.pg.add(d)); p1.pg.add(g2.g);
+    const p1 = plated(Wd, 1.0, 1.5, 1.7, 1.2, br.g, lt.g);
+    dots.forEach(d => p1.pg.add(d));
     const tC = tag(Wd, 1.1, .34, 'עד אחד', ...TAG_BAD);
-    Wd.mustSee = [{ g: p1.plate, name: 'single glass and barrier', from: 0, to: 13.9, minW: .12 }];
-    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.8, 1.8]; Wd.fixed = [bd.g, g1.g, br.g, lt.g, p1.plate];
+    Wd.mustSee = [{ g: eR.g, name: 'right eye 1', from: 0, to: 13.9, minW: .075 }, { g: eL.g, name: 'left eye 2', from: 0, to: 2.1, minW: .075 }, { g: p1.plate, name: 'letter and barrier', from: 0, to: 13.9, minW: .12 }];
+    Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.8, 1.8]; Wd.fixed = [bd.g, br.g, lt.g, p1.plate];
     Wd.on(t => {
       bd.cset(1);
-      g1.g.position.set(.5, TOP, 1.05);
-      const sl = sm(P(2.2, 3.4, t));
-      g2.g.position.set(1.6 + 1.6 * sl, TOP, 1.05 + .6 * sl); g2.g.scale.setScalar(Math.max(.001, 1 - sl));
       dots.forEach((d, k) => { d.scale.setScalar(Math.max(.001, popE(P(.3 + .08 * k, .6 + .08 * k, t)))); d.material.color.copy(new THREE.Color(GREEN)).lerp(GREYC, sm(P(4, 4.6, t))); });
       const lx = mix(.25, .7, sm(P(1, 2, t))) + .35 * sm(P(3.3, 4.2, t)) - .05 * sm(P(4.3, 4.6, t));
       lt.set([lx, TOP + .3, .3], 1.0, 0); lt.grey(sm(P(4, 4.6, t)));
@@ -553,6 +571,8 @@ window.STORY = function (K) {
       const cr = markSet(Wd, ck, [.1, 2.0, 1.0], popE(P(4.1, 4.7, t)) * .9, .05 * Math.sin(t * 4) * (t > 4.5 ? 1 : 0));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(4.1, 4.7, t), 1.4);
       tC.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [.1, 1.6, 1.0], popE(P(4.4, 5.0, t)));
+      eR.set([2.3, 2.7, -2.8], 1.0, 1);
+      eL.set([1.0, 2.7, -2.8], 1.0, 1 - sm(P(2.2, 2.8, t)));
       S.fr.f.set(t, { smile: -.4 * sm(P(3.5, 4.5, t)), talk: 0, surprise: sm(P(4.3, 4.9, t)), look: [1, 0] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: -.5 * sm(P(3.5, 4.5, t)), talk: talkAmt(t, 15), look: [1, 0] });
@@ -561,14 +581,14 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  // ================================================================ ANSWER (20 s): slow crane; siddur and bubble smiling; the building with the curtain closed; the two glasses on the table; NO red cross
+  // ================================================================ ANSWER (20 s): slow crane; siddur and bubble smiling; the building with the curtain closed; the two eye icons on the wall; NO red cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g]; Wd.mustSee = [];
     const bd = building(Wd); bd.g.position.x = 1.7;
-    const g1 = glass(Wd), g2 = glass(Wd);
-    g1.g.position.set(-.5, TOP, 1.15); g2.g.position.set(.7, TOP, 1.15);
+    const eR = eyeIcon(Wd, '1'), eL = eyeIcon(Wd, '2');
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [bd.g];
     Wd.on(t => {
+      eR.set([.2, 2.7, -2.8], 1, 1); eL.set([-1.1, 2.7, -2.8], 1, 1);
       bd.cset(0); bd.glow(.1 * (.5 + .5 * Math.sin(t * 2)));
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
       S.bu.set(BUB, 1);
