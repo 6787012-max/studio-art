@@ -107,20 +107,6 @@ window.STORY = function (K) {
     m.position.set(p[0], p[1], p[2]); parent.add(m); return m;
   };
   const grp = (Wd, p) => { const g = new THREE.Group(); g.position.set(p[0], p[1], p[2]); Wd.add(g); return g; };
-  // a dashed polyline made of small boxes; set(k) shows the first share k (0..1) of the dashes
-  function dashLine(Wd, pts, col, step) {
-    const g = new THREE.Group(); Wd.add(g); const dots = [];
-    let acc = 0;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const A = pts[i], B = pts[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ang = Math.atan2(B[1] - A[1], B[0] - A[0]);
-      for (let d = 0; d < L - 1e-6; d += step) {
-        const u = d / L, b = box(step * .55, .028, .022, col);
-        b.position.set(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2]); b.rotation.z = ang; b.visible = false; g.add(b); dots.push(b);
-      }
-    }
-    return { g, dots, set(k) { dots.forEach((b, i) => { b.visible = i < Math.round(k * dots.length); }); } };
-  }
-
   // ================================================================ yomit-35 : constants
   const WZ = -2.285;                       // wall plates sit 0.015 in front of the wall face (-2.3)
   const HS = 1.35, HXN = 1.2;             // hero scale, hero half distance
@@ -264,16 +250,24 @@ window.STORY = function (K) {
     cy(g, 0, .15, .22, 0x3fa356, [0, .43, 0]);
     return g;
   }
-  const PATH = [[-3.7, -.6], [-3.25, -.85], [-2.95, -1.35], [-3.35, -1.7], [-3.0, -2.0], [-2.4, -1.85]];
-  function makePath(par) {                                        // a winding stroll route on the floor with arrow heads
+  const PATH = [[-2.35, -.35], [-1.6, -.6], [-1.3, -.95], [-1.75, -1.4], [-2.2, -1.75], [-1.65, -2.0]];
+  const flat = (pts, col) => {                                    // a flat bright shape (no outline)
+    const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+    return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+  };
+  const ARROW = [[-.2, -.065], [0, -.065], [0, -.17], [.22, 0], [0, .17], [0, .065], [-.2, .065]];
+  function makePath(par) {                                        // a wide winding stroll route on the floor with large bright arrows
     const g = mkG(par, [0, 0, 0]), seg = [], heads = [];
     for (let i = 0; i < PATH.length - 1; i++) {
-      const A = PATH[i], B = PATH[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]);
-      const m = bx(g, L + .12, .02, .2, 0xe8cf9a, [(A[0] + B[0]) / 2, .045 + i * .001, (A[1] + B[1]) / 2]); m.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); seg.push(m);
-      const hd = new THREE.Group(); hd.position.set((A[0] + B[0]) / 2, .075, (A[1] + B[1]) / 2); hd.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]); g.add(hd);
-      const c = cyl(0, .1, .2, 0x7a2f1a); c.rotation.z = -PI / 2; c.scale.x = .3; hd.add(c); heads.push(hd);
+      const A = PATH[i], B = PATH[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ry = -Math.atan2(B[1] - A[1], B[0] - A[0]);
+      const sg = mkG(g, [0, 0, 0]); seg.push(sg);
+      const m = bx(sg, L, .02, .5, 0xf0d9a4, [(A[0] + B[0]) / 2, .045 + i * .001, (A[1] + B[1]) / 2]); m.rotation.y = ry;
+      [A, B].forEach(q => cy(sg, .25, .25, .018, 0xf0d9a4, [q[0], .044 + i * .001, q[1]]));
+      if (i === 2) continue;                                      // the barrier stands on this segment
+      const hd = mkG(g, [(A[0] + B[0]) / 2, .085, (A[1] + B[1]) / 2]); hd.rotation.y = ry;
+      const a = flat(ARROW, 0xff6a00); a.rotation.x = -PI / 2; hd.add(a); heads.push(hd);
     }
-    return { g, set(k, t) { seg.forEach((m, i) => { m.visible = k * seg.length > i; }); heads.forEach((h, i) => { h.visible = k * heads.length > i + .5; h.scale.setScalar(1 + .25 * Math.max(0, Math.sin(t * 4 - i))); }); } };
+    return { g, set(k, t) { seg.forEach((m, i) => { m.visible = k * seg.length > i; }); heads.forEach((h, i) => { h.visible = k * heads.length > i + .5; h.scale.setScalar(1.1 + .25 * Math.max(0, Math.sin(t * 4 - i))); }); } };
   }
   function makeClock(Wd, p) {                                     // wall clock: backing plate, rim, white dial, ticks, "12", two hands
     const g = new THREE.Group(); Wd.add(g); plate(g, .95, .95, [p[0], p[1], WZ], 0);
@@ -364,23 +358,28 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 1 (14, bad): a winding stroll path with arrows and two trees; the barrier drops across it; cross; tag "טיול"
   function s1(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { win: [-3.1, 1.15] });
-    const B = board(Wd, -3.0, .46, 1.5, .52);
-    const path = makePath(B); makeTree(B, [-3.65, .03, -1.4]); makeTree(B, [-2.45, .03, -1.25]);
-    const bar = makeBar(B, [-3.05, 1.5, -.35], 1.1);
+    const Wd = mkWorld({}); const Y = room(Wd, { win: [-3.0, 1.3] });
+    Y.plate.position.x = .4; Y.jug.position.x = 2.42;           // both heroes side by side on the right, the route takes the left half
+    const B = board(Wd, -1.75, .47, 2.7, .88);
+    const path = makePath(B); makeTree(B, [-2.75, .03, -1.15]).scale.setScalar(1.8); makeTree(B, [-.65, .03, -1.75]).scale.setScalar(1.8);
+    const bar = makeBar(B, [-1.52, 1.5, -1.17], .95); bar.scale.setScalar(1.5); bar.rotation.y = .55;
     const CX = mark3d(Wd, 'cross', .45), SK = shock(Wd, 0xff5a5a);
     const LBL = T2(Wd, .75, 'טיול', REDP, .3);
     Wd.on(t => {
       sunSet(Y, t); path.set(sm(P(.3, 2.4, t)), t);
-      const drop = sm(P(2.6, 3.2, t)); bar.position.y = lerp(1.5, .03, drop); bar.rotation.z = .05 * Math.sin(t * 9) * (t > 3.2 && t < 5 ? 1 : 0);
-      const cr = markSet(Wd, CX, [-3.0, 1.15, -1.2], popE(P(3.2, 3.9, t)) * .9, 0);
+      const drop = sm(P(2.6, 3.1, t)); bar.position.y = lerp(1.5, .06, drop); bar.visible = t > 2.4; bar.rotation.z = .05 * Math.sin(t * 9) * (t > 3.2 && t < 5 ? 1 : 0);
+      const cr = markSet(Wd, CX, [-1.6, 1.5, -1.2], popE(P(3.2, 3.9, t)) * .9, 0);
       SK.set(cr.p, P(3.2, 4.0, t), 1.2);
-      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [-3.0, .85, -1.2], popE(P(3.9, 4.6, t)), 0, 1);
+      LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [-1.6, 1.15, -1.2], popE(P(3.9, 4.6, t)), 0, 1);
       eyes(Y, t, { smile: t > 3.2 ? -.5 : .4, look: [-.8, -.4], surprise: t > 3.2 && t < 8 ? 1 : 0, talk: t > 5 && t < 12 ? .3 * talkAmt(t, 71) : 0 }, { smile: t > 3.2 ? -.4 : .4, look: [-.6, -.3], surprise: t > 3.2 && t < 8 ? 1 : 0, talk: t > 1 && t < 3 ? .3 * talkAmt(t, 72) : 0 });
     });
-    Wd.fixed.push(B); Wd.mustSee = [{ g: B, name: 's1-path-barrier', from: 0, to: 14, minW: .1 }];
+    Wd.fixed.push(B); Wd.mustSee = [{ g: B, name: 's1-path-barrier', from: 0, to: 14, minW: .25 }];
     Wd.occ = []; Wd.center = [LT, .8];
-    Wd.cam = camHi(LT, .6, 14, 110, [4.5, 4, 3, 2.5], 1.7);
+    Wd.cam = cuts([
+      [4.5, V(orbitShot, [-.1, .25, -1.3], 4.5, [6.35, 6.2], [2.4, 2.3], [-4, 3], [42, 42], 111)],
+      [4, V(pushIn, [-.1, .25, -1.3], 4, [6.3, 6.05], [2.3, 2.2], [3, -3], [42, 41], 112, [1.5])],
+      [3, V(orbitShot, [-.1, .22, -1.3], 3, [6.15, 6.3], [2.2, 2.35], [-3, 4], [41, 42], 113)],
+      [2.5, V(pullOut, [-.1, .25, -1.3], 2.5, [6.2, 6.45], [2.35, 2.5], [3, -2], [42, 42], 114)]]);
     return Wd;
   }
 
@@ -415,14 +414,15 @@ window.STORY = function (K) {
     const B = board(Wd, 3.15, .45, 1.7, .65);
     const bkA = makeBook(B, [2.7, .03, -1.25], 0x7a2f3a), bkB = makeBook(B, [3.7, .03, -1.25], 0x2f5a46);
     const AR = board(Wd, 2.35, 1.3, .85, .7);
-    const arr = dashLine(Wd, [[2.3, 1.05, WZ + .03], [2.3, 1.45, WZ + .03], [2.5, 1.5, WZ + .03]], 0x8a2b1a, .09); AR.add(arr.g);
-    const head = cyl(0, .09, .17, 0x8a2b1a); head.rotation.z = -PI / 2; head.position.set(2.56, 1.5, WZ + .04); AR.add(head);
+    const AW = mkG(AR, [1.99, .93, WZ + .04]); AW.rotation.z = Math.atan2(.55, .52);   // arrow: three separate dashes and a head
+    const dashes = [.06, .25, .44].map(x => { const d = flat([[-.055, -.032], [.055, -.032], [.055, .032], [-.055, .032]], 0x8a2b1a); d.position.x = x; AW.add(d); return d; });
+    const head = flat([[0, -.13], [.23, 0], [0, .13]], 0x8a2b1a); head.position.x = .55; AW.add(head);
     const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, [1.7, 1.7, -1.2], .18);
     const TG = T2(Wd, 1.0, 'עד השקיעה', GREENP, .28);
     Wd.on(t => {
       Y.win.sun.position.y = .22 - .035 * t;
       bkA.set(1); bkB.set(sm(P(.8, 2.2, t)));
-      arr.set(P(1.6, 3.4, t)); head.visible = t > 3.4; head.scale.setScalar(1 + .2 * Math.abs(Math.sin(t * 5)));
+      dashes.forEach((d, i) => { d.visible = t > 1.6 + i * .6; }); head.visible = t > 3.4; head.scale.setScalar(1 + .2 * Math.abs(Math.sin(t * 5)));
       const ck = markSet(Wd, CK, [1.9, 1.6, -1.2], popE(P(2.6, 3.3, t)) * .9, 0);
       sparkUp(SPK, t, 2.9, 11);
       TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : [1.9, 1.3, -1.2], popE(P(3.4, 4.1, t)), 0, 1);
