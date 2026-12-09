@@ -193,7 +193,7 @@ window.STORY = function (K) {
     const cloth = makeCloth(Wd, Y0, o.riser ? 8.8 : 8.4);
     // PLATE (hero): a white plate on a small stand, leaning back a little, face on the front
     const plateH = new THREE.Group(); plateH.position.set(-HX, hy, -1.25); plateH.scale.setScalar(HS); Wd.add(plateH);
-    const pBase = box(.56, .05, .3, 0x8a5a30); pBase.position.y = .025; plateH.add(pBase);
+    const pBase = box(.94, .05, .36, 0x8a5a30); pBase.position.y = .025; plateH.add(pBase);
     const pProp = box(.08, .34, .08, 0x6e4422); pProp.position.set(0, .2, -.12); plateH.add(pProp);
     const dg = new THREE.Group(); dg.position.set(0, .36, 0); dg.rotation.x = -.1; plateH.add(dg);
     const mk = (r, th, col, z) => { const m = cyl(r, r, th, col); m.rotation.x = PI / 2; m.scale.set(1.3, 1, .88); m.position.z = z; dg.add(m); return m; };
@@ -247,23 +247,47 @@ window.STORY = function (K) {
     const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
     return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
   };
-  // an EMPTY shoe lying on the floor, toe to the left: sole, heel, upper, toe cap, collar with a dark opening, tongue, laces
-  function makeShoe(par, p, col, dark, shiny) {
+  // EMPTY shoes seen from the SIDE: extruded side profiles with an ink line, toe to the left
+  const toonOf = col => box(.01, .01, .01, col).material;
+  const prof = (par, draw, depth, col, z) => {
+    const sh = new THREE.Shape(); draw(sh);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 16 });
+    const m = new THREE.Mesh(geo, toonOf(col)); m.position.z = z - depth / 2; par.add(m);
+    const pts = sh.getPoints(16).map(q => new THREE.Vector3(q.x, q.y, z + depth / 2 + .004));
+    const path = new THREE.CurvePath(); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (a.distanceTo(b) > 1e-4) path.add(new THREE.LineCurve3(a, b)); }
+    par.add(new THREE.Mesh(new THREE.TubeGeometry(path, 180, .011, 6, true), new THREE.MeshBasicMaterial({ color: 0x1c120c })));
+    return m;
+  };
+  const stroke = (par, a, b, col, th, z) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]), th), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+    m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); par.add(m); return m;
+  };
+  function makeShoe(par, p, col, dark, shiny, noSole) {
     const g = mkG(par, p);
-    bx(g, .78, .06, .32, dark, [0, .03, 0]); bx(g, .22, .05, .33, 0x2a1a10, [.28, .025, 0]);
-    bx(g, .46, .15, .28, col, [.13, .135, 0]);
-    bx(g, .3, .1, .28, col, [-.23, .11, 0]); bx(g, .08, .08, .29, dark, [-.37, .1, 0]);
-    bx(g, .27, .12, .28, col, [.22, .27, 0]);
-    bx(g, .2, .012, .2, 0x1c1410, [.23, .336, 0]);
-    const tg = bx(g, .15, .13, .18, dark, [.04, .25, 0]); tg.rotation.z = .45;
-    [-.08, .0, .08].forEach((x, i) => bx(g, .035, .022, .2, 0xf4e8d0, [x - .02, .225 + i * .035, .0]));
-    if (shiny) { const s = bx(g, .22, .025, .012, 0xffffff, [.1, .17, .147]); s.rotation.z = .08; bx(g, .07, .022, .012, 0xffffff, [-.24, .125, .147]); }
+    // dark inside of the open collar
+    prof(g, q => { q.moveTo(.05, .43); q.quadraticCurveTo(.24, .51, .44, .46); q.lineTo(.4, .3); q.lineTo(.12, .3); q.lineTo(.05, .43); }, .16, 0x140c08, -.03);
+    // upper: rounded toe, low vamp, high heel counter, dipping collar
+    prof(g, q => { q.moveTo(-.52, .07); q.bezierCurveTo(-.6, .2, -.48, .26, -.32, .25); q.quadraticCurveTo(-.14, .25, .05, .43);
+      q.quadraticCurveTo(.23, .27, .44, .46); q.quadraticCurveTo(.54, .4, .5, .07); q.lineTo(-.52, .07); }, .24, col, 0);
+    if (!noSole) {                                                // flat thin sole and a low heel
+      prof(g, q => { q.moveTo(-.55, .025); q.lineTo(.52, .025); q.lineTo(.52, .075); q.lineTo(-.52, .075); q.quadraticCurveTo(-.58, .055, -.55, .025); }, .27, dark, 0);
+      prof(g, q => { q.moveTo(.22, 0); q.lineTo(.52, 0); q.lineTo(.52, .025); q.lineTo(.22, .025); q.lineTo(.22, 0); }, .27, 0x2a1a10, 0);
+    }
+    const z = .14;
+    [0, 1, 2].forEach(i => { const x = -.17 + i * .072, y = .24 + i * .056;      // laces as small X strokes
+      stroke(g, [x - .035, y - .03], [x + .045, y + .015], 0xfff4dc, .018, z + i * .001); stroke(g, [x + .005, y + .04], [x + .005, y - .045], 0xfff4dc, .018, z + .004 + i * .001); });
+    stroke(g, [-.34, .08], [-.31, .245], 0x2a1a10, .012, z);       // toe cap seam
+    stroke(g, [.3, .08], [.36, .36], 0x2a1a10, .012, z);           // heel counter seam
+    if (shiny) { stroke(g, [-.5, .15], [-.42, .205], 0xffffff, .03, z); stroke(g, [-.12, .14], [.18, .15], 0xffffff, .022, z); }
     return g;
   }
-  function makeSlipper(par, p) {                                  // a plain cloth slipper: flat sole, soft front cover, stitched stripe
+  function makeSlipper(par, p) {                                  // a soft cloth slipper from the side: thin sole, rounded cloth front, open back
     const g = mkG(par, p);
-    bx(g, .5, .05, .26, 0x6a7a8a, [0, .025, 0]); bx(g, .24, .12, .25, 0x9fc0dd, [-.11, .11, 0]);
-    bx(g, .035, .125, .26, 0xffffff, [-.03, .112, 0]); bx(g, .2, .012, .2, 0xcfe0ee, [.12, .056, 0]);
+    prof(g, q => { q.moveTo(-.04, .08); q.quadraticCurveTo(.2, .2, .46, .17); q.lineTo(.47, .07); q.lineTo(-.04, .08); }, .2, 0x5f86a8, -.02);
+    prof(g, q => { q.moveTo(-.47, .07); q.bezierCurveTo(-.55, .24, -.28, .36, .06, .27); q.quadraticCurveTo(.02, .15, .14, .07); q.lineTo(-.47, .07); }, .26, 0x9fc8ea, 0);
+    prof(g, q => { q.moveTo(-.49, 0); q.lineTo(.47, 0); q.lineTo(.48, .07); q.lineTo(-.48, .07); q.lineTo(-.49, 0); }, .28, 0xe8dcc0, 0);
+    stroke(g, [.055, .25], [.125, .09], 0xffffff, .035, .145);
+    [-.34, -.22, -.1].forEach(x => stroke(g, [x, .12], [x + .05, .13], 0xffffff, .016, .145));
     return g;
   }
   function makeShoeBox(par, p) {                                  // an open shoe box: floor, four walls, the lid leaning back
@@ -308,60 +332,58 @@ window.STORY = function (K) {
       Y.cork.rotation.z = .25 * Math.sin(t * 6) * (t > 8 ? 1 : 0);
       eyes(Y, t, { smile: -.1, look: [t < 5 ? .8 : .5, .3], talk: t > 5 ? .4 * talkAmt(t, 61) : 0 }, { smile: -.2, look: [-.6, .2], talk: t > 9 ? .4 * talkAmt(t, 62) : 0 });
     });
-    Wd.fixed.push(Q); Wd.occ = []; Wd.center = [0, .8]; Wd.qPos = [0, -1.3];
+    Wd.fixed.push(Q); Wd.occ = []; Wd.center = [0, .8]; Wd.noQ = true;      // only the small bubble: the big "?" covered the calendar
     Wd.cam = cuts([
-      [3.5, V(pullOut, [.15, .9, -1.55], 3.5, [5.1, 5.5], [.35, .45], [3, -3], [40, 42], 41)],
-      [4, V(orbitShot, [0, .8, -1.5], 4, [5.4, 5.2], [.45, .5], [-8, 6], [42, 42], 42)],
-      [3.5, V(pushIn, [.2, .85, -1.5], 3.5, [5.3, 4.9], [.5, .4], [5, -4], [42, 40], 43, [1.8])],
-      [3, V(pullOut, [0, .85, -1.5], 3, [4.9, 5.6], [.4, .6], [-4, 4], [42, 44], 44)]]);
+      [3.5, V(pullOut, [.15, .6, -1.55], 3.5, [5.2, 5.6], [.45, .55], [3, -3], [42, 42], 41)],
+      [4, V(orbitShot, [0, .48, -1.5], 4, [5.8, 5.6], [.6, .65], [-6, 5], [42, 42], 42)],
+      [3.5, V(pushIn, [.15, .5, -1.5], 3.5, [5.7, 5.4], [.65, .55], [4, -4], [42, 41], 43, [1.8])],
+      [3, V(pullOut, [0, .5, -1.5], 3, [5.4, 5.9], [.55, .75], [-4, 4], [42, 43], 44)]]);
     return Wd;
   }
 
   // ================================================================ BEAT 1 (14, bad): a pair of shiny leather shoes; barrier drops in front; cross; tag "עור"
   function s1(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [-3.1, 1.3] });
-    const B = board(Wd, -3.05, .445, 1.45, .55);
-    const a = makeShoe(B, [-6.5, .03, -1.6], SH[0], SH[1], true), b = makeShoe(B, [-6.5, .03, -1.15], SH[0], SH[1], true);
+    Y.plate.position.x = .55; Y.jug.position.x = 2.55;
+    const B = board(Wd, -1.7, .45, 2.75, .6);
+    const a = makeShoe(B, [-6.5, .03, -1.45], SH[0], SH[1], true), b = makeShoe(B, [-6.5, .03, -1.45], SH[0], SH[1], true);
     a.scale.setScalar(1.2); b.scale.setScalar(1.2);
-    const bar = makeBar(B, [-2.75, 1.5, -.75], .95);
+    const bar = makeBar(B, [-1.7, 1.5, -.65], 1.2);
     const CX = mark3d(Wd, 'cross', .45), SK = shock(Wd, 0xff5a5a), LBL = T2(Wd, .7, 'עור', REDP, .3);
     Wd.on(t => {
       sunSet(Y, t);
-      const k = sm(P(.2, 1.8, t)); a.position.x = lerp(-6.5, -3.15, k); b.position.x = lerp(-6.8, -2.9, k);
-      b.rotation.y = .08 * Math.sin(t * 2.5); a.rotation.y = -.06 * Math.sin(t * 2.2);
+      const k = sm(P(.2, 1.8, t)); a.position.x = lerp(-6.5, -2.4, k); b.position.x = lerp(-5.2, -1.05, k);
+      b.rotation.y = .07 * Math.sin(t * 2.5); a.rotation.y = -.06 * Math.sin(t * 2.2);
       const d = sm(P(2.4, 3.0, t)); bar.position.y = lerp(1.5, .03, d); bar.visible = t > 2.2; bar.rotation.z = .05 * Math.sin(t * 9) * (t > 3 && t < 5 ? 1 : 0);
-      crossTag(Wd, CX, SK, LBL, t, 3.0, [-2.9, 1.2, -1.2]);
+      crossTag(Wd, CX, SK, LBL, t, 3.0, [-1.8, 1.4, -1.2]);
       eyes(Y, t, { smile: t > 3 ? -.5 : .3, look: [-.8, -.3], surprise: t > 3 && t < 8 ? 1 : 0, talk: t > 5 && t < 12 ? .3 * talkAmt(t, 71) : 0 }, { smile: t > 3 ? -.4 : .3, look: [-.7, -.3], surprise: t > 3 && t < 8 ? 1 : 0, talk: t > 1 && t < 3 ? .3 * talkAmt(t, 72) : 0 });
     });
     Wd.fixed.push(B); Wd.mustSee = [{ g: B, name: 's1-shoes-barrier', from: 0, to: 14, minW: .1 }];
     Wd.occ = []; Wd.center = [LT, .8];
-    Wd.cam = camHi(-.8, .55, 14, 110, [4.5, 4, 3, 2.5], 1.1, 5.6);
+    Wd.cam = camHi(-.2, .5, 14, 110, [4.5, 4, 3, 2.5], 1.1, 5.6);
     return Wd;
   }
 
   // ================================================================ BEAT 2 (14, bad): a canvas shoe; a thin brown leather layer slides over and coats it; barrier; cross; tag "ציפוי"
   function s2(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { win: [-3.1, 1.35] });
-    const B = board(Wd, 3.05, .55, 1.45, .75);
-    const sh = mkG(B, [2.95, .03, -1.3]); sh.scale.setScalar(1.6);
-    makeShoe(sh, [0, 0, 0], 0xd9d2bc, 0x9a9480, false);
-    // the leather layer: thin brown sheets just outside the upper
-    const coat = mkG(sh, [0, 0, 0]);
-    bx(coat, .47, .16, .012, SH[0], [.13, .137, .148]); bx(coat, .31, .11, .012, SH[0], [-.23, .112, .148]); bx(coat, .28, .125, .012, SH[0], [.22, .27, .148]);
-    bx(coat, .3, .012, .29, SH[0], [-.23, .166, 0]); bx(coat, .016, .11, .29, SH[0], [-.385, .11, 0]);
-    bx(coat, .22, .018, .012, 0xd89a5a, [.1, .17, .158]);
-    const bar = makeBar(B, [3.05, 1.6, -.7], 1.0);
+    const Wd = mkWorld({}); const Y = room(Wd, { win: [.85, 1.35] });
+    Y.plate.position.x = -2.65; Y.jug.position.x = -.5;
+    const B = board(Wd, 1.85, .52, 2.3, .8);
+    const sh = mkG(B, [1.85, .03, -1.35]); sh.scale.setScalar(1.8);
+    makeShoe(sh, [0, 0, 0], 0xe4dcc4, 0xf6f2e6, false);
+    const coat = makeShoe(sh, [0, 0, .012], SH[0], SH[1], true, true);   // the same side profile in leather
+    const bar = makeBar(B, [1.85, 1.6, -.65], 1.2);
     const CX = mark3d(Wd, 'cross', .45), SK = shock(Wd, 0xff5a5a), LBL = T2(Wd, .8, 'ציפוי', REDP, .3);
     Wd.on(t => {
-      sunSet(Y, t); sh.rotation.y = .1 * Math.sin(t * 1.8);
-      const k = sm(P(1.0, 3.4, t)); coat.position.y = lerp(.65, 0, k); coat.position.x = lerp(.35, 0, k); coat.visible = t > .8;
+      sunSet(Y, t); sh.rotation.y = .08 * Math.sin(t * 1.8);
+      const k = sm(P(1.6, 3.8, t)); coat.position.y = lerp(.45, 0, k); coat.position.x = lerp(.3, 0, k); coat.visible = t > .8;
       const d = sm(P(3.6, 4.2, t)); bar.position.y = lerp(1.6, .03, d); bar.visible = t > 3.4; bar.rotation.z = .05 * Math.sin(t * 9) * (t > 4.2 && t < 6 ? 1 : 0);
-      crossTag(Wd, CX, SK, LBL, t, 3.9, [2.3, 1.4, -1.2]);
+      crossTag(Wd, CX, SK, LBL, t, 3.9, [.8, 1.6, -1.2]);
       eyes(Y, t, { smile: t > 3.9 ? -.5 : .2, look: [.8, -.3], surprise: t > 3.9 && t < 8 ? 1 : 0, talk: t > 5 && t < 12 ? .3 * talkAmt(t, 81) : 0 }, { smile: t > 3.9 ? -.4 : .2, look: [.7, -.3], surprise: t > 3.9 && t < 8 ? 1 : 0, talk: t > 1 && t < 3 ? .3 * talkAmt(t, 82) : 0 });
     });
     Wd.fixed.push(B); Wd.mustSee = [{ g: B, name: 's2-coated-shoe', from: 0, to: 14, minW: .1 }];
     Wd.occ = []; Wd.center = [RT, .8];
-    Wd.cam = camHi(.8, .55, 14, 120, [4.5, 4, 3, 2.5], 1.1, 5.6);
+    Wd.cam = camHi(.1, .55, 14, 120, [4.5, 4, 3, 2.5], 1.25, 5.6);
     return Wd;
   }
 
@@ -370,18 +392,18 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [-3.0, 1.45] });
     Y.plate.position.x = .4; Y.jug.position.x = 2.42;
     const B = board(Wd, -1.75, .5, 2.7, .85);
-    const big = makeShoe(B, [-2.65, .03, -1.55], SH[0], SH[1], true); big.scale.setScalar(1.35);
+    const big = makeShoe(B, [-2.45, .03, -1.6], SH[0], SH[1], true); big.scale.setScalar(1.3);
     const tiny = makeShoe(B, [-2.45, .03, -.75], SH[0], SH[1], true);
     const bxs = makeShoeBox(B, [-1.15, .03, -1.15]); bxs.scale.setScalar(1.15);
-    const slip = makeSlipper(B, [-1.15, .2, -1.15]);
+    const slip = makeSlipper(B, [-1.15, .2, -1.15]); slip.scale.setScalar(1.15);
     const TG = T2(Wd, .9, 'גם קטן', BLUEP, .3);
     Wd.on(t => {
       sunSet(Y, t); big.rotation.y = .08 * Math.sin(t * 2);
       const k = sm(P(2.6, 4.6, t));
       tiny.position.set(lerp(-2.45, -1.15, k), .03 + .65 * Math.sin(k * PI) + .08 * k, lerp(-.75, -1.15, k));
-      tiny.scale.setScalar(.6 + (k < .02 ? .04 * Math.sin(t * 6) : 0)); tiny.visible = k < .97;
+      tiny.scale.setScalar(.55 + (k < .02 ? .04 * Math.sin(t * 6) : 0)); tiny.visible = k < .97;
       const o = sm(P(5.2, 7.0, t)); slip.visible = o > .02;
-      slip.position.set(lerp(-1.15, -1.45, o), .03 + .5 * Math.sin(o * PI) + .15 * (1 - o), lerp(-1.15, -.45, o));
+      slip.position.set(lerp(-1.15, -1.8, o), .03 + .5 * Math.sin(o * PI) + .15 * (1 - o), lerp(-1.15, -.5, o));
       slip.rotation.y = .1 * Math.sin(t * 3) * o;
       bxs.rotation.y = .06 * Math.sin(t * 8) * (t > 4.6 && t < 5.4 ? 1 : 0);
       TG.set([-2.0, 1.4, -1.2], popE(P(2.0, 2.8, t)), .03 * Math.sin(t * 3), 1);
@@ -434,7 +456,7 @@ window.STORY = function (K) {
     for (let i = 0; i < 9; i++) { const a = -1.0 + i * .25; const d = flat([[-.04, -.04], [.04, -.04], [.04, .04], [-.04, .04]], 0x1f7a2f); d.position.set(.34 * Math.cos(a), .38 * Math.sin(a), 0); d.rotation.z = a; AR.add(d); dots.push(d); }
     const h1 = flat([[-.11, 0], [.11, 0], [0, .17]], 0x1f7a2f); h1.position.set(.34 * Math.cos(1.15), .38 * Math.sin(1.15), 0); h1.rotation.z = 1.15; AR.add(h1);
     const h2 = flat([[-.11, 0], [.11, 0], [0, -.17]], 0x1f7a2f); h2.position.set(.34 * Math.cos(-1.15), .38 * Math.sin(-1.15), 0); h2.rotation.z = -1.15; AR.add(h2);
-    const CK = mark3d(Wd, 'check', .45), SPK = sparks(Wd, [2.6, 1.55, -1.2], .18);
+    const CK = mark3d(Wd, 'check', .45);
     const TG = T2(Wd, .85, 'נענוע', GREENP, .3);
     const nod = (t, a) => { const u = P(a, a + 3.2, t); return u > 0 && u < 1 ? .32 * Math.pow(Math.sin(u * 2 * PI), 2) : 0; };
     Wd.on(t => {
@@ -444,7 +466,6 @@ window.STORY = function (K) {
       h1.scale.setScalar(1 + .2 * Math.abs(Math.sin(t * 4))); h2.scale.setScalar(1 + .2 * Math.abs(Math.cos(t * 4)));
       AR.visible = t > .8;
       const ck = markSet(Wd, CK, [2.6, 1.55, -1.2], popE(P(2.6, 3.3, t)) * .9, 0);
-      sparkUp(SPK, t, 2.9, 11);
       TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : [2.6, 1.25, -1.2], popE(P(3.4, 4.1, t)), 0, 1);
       eyes(Y, t, { smile: t > 2.6 ? 1 : .4, look: [.8, -.1], talk: t > 5 && t < 8 ? .3 * talkAmt(t, 111) : 0 }, { smile: 1, look: [-.5, -n * 2], talk: 0 });
     });
@@ -492,8 +513,8 @@ window.STORY = function (K) {
   function answer(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { y: .85, hx: 2.0, riser: true, cal: [2.7, 2.1], win: [-3.1, 2.45] });
     const L = .88;
-    const a = makeSlipper(Wd, [-3.25, L, -1.35]), b = makeSlipper(Wd, [-3.0, L, -.9]);
-    a.scale.setScalar(1.2); b.scale.setScalar(1.2);
+    const a = makeSlipper(Wd, [-3.25, L, -1.0]), b = makeSlipper(Wd, [3.25, L, -1.0]);
+    a.scale.setScalar(1.1); b.scale.set(-1.1, 1.1, 1.1);
     Wd.on(t => {
       Y.win.sun.position.y = .18 - .018 * t;
       a.rotation.y = .12 * Math.sin(t * 1.7); b.rotation.y = -.12 * Math.sin(t * 1.4);
