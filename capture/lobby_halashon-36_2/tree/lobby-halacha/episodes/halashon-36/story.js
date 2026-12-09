@@ -338,7 +338,7 @@ window.STORY = function (K) {
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.5, 1.6]; Wd.fixed = [lec.g, lt.g];
     Wd.on(t => {
       lec.g.visible = t > 4.0;
-      lt.set([-1.2, TOP + .3 + .02 * Math.sin(t * 3), 1.0], 1.3, .1 * Math.sin(t * 1.5));
+      lt.set([.5, TOP + .3 + .02 * Math.sin(t * 3), .75], 1.1, .1 * Math.sin(t * 1.5));
       S.bu.set(BUB, 1 + .04 * Math.sin(t * 5));
       S.bu.g.rotation.z = Math.sin(t * 5) * .05;
       S.bu.f.set(t, { smile: -.5, talk: talkAmt(t, 15), look: [.5, -.5] });
@@ -347,7 +347,7 @@ window.STORY = function (K) {
       rv.set([2.0, 2.45, 0], popE(P(4.4, 5.2, t)));
     });
     Wd.cam = cuts([
-      [4, HH(pullOut([-1.2, 1.3 + LIFT, 1.0], { dur: 4, dist0: 3.0, dist1: 6.2, h0: .8, h1: 1.9, a0: 8, a1: -4, fov0: 36, fov1: 44 }), 51)],
+      [4, HH(pullOut([.5, 1.3 + LIFT, .75], { dur: 4, dist0: 3.0, dist1: 6.2, h0: .8, h1: 1.9, a0: 8, a1: -4, fov0: 36, fov1: 44 }), 51)],
       [3.5, WIDE(.5, 2.0, 3.5, 52)],
       [3.5, MED(.4, 2.0, 3.5, 53)],
       [3, CRN(.5, 2.0, 3, 54)]]);
@@ -374,6 +374,12 @@ window.STORY = function (K) {
         p.s.scale.setScalar(Math.max(.001, popE(P(T0 + .07 * k, T0 + .35 + .07 * k, t)) * dead));
       });
     } };
+  }
+
+  function dashLine(Wd, n, from, to, col) {   // flat short dashes lying on the table
+    const G = new THREE.Group(); Wd.add(G); const ry = -Math.atan2(to[2] - from[2], to[0] - from[0]);
+    const ds = Array.from({ length: n }, (_, k) => { const u = k / (n - 1), d = box(.13, .02, .045, col); d.position.set(mix(from[0], to[0], u), from[1], mix(from[2], to[2], u)); d.rotation.y = ry; d.scale.setScalar(.001); G.add(d); return d; });
+    return { g: G, set(t, T0, step) { ds.forEach((d, k) => d.scale.setScalar(Math.max(.001, popE(P(T0 + step * k, T0 + step * k + .3, t))))); } };
   }
 
   // ================================================================ BEAT 1 (14 s): the grey tile with a large circular arrow around it; "חוזר"
@@ -446,7 +452,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       waves.forEach((w, k) => {
         const u = ((t * .45 + k / 3) % 1);
-        w.position.set(mix(1.8, 1.05, u), mix(TOP + 1.05, TOP + .55, u), mix(.15, .55, u));
+        w.position.set(mix(1.8, .78, u), mix(TOP + 1.05, TOP + .3, u), mix(.15, .65, u));
         w.rotation.z = .5; w.scale.setScalar(Math.max(.001, popE(P(.2 + .25 * k, .7 + .25 * k, t)) * (.6 + .5 * Math.sin(u * PI))));
       });
       const stop = sm(P(3.4, 5.2, t));
@@ -468,24 +474,24 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const S = stage(Wd); Wd.heroes = [S.fr.g, S.bu.g];
     const lec = lectern(Wd); const lp = lamp(Wd, lec); const rv = ravPlate(Wd); const lt = letter(Wd);
     const tile = floorTile(Wd, [.5, TOP, -.35]);
-    const path = dotsLine(Wd, 10, [.15, TOP + .06, .9], [1.65, TOP + .06, .55], 0x6a6a76);
+    const path = dashLine(Wd, 8, [.15, TOP + .015, .9], [1.65, TOP + .015, .55], 0x6a6a76);
     const ck = mark3d(Wd, 'check', .6);
     const tA = tag(Wd, 1.0, .36, 'אפשר', ...TAG_GREEN), tB = tag(Wd, 1.2, .36, 'לתועלת', ...TAG_GOLD);
     Wd.mustSee = [
       { g: plated(Wd, -0.1, 1.6, 0.8, 0.4, lt.g, path.g).plate, name: 'letter', from: .6, to: 15.9, minW: .04 },
-      { g: plated(Wd, 2.7, 1.9, 1.4, 0.7, lec.g).plate, name: 'lectern', from: 0, to: 15.9, minW: .08 },
+      { g: plated(Wd, 2.7, 1.45, 1.4, 0.7, lec.g).plate, name: 'lectern', from: 0, to: 15.9, minW: .08 },
       { g: plated(Wd, 0.6, 1.95, 0.9, 0.35, tile.g).plate, name: 'gold tile', from: 0, to: 15.9, minW: .06 }];
     Wd.occ = [S.fr.g, S.bu.g]; Wd.center = [.5, 1.8]; Wd.fixed = [lec.g, lt.g, tile.g];
     Wd.fixed.push(...Wd.mustSee.map(m => m.g));   // tags and marks also keep clear of the measured plates
     Wd.on(t => {
       path.set(t, .2, .08);
+      const keep = Wd.fixed; Wd.fixed = [lec.g]; rv.set([LX, 2.45, LZ], popE(P(.3, 1.0, t))); Wd.fixed = keep;   // placed first: stays above the lectern
       const u = sm(P(1, 4.2, t));
       lt.set([mix(.2, 1.65, u), TOP + .3 + .08 * Math.abs(Math.sin(u * 9)) + .02 * Math.sin(t * 3), mix(.95, .55, u)], .9 * popE(P(.1, .5, t)), .08 * Math.sin(t * 2));
       tile.gold(sm(P(4.0, 8.0, t)), t); tile.g.rotation.y = .06 * Math.sin(t * 1.5);
       markSet(Wd, ck, [.3, 2.5, .6], popE(P(3.4, 4.1, t)) * .9, wobble(t, 4.3));
       tA.set([-.9, 2.5, .5], popE(P(1.4, 2.2, t)));
       tB.set([1.2, 2.6, .5], popE(P(5.0, 5.8, t)));
-      rv.set([2.2, 2.7, 0], popE(P(.3, 1.0, t)));
       S.fr.f.set(t, { smile: .8 * sm(P(3.2, 4.4, t)), talk: 0, look: [1, -.2] });
       S.bu.set(BUB, 1);
       S.bu.f.set(t, { smile: .7 * sm(P(3.2, 4.4, t)), talk: talkAmt(t, 15), look: [1, -.1] });
