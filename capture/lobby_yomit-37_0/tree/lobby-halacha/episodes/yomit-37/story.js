@@ -67,6 +67,13 @@ window.STORY = function (K) {
     if (s <= .01 || !Wd.camObj) { ck.set(pos, s, wob); return { p: pos, s }; }
     const r = placeFit(Wd, pos, .62, .62, s, .3, .4, .26); ck.set(r.p, r.s, wob); return r;
   }
+  function pinMark(Wd, mk, nx, ny, k) {                            // fixed screen place, so the mark never jumps between spots
+    const cam = Wd.camObj; if (k <= .01 || !cam) { mk.set([0, 1.5, -1.2], 0, 0); return; }
+    const tn = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 16 / 9, d = 3.2;
+    (Wd.slots ||= []).push({ x0: nx - .09, x1: nx + .09, y0: ny - .15, y1: ny + .15 });
+    _v.set(nx * d * tn * asp, ny * d * tn, -d).applyQuaternion(cam.quaternion).add(cam.position);
+    const p = [_v.x, _v.y, _v.z]; mk.set(p, k * .26 * d * tn / .62, 0); return p;
+  }
   function belowOf(Wd, p, dy) { _v.set(0, 1, 0).applyQuaternion(Wd.camObj.quaternion); return [p[0] - _v.x * dy, p[1] - _v.y * dy, p[2] - _v.z * dy]; }
 
   // ---------------------------------------------------------------- tags (every tag is fitted into the frame by placeFit)
@@ -145,7 +152,7 @@ window.STORY = function (K) {
     const pg = texPlane(1.0, .8, (c, W2, H) => {
       c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(W2 * .02, H * .02, W2 * .96, H * .96, H * .05); c.fill();
       c.fillStyle = '#c0392b'; c.beginPath(); c.roundRect(W2 * .02, H * .02, W2 * .96, H * .26, H * .05); c.fill(); }, { cw: 256 });
-    g.add(pg);
+    pg.renderOrder = 5; g.add(pg);
     textPl(g, .3, .17, 'אב', '#ffffff', [0, .27, .01]);
     textPl(g, .3, .3, 'ט׳', '#2b2b2b', [.2, -.1, .01]);
     textPl(g, .4, .3, 'באב', '#2b2b2b', [-.17, -.1, .01]);
@@ -219,17 +226,15 @@ window.STORY = function (K) {
       const tx = tail > 0 ? .72 : .28;
       c.beginPath(); c.moveTo(W2 * (tx - .08), H * .71); c.lineTo(W2 * (tx + .07 * tail), H * .96); c.lineTo(W2 * (tx + .08), H * .71); c.fill();
       c.beginPath(); c.moveTo(W2 * (tx - .08), H * .73); c.lineTo(W2 * (tx + .07 * tail), H * .96); c.lineTo(W2 * (tx + .08), H * .73); c.stroke();
-    }, { cw: 512 });
+    }, { cw: 512, ro: 5 });
     g.add(m);
     const n = words.length, ww = w * (n > 1 ? .4 : .66);          // right-to-left
     words.forEach((s, i) => textPl(g, ww, h * .44, s, '#2b2b2b', [n > 1 ? (i ? -.21 : .21) * w : 0, h * .11, .012 + i * .001]));
     return g;
   }
   function crossTag(Wd, CX, SK, LBL, t, a, at) {                  // cross pops at "a", the tag under it
-    const cr = markSet(Wd, CX, at, popE(P(a, a + .7, t)) * .9, 0);
-    if (SK) SK.set(cr.p, P(a, a + .8, t), 1.2);
-    if (LBL) LBL.set(Wd.camObj ? belowOf(Wd, cr.p, .31 * cr.s + .2) : [at[0], at[1] - .3, at[2]], popE(P(a + .7, a + 1.4, t)), 0, 1);
-    return cr;
+    const cp = pinMark(Wd, CX, at[0], at[1], popE(P(a, a + .7, t)));
+    if (SK && cp) SK.set(cp, P(a, a + .8, t), 1.2);
   }
   // ---------------------------------------------------------------- yomit-37 water, plate, taps, barrier, eye
   const dropMesh = (par, k, col, p) => {                           // a flat tear-shaped drop
@@ -277,6 +282,13 @@ window.STORY = function (K) {
     [-1, 1].forEach(s => { bx(g, .07, h, .07, 0xffffff, [s * (w / 2 - .06), h / 2, 0]); bx(g, .2, .05, .2, 0x8a1a1a, [s * (w / 2 - .06), .025, 0]); });
     return g;
   }
+  function makeStand(par, p, w) {                                  // a standing barrier: two posts on wide feet and two striped rails
+    const g = mkG(par, p);
+    face2(g, w, .15, 0xd33b3b, [0, .72, .05]);
+    [.72, .42].forEach(y => { bx(g, w, .15, .08, 0xd33b3b, [0, y, 0]); for (let x = -w / 2 + .17; x < w / 2 - .1; x += .28) face2(g, .11, .15, 0xffffff, [x, y, .056]); });
+    [-1, 1].forEach(s => { bx(g, .08, .86, .08, 0xe8e4da, [s * (w / 2 - .03), .43, -.03]); bx(g, .14, .06, .42, 0x8a1a1a, [s * (w / 2 - .03), .03, 0]); });
+    return g;
+  }
   function makeEye(par, p, k) {                                     // an eye ICON: almond outline, white, blue iris, dark centre, glint
     const g = mkG(par, p); g.scale.setScalar(k || 1);
     const alm = (a, b, col, z) => { const sh = new THREE.Shape(); sh.moveTo(-a, 0); sh.quadraticCurveTo(0, b * 2, a, 0); sh.quadraticCurveTo(0, -b * 2, -a, 0);
@@ -285,10 +297,11 @@ window.STORY = function (K) {
     const ir = mkG(g, [0, 0, .012]); disc(ir, .19, 0x2f6ad0, [0, 0, 0]); disc(ir, .09, 0x15151c, [0, 0, .003]); disc(ir, .035, 0xffffff, [.05, .05, .006]);
     return { g, ir };
   }
+  const rim = (B, cx, cy, w, h) => [[0, h / 2, w + .05, .05], [0, -h / 2, w + .05, .05], [-w / 2, 0, .05, h], [w / 2, 0, .05, h]].forEach(([x, y, a, b]) => face2(B, a, b, 0x8a5a30, [cx + x, cy + y, WZ + .008]));
   const crossAt = (Wd) => ({ CX: mark3d(Wd, 'cross', .45), SK: shock(Wd, 0xff5a5a) });
   const checkAt = (Wd, CK, TG, t, a, at) => {                       // check pops at "a", the tag under it
-    const ck = markSet(Wd, CK, at, popE(P(a, a + .7, t)) * .9, 0);
-    TG.set(Wd.camObj ? belowOf(Wd, ck.p, .31 * ck.s + .2) : [at[0], at[1] - .3, at[2]], popE(P(a + .7, a + 1.4, t)), 0, 1);
+    pinMark(Wd, CK, at[0], at[1], popE(P(a, a + .7, t)));
+    TG.set([at[2], at[3], -1.5], popE(P(a + .7, a + 1.4, t)), 0, 1);
   };
   const badEyes = (Y, t, at, lx) => eyes(Y, t,
     { smile: t > at ? -.6 : .3, look: [lx, -.1], surprise: t > at && t < at + 5 ? 1 : 0, talk: t > at + 2 && t < 12 ? .35 * talkAmt(t, 71) : 0 },
@@ -324,14 +337,14 @@ window.STORY = function (K) {
     const hot = makeTap(B, [-1.1, 1.0, WZ + .02], 0xd33b3b), cold = makeTap(B, [-2.2, 1.0, WZ + .02], 0x2f6ad0);
     const w1 = makeStream(B, [-1.1, .6, WZ + .32], .55), w2 = makeStream(B, [-2.2, .6, WZ + .32], .55);
     [-1.1, -2.2].forEach(x => { cy(B, .27, .2, .13, 0xdfe6ee, [x, .065, WZ + .32]); });
-    const BR = mkG(B, [0, 0, 0]); const bar = makeBarT(BR, [-1.65, 2, -1.45], 1.9, .42);
+    const BR = mkG(B, [0, 0, 0]); const bar = makeBarT(BR, [-1.65, 0, -1.45], 1.9, .42);
     const { CX, SK } = crossAt(Wd), TH = T2(Wd, .5, 'חם', REDP, .3), TC = T2(Wd, .5, 'קר', BLUEP, .3);
     Wd.on(t => {
       sunSet(Y, t);
       const k = P(1.0, 1.8, t); w1.set(t, k); w2.set(t, P(1.5, 2.3, t));
       hot.rotation.z = .03 * Math.sin(t * 7) * k; cold.rotation.z = -.03 * Math.sin(t * 7) * k;
-      const d = sm(P(2.8, 3.5, t)); bar.position.y = lerp(1.7, 0, d); bar.visible = t > 2.6; bar.rotation.z = .04 * Math.sin(t * 9) * (t > 3.5 && t < 5.5 ? 1 : 0);
-      crossTag(Wd, CX, SK, null, t, 3.5, [.2, 1.5, -1.2]);
+      const d = sm(P(2.8, 3.5, t)); bar.scale.y = Math.max(.001, d); bar.visible = t > 2.8; bar.rotation.z = .02 * Math.sin(t * 9) * (t > 3.5 && t < 5.5 ? 1 : 0);
+      crossTag(Wd, CX, SK, null, t, 3.5, [.02, .44]);
       TH.set([-1.1, 1.52, -1.7], popE(P(1.2, 1.9, t)) * (1 + .05 * Math.sin(t * 4)), 0, 1);
       TC.set([-2.2, 1.52, -1.7], popE(P(1.7, 2.4, t)) * (1 + .05 * Math.sin(t * 4 + 2)), 0, 1);
       badEyes(Y, t, 3.5, -.8);
@@ -345,20 +358,20 @@ window.STORY = function (K) {
   // ================================================================ BEAT 2 (14, bad): a small bowl of water on the floor, one drop, one small ripple ring; barrier; cross; tags
   function s2(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [-1.45, 0.85], hx: 2.3 });
-    const B = mkG(Wd, [0, .03, -1.2]); B.scale.setScalar(1.4); face2(B, .8, .08, 0x2f6ad0, [0, .17, .56]);
+    const B = mkG(Wd, [-.5, .03, -1.2]); B.scale.setScalar(1.4); face2(B, .8, .08, 0x2f6ad0, [0, .17, .56]);
     cy(B, .62, .45, .3, 0xe8eef4, [0, .15, 0]); cy(B, .65, .65, .04, 0x2f6ad0, [0, .31, 0]); cy(B, .56, .56, .02, 0x7cc4f2, [0, .34, 0]);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .018, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = PI / 2; ring.position.y = .365; B.add(ring);
     const dr = dropMesh(B, 1.2, 0x2f8fe0, [0, 1.1, 0]);
-    const BR = mkG(Wd, [0, 0, 0]); const bar = makeBarT(BR, [0, 2, -.15], 1.5, .09);
+    const BR = mkG(Wd, [0, 0, 0]); const bar = makeStand(BR, [1.05, 0, -.95], .95);
     const { CX, SK } = crossAt(Wd), TA = T2(Wd, .8, 'אפילו', REDP, .3), TM = T2(Wd, .7, 'מעט', REDP, .3);
     Wd.on(t => {
       sunSet(Y, t);
       const u = P(.8, 2.2, t); dr.visible = u > 0 && u < 1; dr.position.y = lerp(1.2, .42, u * u);
       const r = t > 2.2 ? ((t - 2.2) * .45) % 1 : 0; ring.visible = t > 2.2; ring.scale.setScalar(.5 + 1.9 * r);
-      const d = sm(P(3.2, 3.9, t)); bar.position.y = lerp(1.7, 0, d); bar.visible = t > 3.0; bar.rotation.z = .04 * Math.sin(t * 9) * (t > 3.9 && t < 5.9 ? 1 : 0);
-      crossTag(Wd, CX, SK, null, t, 3.9, [0, 1.5, -1.2]);
-      TA.set([.75, 1.1, -1.4], popE(P(1.4, 2.1, t)) * (1 + .05 * Math.sin(t * 4)), 0, 1);
-      TM.set([-.75, 1.1, -1.4], popE(P(2.2, 2.9, t)) * (1 + .05 * Math.sin(t * 4 + 2)), 0, 1);
+      const d = sm(P(3.2, 3.9, t)); bar.scale.y = Math.max(.001, d); bar.visible = t > 3.2; bar.rotation.z = .025 * Math.sin(t * 9) * (t > 3.9 && t < 5.9 ? 1 : 0);
+      crossTag(Wd, CX, SK, null, t, 3.9, [0, .46]);
+      TA.set([.45, 1.35, -1.4], popE(P(1.4, 2.1, t)) * (1 + .05 * Math.sin(t * 4)), 0, 1);
+      TM.set([-1.1, 1.2, -1.4], popE(P(2.2, 2.9, t)) * (1 + .05 * Math.sin(t * 4 + 2)), 0, 1);
       eyes(Y, t, { smile: t > 3.9 ? -.6 : .3, look: [.8, -.3], surprise: t > 3.9 && t < 9 ? 1 : 0, talk: t > 6 && t < 12 ? .35 * talkAmt(t, 81) : 0 }, { smile: t > 3.9 ? -.5 : .3, look: [-.8, -.3], surprise: t > 3.9 && t < 9 ? 1 : 0, talk: t > 1 && t < 3.9 ? .35 * talkAmt(t, 82) : 0 });
     });
     Wd.fixed.push(B, BR); Wd.mustSee = [{ g: B, name: 's2-bowl', from: 0, to: 14, minW: .14 }, { g: BR, name: 's2-barrier', from: 3.9, to: 14, minW: .12 }];
@@ -389,7 +402,7 @@ window.STORY = function (K) {
         m.visible = on && u < clamp((t - 2) * 1.2, 0, 1); m.position.set(p[0], p[1], p[2]); m.rotation.z = Math.atan2(q[1] - p[1], q[0] - p[0]) + PI / 2; });
       run.forEach((m, i) => { const u = (((t * .8 + i * .33) % 1) + 1) % 1; m.visible = t > 3 && t < 11.5; m.position.y = .6 - .5 * u; });
       pl.spots.forEach((q, i) => { const k = 1 - P(3.4 + i * 2.2, 5.0 + i * 2.2, t); q.visible = k > .02; q.scale.setScalar(Math.max(.001, k)); q.position.y = [.14, .08, -.13][i] - .12 * (1 - k); });
-      checkAt(Wd, CK, TG, t, 2.6, [1.2, 1.65, -1.2]);
+      checkAt(Wd, CK, TG, t, 2.6, [.2, .46, .5, 1.55]);
       eyes(Y, t, { smile: t > 2.6 ? 1 : .3, look: [-.9, -.2], talk: t > 4 && t < 9 ? .3 * talkAmt(t, 91) : 0 }, { smile: t > 2.6 ? .9 : .3, look: [-.8, -.2], talk: t > 9 && t < 12.5 ? .35 * talkAmt(t, 92) : 0 });
     });
     Wd.fixed.push(B); Wd.mustSee = [{ g: B, name: 's3-plate', from: 0, to: 14, minW: .12 }, { g: WT, name: 's3-stream', from: 3, to: 10.5, minW: .08 }];
@@ -403,15 +416,17 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [-3.2, 1.7], hx: 2.4 });
     const B = board(Wd, 0, 1.05, 2.9, .62);
     const z = WZ + .03, Y1 = 1.05, JW = .55, R = 1.3;               // right end = the start (right to left)
-    for (let i = 0; i < 3; i++) { const x = R - JW * (i + .5); bx(B, JW - .04, .4, .02, 0xf3d9b8, [x, Y1, z]); }
-    bx(B, .86, .4, .02, 0xd9d2c4, [R - 3 * JW - .45, Y1, z]);
-    for (let i = 0; i <= 3; i++) bx(B, .04, .48, .03, 0x6e4422, [R - JW * i, Y1, z + .03]);
-    const water = new THREE.Group(); water.position.set(R, Y1, z + .02); B.add(water);
-    bx(water, 3 * JW, .26, .012, 0x3f9be8, [-1.5 * JW, 0, 0]);
-    const MK = mkG(B, [R - 3 * JW, Y1, z + .08]);
-    face2(MK, .11, .78, 0xd33b3b, [0, 0, .018]); bx(MK, .11, .78, .03, 0xd33b3b, [0, 0, 0]);
-    const fl = flat([[0, 0], [-.26, -.09], [0, -.18]], 0xd33b3b); fl.position.set(-.02, .39, .02); MK.add(fl);
-    const nums = [0, 1, 2].map(i => dropMesh(B, .9, 0x2f8fe0, [R - JW * (i + .5), .62, z + .05]));
+    const mid = R - (3 * JW + .86) / 2, len = 3 * JW + .86;
+    face2(B, len + .06, .52, 0x4a3320, [mid, Y1, z]); face2(B, len, .46, 0xf6d56a, [mid, Y1, z + .004]);
+    const water = new THREE.Group(); water.position.set(R, Y1, z + .008); B.add(water);
+    face2(water, 3 * JW, .46, 0x7cc4f2, [-1.5 * JW, 0, 0]);
+    for (let x = R - .11; x > R - len + .05; x -= .11) face2(B, .014, .09, 0x4a3320, [x, Y1 - .18, z + .012]);
+    for (let i = 0; i <= 3; i++) { face2(B, .045, .54, 0x2b1c10, [R - JW * i, Y1, z + .016]);
+      const tri = flat([[-.07, .09], [.07, .09], [0, 0]], 0x2b1c10); tri.position.set(R - JW * i, Y1 + .27, z + .016); B.add(tri); }
+    const MK = mkG(B, [R - 3 * JW, Y1, z + .02]);
+    face2(MK, .13, .9, 0xd33b3b, [0, 0, .004]);
+    const fl = flat([[0, 0], [-.3, -.1], [0, -.2]], 0xd33b3b); fl.position.set(-.05, .45, .008); MK.add(fl);
+    const nums = [0, 1, 2].map(i => { const g = mkG(B, [R - JW * (i + .5), Y1 + .06, z + .03]); textPl(g, .2, .24, String(i + 1), '#14408f', [0, 0, 0]); return g; });
     const TG = T2(Wd, .9, 'קשרים', BLUEP, .3);
     Wd.on(t => {
       sunSet(Y, t);
@@ -437,7 +452,7 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [.9, 1.65] });
     Y.cup.position.x = .85; Y.towel.position.x = 2.55;
     const B = board(Wd, -1.85, 1.0, 1.35, .9);
-    const eye = makeEye(B, [-1.85, 1.0, WZ + .03], 1.05);
+    rim(B, -1.85, 1.0, 1.35, .9); const eye = makeEye(B, [-1.85, 1.0, WZ + .03], 1.05);
     const WT = mkG(Wd, [0, 0, 0]);
     const drops = Array.from({ length: 6 }, () => dropMesh(WT, 1.1, 0x2f8fe0));
     const BR = mkG(Wd, [-.75, 0, -1.4]);
@@ -456,7 +471,7 @@ window.STORY = function (K) {
         m.position.set(x, y, -1.35); m.rotation.z = -PI / 2; m.visible = t > .6;
       });
       eye.ir.position.x = .06 * Math.sin(t * 1.8); eye.g.scale.setScalar(1.05 + .03 * Math.sin(t * 3));
-      crossTag(Wd, CX, SK, null, t, 3.2, [-.45, 1.7, -1.2]);
+      crossTag(Wd, CX, SK, null, t, 3.2, [-.08, .45]);
       TG.set([-1.85, 1.7, -1.7], popE(P(1.0, 1.7, t)) * (1 + .05 * Math.sin(t * 3)), 0, 1);
       badEyes(Y, t, 3.2, -.9);
     });
@@ -471,28 +486,38 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [.9, 1.65] });
     Y.towel.position.x = .75; Y.cup.position.x = 2.55;
     const B = board(Wd, -1.95, 1.0, 1.35, .9);
-    const eye = makeEye(B, [-1.95, 1.0, WZ + .03], 1.05);
+    rim(B, -1.95, 1.0, 1.35, .9); const eye = makeEye(B, [-1.95, 1.0, WZ + .03], 1.05);
     // drops sit on the two side margins of the towel, never over its face
     const wet = [[-.31, .46], [.31, .44], [-.3, .24], [.3, .22], [-.24, .52], [.25, .54], [-.33, .35], [.33, .33]].map(([x, y], i) => dropMesh(Y.towel, .65, 0x2f8fe0, [x, y, .125 + i * .0005]));
-    const PA = mkG(Wd, [0, 0, 0]); plate(PA, 1.0, .35, [-.75, .95, WZ + .001], 0);
-    const at = u => [lerp(.0, -1.55, u), lerp(.16, .78, u) + .3 * Math.sin(u * PI), lerp(-.9, -1.9, u)];
+    const PA = mkG(Wd, [0, 0, 0]);     const at = u => [lerp(-.12, -.8, u), lerp(.34, .66, u) + .3 * Math.sin(u * PI), -1.6];
+    { const a = at(0), b = at(1), ln = face2(PA, Math.hypot(b[0] - a[0], b[1] - a[1]), .03, 0xa8d8a8, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] - .01]); ln.rotation.z = Math.atan((b[1] - a[1]) / (b[0] - a[0])); }
     const dots = Array.from({ length: 11 }, (_, i) => { const p = at(i / 10); return disc(PA, .04, 0x1f7a2f, p); });
     const pat = mkG(Wd, [0, 0, 0]);
-    { const sh = (w, h, col, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.z = z; pat.add(m); };
-      sh(.36, .26, 0x3f8f9a, 0); sh(.31, .21, 0xbfe4e8, .003); sh(.31, .016, 0x3f8f9a, .006); }
+    const clothDrops = [];
+    { const wavy = (a, b, col, z) => { const sh = new THREE.Shape(); sh.moveTo(-a, b * .8);
+        sh.bezierCurveTo(-a * .5, b * 1.25, -a * .1, b * .6, a * .35, b * .95); sh.quadraticCurveTo(a * .8, b * 1.2, a, b * .75);
+        sh.bezierCurveTo(a * .85, b * .2, a * 1.15, -b * .3, a * .92, -b * .85); sh.bezierCurveTo(a * .4, -b * .6, a * .05, -b * 1.2, -a * .45, -b * .92);
+        sh.quadraticCurveTo(-a * .85, -b * .7, -a, -b); sh.bezierCurveTo(-a * .82, -b * .35, -a * 1.15, b * .25, -a, b * .8);
+        const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 20), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.z = z; pat.add(m); };
+      wavy(.37, .27, 0x1f4f58, 0); wavy(.345, .248, 0xf6f2e6, .003);
+      face2(pat, .6, .045, 0x3f8f9a, [0, -.1, .006]); face2(pat, .6, .018, 0x9ccfd4, [0, -.045, .006]);
+      [[-.2, .02, .34, -1.15], [.02, .05, .3, -1.0], [.2, .0, .28, -1.2]].forEach(([x, y, l, a]) => { const f = face2(pat, l, .018, 0xb9b09a, [x, y + .02, .008]); f.rotation.z = a; });
+      const corner = flat([[0, 0], [-.19, .0], [0, -.17]], 0x9ccfd4); corner.position.set(.3, .2, .009); pat.add(corner);
+      for (let i = 0; i < 10; i++) face2(pat, .022, .07, 0x3f8f9a, [-.29 + i * .062, -.265, .002]);
+      [[-.43, .08], [.44, .12], [.4, -.18]].forEach(([x, y]) => clothDrops.push(dropMesh(pat, .75, 0x2f8fe0, [x, y, .01]))); }
     const CK = mark3d(Wd, 'check', .45), TG = T2(Wd, .8, 'לחות', GREENP, .3);
     Wd.on(t => {
       sunSet(Y, t);
       const dry = sm(P(1.0, 4.4, t));
       wet.forEach((m, i) => { const keep = i < 2, k = keep ? lerp(.65, .3, dry) : .65 * (1 - dry); m.visible = k > .03; m.scale.setScalar(Math.max(.001, k * (1 + .1 * Math.sin(t * 4 + i)))); });
       dots.forEach((d, i) => { d.visible = t > 4.4 + i * .1; d.scale.setScalar(1 + .3 * Math.max(0, Math.sin(t * 5 - i * .7))); });
-      const g = sm(P(5.8, 9.4, t)), p = at(g); pat.position.set(p[0], p[1] + (g > .98 ? .04 * Math.sin(t * 4) : 0), p[2] + .05);
-      pat.visible = t > 4.6; pat.rotation.z = .15 * Math.sin(t * 3); pat.scale.setScalar(Math.max(.001, popE(P(4.6, 5.3, t))));
+      const g = sm(P(5.8, 9.4, t)), p = at(g); pat.position.set(p[0], p[1] + .36 + (g > .98 ? .04 * Math.sin(t * 4) : 0), p[2] + .05);
+      pat.visible = t > 4.6; pat.rotation.z = .12 * Math.sin(t * 3); clothDrops.forEach((m, i) => m.scale.setScalar(.75 * (1 + .18 * Math.sin(t * 5 + i * 2)))); pat.scale.setScalar(Math.max(.001, popE(P(4.6, 5.3, t))));
       eye.ir.position.x = .05 * Math.sin(t * 1.5);
-      checkAt(Wd, CK, TG, t, 3.2, [-.4, 1.75, -1.2]);
+      checkAt(Wd, CK, TG, t, 3.2, [0, .46, -.2, 1.6]);
       eyes(Y, t, { smile: t > 3.2 ? .9 : .3, look: [-.9, .1], talk: t > 9 && t < 12.5 ? .3 * talkAmt(t, 121) : 0 }, { smile: t > 3.2 ? 1 : .3, look: [-.8, .1], talk: t > 1 && t < 7 ? .3 * talkAmt(t, 122) : 0 });
     });
-    Wd.fixed.push(B, PA, pat); Wd.mustSee = [{ g: PA, name: 's6-dotted-path', from: 6, to: 14, minW: .1 }, { g: B, name: 's6-eye', from: 0, to: 14, minW: .1 }];
+    Wd.fixed.push(B, PA, pat); Wd.mustSee = [{ g: PA, name: 's6-dotted-path', from: 6, to: 14, minW: .07 }, { g: pat, name: 's6-damp-cloth', from: 6, to: 14, minW: .06 }, { g: B, name: 's6-eye', from: 0, to: 14, minW: .1 }];
     Wd.occ = []; Wd.center = [LT, .8];
     Wd.cam = camHi(-.1, .75, 160, [4.5, 4, 3, 2.5], .65, 5.8);
     return Wd;
