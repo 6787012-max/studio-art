@@ -164,6 +164,16 @@ window.STORY = function (K) {
   const toonOf = col => box(.01, .01, .01, col).material;
 
   const TOWEL = 0xa6d79a, TOWEL_FOLD = 0xc9e9bd, TOWEL_INK = 0x2f5a2a;
+  const TOWEL_B = 0x8cc283, TOWEL_LOOP = 0xe2f5da;
+  const layer = (par, w, h, depth, col, p, wave) => {                // one soft folded layer: half-round fold ends, wavy lower hem, bevelled (no sharp edge, no outline)
+    const sh = new THREE.Shape(), a = w / 2 - h / 2, b = h / 2;
+    sh.moveTo(-a, -b);
+    for (let i = 1; i <= 24; i++) { const x = -a + 2 * a * i / 24; sh.lineTo(x, -b + wave * Math.sin(i / 24 * PI * 6)); }
+    sh.absarc(a, 0, b, -PI / 2, PI / 2, false); sh.lineTo(-a, b); sh.absarc(-a, 0, b, PI / 2, PI * 1.5, false);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: depth - .08, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelOffset: -.03, bevelSegments: 4, curveSegments: 12 });
+    const m = new THREE.Mesh(geo, toonOf(col)); m.position.set(p[0], p[1], p[2] - (depth - .08) / 2); par.add(m); return m;
+  };
+  const CLOTH = 0xb8e0f0;
   const roundRect = (w, h, rad) => { const sh = new THREE.Shape(), a = w / 2, b = h / 2;
     sh.moveTo(-a + rad, -b); sh.lineTo(a - rad, -b); sh.quadraticCurveTo(a, -b, a, -b + rad); sh.lineTo(a, b - rad); sh.quadraticCurveTo(a, b, a - rad, b);
     sh.lineTo(-a + rad, b); sh.quadraticCurveTo(-a, b, -a, b - rad); sh.lineTo(-a, -b + rad); sh.quadraticCurveTo(-a, -b, -a + rad, -b); return sh; };
@@ -196,15 +206,18 @@ window.STORY = function (K) {
       h.rotation.z = -sd * PI / 2; h.position.set(sd * .32, .32, 0); cup.add(h);
     });
     const cupF = face(Wd, { w: .34, parent: cup, pos: [0, .25, .34], seed: 31 });
-    // TOWEL (hero): a plain light-green terry towel with rounded corners, one folded-over top edge and two drops (nothing hanging from it)
+    // TOWEL (hero): a folded terry towel - three soft layers with round fold ends, a little offset, two close shades, wavy front hem, terry loops
     const towel = new THREE.Group(); towel.position.set(HX, hy, -1.25); towel.scale.setScalar(HS); Wd.add(towel);
-    soft(towel, .8, .58, .12, .2, TOWEL, [0, .29, 0]);
-    soft(towel, .84, .15, .07, .24, TOWEL_FOLD, [0, .56, 0]);
-    const tdrops = [[-.31, .17], [.31, .4]].map(([x, y]) => dropMesh(towel, .55, 0x2f8fe0, [x, y, .108]));
-    const towelF = face(Wd, { w: .34, parent: towel, pos: [0, .33, .115], seed: 32 });
+    layer(towel, .84, .13, .22, TOWEL_B, [.025, .095, -.01], .012);
+    layer(towel, .8, .12, .22, TOWEL, [-.03, .215, .005], .01);
+    layer(towel, .78, .29, .2, TOWEL_B, [.012, .415, -.012], .008);
+    layer(towel, .72, .25, .22, TOWEL, [.012, .425, .004], 0);
+    [[-.3, .46], [-.25, .35], [-.31, .31], [.29, .48], [.33, .37], [.25, .33], [-.22, .22], [.04, .2], [.24, .23], [-.14, .09], [.18, .1], [.31, .08], [-.31, .1]]
+      .forEach(([x, y], i) => disc(towel, .014, TOWEL_LOOP, [x, y, .117 + (i % 3) * .0006]));
+    const towelF = face(Wd, { w: .34, parent: towel, pos: [0, .41, .122], seed: 32 });
     const win = makeWin(Wd, o.win || [-3.1, 1.6]);
     const cal = o.cal ? makeCal(Wd, o.cal) : null;
-    const Y = { cup, cupF, towel, towelF, tdrops, cloth, win, cal, hy, HX };
+    const Y = { cup, cupF, towel, towelF, cloth, win, cal, hy, HX };
     Wd.heroes = [cup, towel]; Wd.pair = [cup, towel]; Wd.fixed = cal ? [win.g, cal] : [win.g];
     return Y;
   }
@@ -370,9 +383,11 @@ window.STORY = function (K) {
   // ================================================================ BEAT 2 (14, bad): a small bowl of water on the floor, one drop, one small ripple ring; barrier; cross; tags
   function s2(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [-1.45, 0.85], hx: 2.3 });
-    const B = mkG(Wd, [-.5, .03, -1.2]); B.scale.setScalar(1.4); face2(B, .8, .08, 0x2f6ad0, [0, .17, .56]);
-    cy(B, .62, .45, .3, 0xe8eef4, [0, .15, 0]); cy(B, .65, .65, .04, 0x2f6ad0, [0, .31, 0]); cy(B, .56, .56, .02, 0x7cc4f2, [0, .34, 0]);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .018, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = PI / 2; ring.position.y = .365; B.add(ring);
+    const B = mkG(Wd, [-.5, .03, -1.2]); B.scale.setScalar(1.4);
+    cy(B, .62, .45, .3, 0xe8eef4, [0, .15, 0]); cy(B, .65, .65, .04, 0xf4f7fa, [0, .31, 0]); cy(B, .6, .6, .02, 0x7cc4f2, [0, .34, 0]);
+    face2(B, .82, .7, 0x7cc4f2, [0, .352, 0]).rotation.x = -PI / 2;                    // the water surface itself (the measured part)
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(.625, .035, 8, 48), toonOf(0xf4f7fa)); lip.rotation.x = PI / 2; lip.position.y = .36; B.add(lip);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .018, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = PI / 2; ring.position.y = .37; B.add(ring);
     const dr = dropMesh(B, 1.2, 0x2f8fe0, [0, 1.1, 0]);
     const BR = mkG(Wd, [0, 0, 0]); const bar = makeStand(BR, [1.05, 0, -.95], .95);
     const { CX, SK } = crossAt(Wd), TA = T2(Wd, .8, 'אפילו', REDP, .3), TM = T2(Wd, .7, 'מעט', REDP, .3);
@@ -500,22 +515,26 @@ window.STORY = function (K) {
     const B = board(Wd, -1.95, 1.0, 1.35, .9);
     rim(B, -1.95, 1.0, 1.35, .9); const eye = makeEye(B, [-1.95, 1.0, WZ + .03], 1.05);
     // drops sit on the two side margins of the towel, never over its face
-    const wet = [[-.31, .46], [.31, .44], [-.3, .24], [.3, .22], [-.24, .52], [.25, .54], [-.33, .35], [.33, .33]].map(([x, y], i) => dropMesh(Y.towel, .65, 0x2f8fe0, [x, y, .125 + i * .0005]));
+    const wet = [[-.28, .44], [.28, .42], [-.27, .22], [.27, .2], [-.22, .5], [.23, .52], [-.31, .35], [.31, .33]].map(([x, y], i) => dropMesh(Y.towel, .65, 0x2f8fe0, [x, y, .121 + i * .0005]));
     const PA = mkG(Wd, [0, 0, 0]);     const at = u => [lerp(-.12, -.8, u), lerp(.34, .66, u) + .3 * Math.sin(u * PI), -1.6];
     { const a = at(0), b = at(1), ln = face2(PA, Math.hypot(b[0] - a[0], b[1] - a[1]), .03, 0xa8d8a8, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] - .01]); ln.rotation.z = Math.atan((b[1] - a[1]) / (b[0] - a[0])); }
     const dots = Array.from({ length: 11 }, (_, i) => { const p = at(i / 10); return disc(PA, .04, 0x1f7a2f, p); });
     const pat = mkG(Wd, [0, 0, 0]);
     const clothDrops = [];
-    { const piece = (w, h, rad, col, y, z) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(roundRect(w, h, rad), 12), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(0, y, z); pat.add(m); };
-      face2(pat, .56, .3, TOWEL, [0, -.04, .004]);                    // the cloth's own middle (the measured part)
-      piece(.7, .5, .13, TOWEL_INK, 0, 0); piece(.67, .47, .12, TOWEL, 0, .002);
-      piece(.72, .17, .07, TOWEL_INK, .17, .006); piece(.69, .14, .06, TOWEL_FOLD, .17, .008);
+    { const wavy = (a, b, col, z) => { const sh = new THREE.Shape(), C = [[-a, -b], [a, -b], [a, b * .1], [a * .45, b], [-a, b]];
+        let n = 0; C.forEach((u, k) => { const v = C[(k + 1) % C.length], dx = v[0] - u[0], dy = v[1] - u[1], L = Math.hypot(dx, dy);
+          for (let i = 0; i < 16; i++) { const f = i / 16, w = k === 2 ? 0 : .022 * Math.sin(f * PI * 4); const x = u[0] + dx * f + dy / L * w, y = u[1] + dy * f - dx / L * w; n++ ? sh.lineTo(x, y) : sh.moveTo(x, y); } });
+        const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.z = z; pat.add(m); };
+      face2(pat, .56, .3, CLOTH, [-.04, -.05, .004]);                // the cloth's own middle (the measured part)
+      wavy(.37, .26, 0x3d6f86, 0); wavy(.352, .243, CLOTH, .002);
+      const fold = (pts, col, z) => { const m = flat(pts, col); m.position.z = z; pat.add(m); };
+      fold([[.37, .02], [.15, .27], [.07, -.01]], 0x3d6f86, .006); fold([[.35, .025], [.152, .247], [.085, .005]], 0xe4f4fb, .008);   // the corner turned over onto the cloth
+      [[-.2, .05, .26, .5], [-.05, -.1, .3, .35]].forEach(([x, y, l, a]) => { const f = face2(pat, l, .012, 0x86b9d0, [x, y, .006]); f.rotation.z = a; });  // soft creases
       [[-.43, .08], [.44, .12], [.4, -.18]].forEach(([x, y]) => clothDrops.push(dropMesh(pat, .75, 0x2f8fe0, [x, y, .01]))); }
     const CK = noShadow(mark3d(Wd, 'check', .45)), TG = T2(Wd, .8, 'לחות', GREENP, .3);
     Wd.on(t => {
       sunSet(Y, t);
       const dry = sm(P(1.0, 4.4, t));
-      Y.tdrops.forEach(m => { m.visible = false; });
       wet.forEach((m, i) => { const keep = i < 2, k = keep ? lerp(.65, .3, dry) : .65 * (1 - dry); m.visible = k > .03; m.scale.setScalar(Math.max(.001, k * (1 + .1 * Math.sin(t * 4 + i)))); });
       dots.forEach((d, i) => { d.visible = t > 4.4 + i * .1; d.scale.setScalar(1 + .3 * Math.max(0, Math.sin(t * 5 - i * .7))); });
       const g = sm(P(5.8, 9.4, t)), p = at(g); pat.position.set(p[0], p[1] + .36 + (g > .98 ? .04 * Math.sin(t * 4) : 0), p[2] + .05);
