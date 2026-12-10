@@ -144,12 +144,21 @@ window.STORY = function (K) {
     const f = face(Wd, { w: .5, parent: g, pos: [0, .08, .13], seed: 71 });
     return { g, f };
   }
-  // ---------------------------------------------------------------- the grey speech bubble with a face and a pointed tail
+  // ---------------------------------------------------------------- the speech bubble: flat rounded rectangle with a dark outline and a tail pointing down
+  function bubbleShape(p) {   // p = outline width added around the shape
+    const w = .54 + p, y0 = -.2 - p, y1 = .46 + p, r = .16 + p, s = new THREE.Shape();
+    s.moveTo(-w + r, y1); s.lineTo(w - r, y1); s.quadraticCurveTo(w, y1, w, y1 - r);
+    s.lineTo(w, y0 + r); s.quadraticCurveTo(w, y0, w - r, y0);
+    s.lineTo(-.02 + p * .6, y0); s.lineTo(-.26, -.48 - p * 1.6); s.lineTo(-.3 - p * .6, y0);
+    s.lineTo(-w + r, y0); s.quadraticCurveTo(-w, y0, -w, y0 + r);
+    s.lineTo(-w, y1 - r); s.quadraticCurveTo(-w, y1, -w + r, y1);
+    return s;
+  }
   function bubble(Wd) {
     const g = new THREE.Group(); g.position.set(BUB[0], BUB[1], BUB[2]); Wd.add(g);
-    g.add(ball(.5, 0xa4aab8));
-    const tl = cyl(0, .15, .34, 0xa4aab8); tl.position.set(-.36, -.34, .05); tl.rotation.z = PI * .75; g.add(tl);
-    const f = face(Wd, { w: .64, parent: g, pos: [0, .03, .485], seed: 81 });
+    const slab = (p, d, col, z) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(bubbleShape(p), { depth: d, bevelEnabled: false }), box(.1, .1, .1, col).material); m.position.z = z; g.add(m); };
+    slab(.045, .06, DARK, -.06); slab(0, .08, 0xe6f2ff, -.02);
+    const f = face(Wd, { w: .64, parent: g, pos: [0, .12, .07], seed: 81 });
     return { g, f, set(p, s) { g.position.set(p[0], p[1], p[2]); g.scale.setScalar(Math.max(.001, s)); } };
   }
   function stage(Wd) {
@@ -216,7 +225,10 @@ window.STORY = function (K) {
     const lid = box(.82, .09, .14, DKG); lid.position.y = .08; ic.p.add(lid);
     const kn = box(.18, .09, .1, DKG); kn.position.y = .17; ic.p.add(kn);
     for (const s of [-1, 1]) { const h = box(.18, .08, .1, DKG); h.position.set(s * .43, -.08, 0); ic.p.add(h); }
-    const steam = [-.22, 0, .22].map(px => { const st = new THREE.Group(); for (let k = 0; k < 3; k++) { const b = box(.06, .1, .04, 0xb9c0cc); b.position.set((k % 2 ? .045 : -.045), k * .08, 0); b.rotation.z = k % 2 ? .6 : -.6; st.add(b); } st.position.set(px, .26, 0); ic.p.add(st); return st; });
+    const steam = [-.22, 0, .22].map(px => {
+      const pts = Array.from({ length: 9 }, (_, k) => new THREE.Vector3(.07 * Math.sin(k / 8 * 2.5 * PI), k / 8 * .38, 0));
+      const st = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .026, 8), box(.1, .1, .1, 0x9fb4d0).material);
+      st.position.set(px, .26, 0); ic.p.add(st); return st; });
     return { g: ic.g, p: ic.p, run(t, a) { steam.forEach((st, k) => { const u = (t * .6 + k / 3) % 1; st.position.y = .24 + .14 * u; st.scale.setScalar(Math.max(.001, a * Math.sin(u * PI))); }); }, glow(a) { body.material.color.copy(CGREY).lerp(CRED, a * .75); ic.p.scale.setScalar(1 + .08 * a); } };
   }
   // ---------------------------------------------------------------- heart: dark rim, coloured face, two shine strips; warm(v) grey -> red
@@ -304,8 +316,8 @@ window.STORY = function (K) {
     const R = .62, N = 18, parts = [];
     for (let k = 0; k < N; k++) { const a = k / N * 1.72 * PI, s = box(.2, .08, .13, 0x7a4fb0); s.position.set(R * Math.cos(a), .05, -R * Math.sin(a)); s.rotation.y = a + PI / 2; g.add(s); parts.push(s); }
     const a = 1.8 * PI, hg = new THREE.Group(); hg.position.set(R * Math.cos(a), .09, -R * Math.sin(a)); hg.rotation.y = a + PI / 2; g.add(hg);
-    const hd = cyl(0, .18, .32, 0x7a4fb0); hd.rotation.z = -PI / 2; hg.add(hd); parts.push(hg);
-    return { g, set(t, T0, spin) { g.rotation.y = spin; parts.forEach((p, k) => p.scale.setScalar(Math.max(.001, popE(P(T0 + .07 * k, T0 + .35 + .07 * k, t))))); } };
+    const hd = cyl(0, .25, .56, 0x7a4fb0); hd.rotation.z = -PI / 2; hd.position.set(.1, .08, 0); hg.add(hd); parts.push(hg);
+    return { g, set(t, T0) { g.rotation.y = -.3 * PI + .16 * Math.sin(t * 1.8); parts.forEach((p, k) => p.scale.setScalar(Math.max(.001, popE(P(T0 + .07 * k, T0 + .35 + .07 * k, t)) * (k < N ? 1 + .22 * Math.max(0, Math.sin(t * 5 - k * .55)) : 1)))); } };
   }
 
   const wobble = (t, a) => .05 * Math.sin(t * 4) * (t > a ? 1 : 0);
@@ -326,8 +338,8 @@ window.STORY = function (K) {
   function hook(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const cr = crown(Wd, 1.0, 2.3);
-    const qq = tag(Wd, .6, .6, '?', ...TAG_GOLD);
-    Wd.qPos = [-1.2, -.4]; Wd.center = [0, 1.6]; Wd.fixed = [cr.g];
+    const qq = tag(Wd, .8, .8, '?', ...TAG_GOLD);
+    Wd.noQ = true; Wd.center = [0, 1.6]; Wd.fixed = [cr.g];
     Wd.mustSee = [{ g: cr.g, name: 'crown', from: 0, to: 13.9, minW: .05 }];
     Wd.on(t => {
       cr.glow(.5 + .5 * Math.sin(t * 3)); cr.p.rotation.z = .06 * Math.sin(t * 2);
@@ -419,15 +431,15 @@ window.STORY = function (K) {
   function beat4(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const lo = loopArrow(Wd, [.65, TOP, .55]);
-    const mg = megaphone(Wd, 2.25, -.25); const br = barrier(Wd);
+    const mg = megaphone(Wd, 2.4, -.3); mg.g.scale.setScalar(1.45); const br = barrier(Wd);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.3, .4, 'ללעוג', ...TAG_BAD);
     Wd.mustSee = [
       { g: plated(Wd, .8, 1.9, 1.2, .45, lo.g).plate, name: 'circular arrow', from: 1.5, to: 15.9, minW: .07 },
-      { g: plated(Wd, 1.8, 2.15, .9, .45, br.g).plate, name: 'barrier', from: 4.8, to: 15.9, minW: .05 }];
+      { g: plated(Wd, 1.05, 2.2, .9, .45, br.g).plate, name: 'barrier', from: 4.8, to: 15.9, minW: .05 }];
     Wd.center = [.5, 1.7]; Wd.fixed = [lo.g, mg.g, br.g];
     Wd.on(t => {
-      lo.set(t, .3, t * 1.4);
+      lo.set(t, .3);
       const sw = sm(P(2.0, 3.4, t));
       mg.aim(mix(-1.2, .55, sw) + .05 * Math.sin(t * 4));
       mg.shout(t, popE(P(2.8, 3.4, t)) * (1 - .8 * sm(P(4.4, 5.0, t))));
