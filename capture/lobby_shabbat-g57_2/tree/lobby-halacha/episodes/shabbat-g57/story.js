@@ -117,21 +117,23 @@ window.STORY = function (K) {
     } };
   };
   // the baking tray: a SHALLOW metal tray (thin rim, darker inside) seen from a slightly high angle, with three large golden crescent pastries lying inside it
-  function trayParts(par) {
-    const TW = 1.1, TD = .8, RH = .18;
-    par.add(box(TW - .04, .03, TD - .04, 0x6d7683, { pos: [0, .015, 0] }));                       // dark inner floor
-    par.add(box(TW - .14, .012, TD - .14, 0x4a525e, { pos: [0, .036, 0], ink: false }));          // darker inside liner
-    par.add(box(TW, RH, .03, 0xdfe4ec, { pos: [0, RH / 2, TD / 2 - .015] })); par.add(box(TW, RH, .03, 0xdfe4ec, { pos: [0, RH / 2, -TD / 2 + .015] }));
-    par.add(box(.03, RH, TD, 0xdfe4ec, { pos: [-TW / 2 + .015, RH / 2, 0] })); par.add(box(.03, RH, TD, 0xdfe4ec, { pos: [TW / 2 - .015, RH / 2, 0] }));
-    par.add(box(TW + .04, .022, .05, 0xf4f6fa, { pos: [0, RH + .008, TD / 2 - .005] })); par.add(box(TW + .04, .022, .05, 0xf4f6fa, { pos: [0, RH + .008, -TD / 2 + .005] }));
-    par.add(box(.05, .022, TD + .04, 0xf4f6fa, { pos: [-TW / 2 + .005, RH + .008, 0] })); par.add(box(.05, .022, TD + .04, 0xf4f6fa, { pos: [TW / 2 - .005, RH + .008, 0] }));
-    // three pastries: each a crescent of five rolled bumps (3+ parts), golden brown with a light top and dark baked tips
-    [-.34, 0, .34].forEach((cx, k) => {
-      const R = [.052, .07, .085, .07, .052];
+  function trayParts(par, o) {
+    o = o || {}; const pk = o.pk || 1, TW = 1.1, TD = .8, RH = o.rh || .18, PY = o.py || .05;
+    const RIM = o.rim || 0xdfe4ec, RIMT = o.rimt || 0xf4f6fa, FL1 = o.fl1 || 0x6d7683, FL2 = o.fl2 || 0x4a525e;
+    par.add(box(TW - .04, .03, TD - .04, FL1, { pos: [0, .015, 0] }));                            // dark inner floor
+    par.add(box(TW - .14, .012, TD - .14, FL2, { pos: [0, .036, 0], ink: false }));               // darker inside liner
+    par.add(box(TW, RH, .03, RIM, { pos: [0, RH / 2, TD / 2 - .015] })); par.add(box(TW, RH, .03, RIM, { pos: [0, RH / 2, -TD / 2 + .015] }));
+    par.add(box(.03, RH, TD, RIM, { pos: [-TW / 2 + .015, RH / 2, 0] })); par.add(box(.03, RH, TD, RIM, { pos: [TW / 2 - .015, RH / 2, 0] }));
+    par.add(box(TW + .04, .022, .05, RIMT, { pos: [0, RH + .008, TD / 2 - .005] })); par.add(box(TW + .04, .022, .05, RIMT, { pos: [0, RH + .008, -TD / 2 + .005] }));
+    par.add(box(.05, .022, TD + .04, RIMT, { pos: [-TW / 2 + .005, RH + .008, 0] })); par.add(box(.05, .022, TD + .04, RIMT, { pos: [TW / 2 - .005, RH + .008, 0] }));
+    // three pastries: each a crescent of five rolled bumps (3+ parts), golden brown with a light top and dark baked tips (pk = size, bigger and brighter on the copies)
+    const cxs = o.big ? [-.34, 0, .34] : [-.34, 0, .34], arc = o.big ? .09 : .17;
+    cxs.forEach((cx, k) => {
+      const R = [.052, .07, .085, .07, .052].map(r => r * (o.big ? 1.2 : 1));
       for (let i = 0; i < 5; i++) {
-        const a = (i - 2) * .55, x = cx + .17 * Math.sin(a) * (k % 2 ? -1 : 1), z = -.04 + .15 * (Math.cos(a) - .8);
-        const m = ball(R[i], i === 0 || i === 4 ? 0xb87430 : 0xd8923a, { pos: [x, .05 + R[i] * .6, z] }); m.scale.set(1.15, .72, 1.0); par.add(m);
-        par.add(box(R[i] * .9, .014, R[i] * .35, 0xf6c870, { pos: [x, .05 + R[i] * 1.2, z], ink: false }));
+        const a = (i - 2) * .55, x = cx + arc * Math.sin(a) * (k % 2 ? -1 : 1), z = -.04 + .15 * (Math.cos(a) - .8);
+        const m = ball(R[i], i === 0 || i === 4 ? (o.big ? 0xd9923a : 0xb87430) : (o.big ? 0xf2ab3e : 0xd8923a), { pos: [x, PY + R[i] * .6, z] }); m.scale.set(1.15, .72, 1.0); par.add(m);
+        par.add(box(R[i] * .9, .014, R[i] * .35, o.big ? 0xffe39a : 0xf6c870, { pos: [x, PY + R[i] * 1.2, z], ink: false }));
       }
     });
   }
@@ -364,25 +366,25 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 4. BEAT 56-72 (16 s): two wall cross-sections: the urn (coil connected to its wall) and a pot above a flame with a gap; tags "מחובר" "סיר"
   function s4(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, L0, { sx: -2.95 }); const XU = mkXsUrn(Wd, -.1, 1.25, 1.05), XP = mkXsPot(Wd, -1.45, 1.25, 1.05);
-    const t1 = tag(Wd, 'מחובר', 'blue', .72), t2 = tag(Wd, 'סיר', 'orange', .6);
+    const Wd = kWf(); const S = mkBase(Wd, L0, { sx: -2.95 }); const XU = mkXsUrn(Wd, -.05, 1.25, 1.0), XP = mkXsPot(Wd, -1.4, 1.25, 1.0);
+    const t1 = tag(Wd, 'מחובר', 'blue', .56), t2 = tag(Wd, 'סיר', 'orange', .44);
     Wd.on(t => {
       S.pow(t, .6);
-      XU.g.scale.setScalar(1.05 * (.8 + .2 * popE(P(.2, 1, t)))); XP.g.scale.setScalar(1.05 * (.8 + .2 * popE(P(5.5, 6.3, t))));
+      XU.g.scale.setScalar(1.0 * (.8 + .2 * popE(P(.2, 1, t)))); XP.g.scale.setScalar(1.0 * (.8 + .2 * popE(P(5.5, 6.3, t))));
       XU.upd(t, sm(P(1.2, 4.5, t))); XP.upd(t, popE(P(6, 7, t)));
-      t1.set([.3, 1.0, .1], popE(P(4.8, 5.6, t)) * (1 + .04 * Math.sin(t * 3)));
-      t2.set([-2.05, .75, .1], popE(P(8.5, 9.3, t)) * (1 + .04 * Math.sin(t * 3)));
+      t1.set([1.15, 1.35, .1], popE(P(4.8, 5.6, t)) * (1 + .04 * Math.sin(t * 3)));
+      t2.set([-2.55, 1.35, .1], popE(P(8.5, 9.3, t)) * (1 + .04 * Math.sin(t * 3)));
       S.faces(t, { talk: .8 * talkAmt(t, 41), smile: .1, look: [.5, .7] }, { talk: .2 * talkAmt(t, 17), smile: .1, look: [-.5, .7] });
     });
     Wd.mustSee = [{ g: XU.g, name: 'urn cross-section', from: 1, to: 16, minW: .14 }, { g: XP.g, name: 'pot cross-section', from: 6, to: 16, minW: .14 }];
-    finish(Wd, S, [t1.g, t2.g], [XU.g, XP.g]);
-    Wd.cam = shots([5.0, 5.5, 5.5], 4.5, 4.2, 3.9, -.5, 17, .75);
+    finish(Wd, S, [t1.g, t2.g], [XU.g, XP.g]); Wd.fixed = Wd.fixed.filter(o => o !== S.UR);   // the urn is only a background prop here: tags may sit beside/over it, away from the two diagrams
+    Wd.cam = shots([5.0, 5.5, 5.5], 4.7, 4.5, 4.3, -.7, 17, .75);
     return Wd;
   }
 
   // faceless copies that go onto the urn (no face on anything that sits on the urn)
-  const mkSepCopy = Wd => { const g = new THREE.Group(); Wd.add(g); sepParts(g); ghost(g, 0, .24, .45, 1.0, .2); return g; };
-  const mkTrayCopy = Wd => { const g = new THREE.Group(); Wd.add(g); trayParts(g); ghost(g, 0, .1, .45, 1.0, .18); return g; };
+  const mkSepCopy = Wd => { const g = new THREE.Group(); Wd.add(g); sepParts(g); ghost(g, 0, .2, .45, 1.0, .14); return g; };
+  const mkTrayCopy = Wd => { const g = new THREE.Group(); Wd.add(g); trayParts(g, { big: 1, rh: .11, py: .06, rim: 0x4d5663, rimt: 0x6a7482, fl1: 0x343a44, fl2: 0x262b33 }); g.scale.setScalar(1.15); ghost(g, 0, .1, .45, 1.0, .18); return g; };
   // wall diagram of the layers: urn at the bottom / blue stop line / separator / tray with three pastries (flat, outlined)
   function mkLayers(Wd, x, y, s) {
     const g = new THREE.Group(); g.position.set(x, y, WZ + .02); g.scale.setScalar(s); Wd.add(g);
@@ -434,37 +436,40 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 6. BEAT 86-100 (good): a FACELESS copy of the pastry tray settles onto the separator copy on the urn; wall diagram of the layers; warm waves; green check; tag "מפסיק"
   function s6(dur) {
-    const Wd = kWf(); const S = mkBase(Wd); const SC = mkSepCopy(Wd), TC = mkTrayCopy(Wd), LY = mkLayers(Wd, -.85, 1.25, .95);
+    const Wd = kWf(); const S = mkBase(Wd); const SC = mkSepCopy(Wd), TC = mkTrayCopy(Wd);
     SC.position.set(UX, L0 + UH, HZ0);
     const waves = [];
     for (let j = 0; j < 6; j++) { const w = new THREE.Group(); Wd.add(w); const ms = []; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.11, .028, .02), flat(j % 2 ? ORG : 0xff7a3a)); m.material.transparent = true; w.add(m); ms.push(m); } waves.push({ w, ms, c: j < 3 ? -.95 : .95, ph: (j % 3) / 3 }); }
     const ck = mark3d(Wd, 'check', .5), tN = tag(Wd, 'מפסיק', 'green', .72);
     const FROM = [UX + 1.6, L0 + .02, HZ0], TO = [UX, L0 + UH + SPH, HZ0];
     Wd.on(t => {
-      S.pow(t, .7);
+      S.pow(t, .7); S.sign.visible = false;
       const u = sm(P(1.2, 4.6, t)), p = arcTo(FROM, TO, u, .7); TC.position.set(p[0], p[1], p[2]); TC.rotation.z = -.06 * Math.sin(PI * u); TC.visible = t > .9;
-      LY.g.scale.setScalar(.95 * (.8 + .2 * popE(P(.2, 1, t)))); LY.upd(t, popE(P(.6, 1.4, t)), popE(P(1.4, 2.2, t)), popE(P(2.0, 2.8, t)), popE(P(2.8, 3.6, t)));
       const wk = sm(P(5, 6, t));
       waves.forEach((o, j) => {
         const f = ((t * .3 + o.ph) % 1), y0 = L0 + UH + SPH + .1 + f * .8; o.w.visible = wk > .01;
         o.ms.forEach((m, i) => { m.position.set(UX + o.c + (i - 3) * .09, y0 + .04 * Math.sin(i * 1.6 + t * 4 + j), HZ0 + .1); m.material.opacity = Math.sin(PI * f) * .85 * wk; });
       });
-      markSet(Wd, ck, [TX - .1, L0 + 1.2, .1], popE(P(4.8, 5.5, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
-      tN.set([TX + .3, L0 + 1.9, .1], popE(P(5.8, 6.6, t)) * (1 + .04 * Math.sin(t * 3)));
+      markSet(Wd, ck, [UX + 1.35, L0 + 1.0, .1], popE(P(4.8, 5.5, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
+      tN.set([UX + 1.25, L0 + 1.9, .1], popE(P(5.8, 6.6, t)) * (1 + .04 * Math.sin(t * 3)));
       S.faces(t, { talk: .6 * talkAmt(t, 41), smile: 1 * sm(P(4.5, 5.3, t)), look: [.7, .4] }, { talk: .3 * talkAmt(t, 17), smile: .8 * sm(P(4.5, 5.3, t)), look: [.7, .4] });
     });
-    Wd.mustSee = [{ g: S.UR, name: 'urn', from: 1, to: 14, minW: .08 }, { g: LY.g, name: 'layers wall diagram', from: 3.8, to: 14, minW: .14 }, { g: TC, name: 'tray copy on urn', from: 4.8, to: 14, minW: .1 }];
-    finish(Wd, S, [tN.g, ck.g], [LY.g, SC, TC]);
-    Wd.cam = shots([4.6, 4.7, 4.7], 5.0, 4.8, 4.6, -.1, 25, .85);
-    return Wd;
+    Wd.mustSee = [{ g: S.UR, name: 'urn', from: 1, to: 14, minW: .08 }, { g: SC, name: 'separator copy on urn', from: 4.8, to: 14, minW: .1 }, { g: TC, name: 'tray copy on urn', from: 4.8, to: 14, minW: .1 }];
+    finish(Wd, S, [tN.g, ck.g], [SC, TC]);
+    Wd.cam = cuts([
+      [4.6, HH(punch(truck([.1, .8, -.3], { dur: 4.6, dist0: 5.0, dist1: 4.8, h0: 2.4, h1: 2.3, a0: -5, a1: 4, fov0: 42, fov1: 42, shift: [.4, 0, 0] }), [1.8]), 25)],
+      [4.7, HH(pushIn([.25, .85, -.3], { dur: 4.7, dist0: 4.6, dist1: 4.4, h0: 2.3, h1: 2.1, a0: 6, a1: -3, fov0: 42, fov1: 42 }), 26)],
+      [4.7, HH(insert([.3, .9, -.3], { dur: 4.7, dist0: 4.3, dist1: 4.1, h0: 2.1, h1: 2.0, a0: -4, a1: 3, fov0: 40, fov1: 40 }), 27)]
+    ]);
+   return Wd;
   }
 
   // ---------------------------------------------------------------- ANSWER 100-120: the faceless stack stays on the urn; both heroes smile on the counter beside it; sign "שבת"; no cross
   function answerBg(dur) {
     const LIFT = 1.15;
-    const Wd = kWf(); const S = mkBase(Wd, LIFT, { tx: -1.7, spx: -.55, ux: 1.7, sx: -2.55, sy: 1.1 });
+    const Wd = kWf(); const S = mkBase(Wd, LIFT, { tx: -1.7, spx: -.55, ux: 1.7, sx: .55, sy: .9 });
     const rb = box(2.5, .12, 1.0, DWOOD); rb.position.set(-1.15, LIFT + .06, HZ0); Wd.add(rb); S.TR.position.y = LIFT + .12; S.SP.position.y = LIFT + .12;   // a low wooden board under the two heroes
-    const SC = mkSepCopy(Wd), TC = mkTrayCopy(Wd); SC.position.set(1.7, LIFT + UH, HZ0); TC.position.set(1.7, LIFT + UH + SPH, HZ0);
+    const SC = mkSepCopy(Wd), TC = mkTrayCopy(Wd); SC.position.set(1.7, LIFT + UH, HZ0); TC.position.set(1.7, LIFT + UH + SPH, HZ0); TC.scale.setScalar(1.0);
     ghost(S.TR, 0, .26, .4, .9, .3); ghost(S.SP, 0, .26, .41, .9, .3);
     Wd.on(t => {
       S.pow(t, .5 + .1 * Math.sin(t * 2));
