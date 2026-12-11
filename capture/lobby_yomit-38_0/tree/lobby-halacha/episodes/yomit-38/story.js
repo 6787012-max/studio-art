@@ -255,13 +255,15 @@ window.STORY = function (K) {
     });
     return { g, dg, spots };
   }
-  function makeTap(par, p, col) {                                   // a wall tap: flange, pipe, down spout, cross handle and a colour dot
+  function makeTap(par, p, col) {                                   // a wall-mounted spout: flange on the wall, short horizontal pipe coming out, a short down nozzle, flat lever beside the pipe (nothing round on top)
     const g = mkG(par, p);
-    disc(g, .17, 0x9aa3ad, [0, 0, .005]); disc(g, .11, col, [0, 0, .012]);
-    bx(g, .1, .1, .3, 0xb8c2cc, [0, -.17, .15]);
-    bx(g, .12, .2, .12, 0xb8c2cc, [0, -.27, .3]);
-    bx(g, .15, .05, .15, 0x7c8691, [0, -.39, .3]);
-    bx(g, .05, .14, .05, 0x7c8691, [0, -.06, .26]); bx(g, .26, .05, .05, col, [0, .02, .26]);
+    bx(g, .26, .2, .03, 0x9aa3ad, [0, 0, .015]);
+    bx(g, .1, .1, .32, 0xb8c2cc, [0, 0, .17]);
+    bx(g, .12, .12, .1, 0xb8c2cc, [0, 0, .31]);
+    bx(g, .08, .12, .08, 0xb8c2cc, [0, -.09, .31]);
+    bx(g, .1, .03, .1, 0x7c8691, [0, -.165, .31]);
+    bx(g, .05, .1, .05, 0x7c8691, [.0, .09, .1]);
+    bx(g, .3, .035, .07, col, [.1, .15, .1]);
     return g;
   }
   function makeStream(par, p, len) {                                // a flat blue stream with light dashes running down; pivot at its top
@@ -337,29 +339,37 @@ window.STORY = function (K) {
     for (let i = 1; i < 6; i++) face2(B, .012, h * .5, 0x4a3320, [cX + w / 2 - w * i / 6, cY - h * .22, WZ + .024]);
     return { B, F, w, set(k) { F.visible = k > .01; F.scale.x = Math.max(.001, k); } };
   }
-  function makeDish(par, p, sc, tilt) {                             // a plate leaning back in a sink: blue rim, white face, brown mud blots
-    const pg = mkG(par, p); pg.scale.setScalar(sc || 1); pg.rotation.x = tilt === undefined ? -.45 : tilt;
-    const mk = (r, th, col, z) => { const m = cyl(r, r, th, col); m.rotation.x = PI / 2; m.position.set(0, .2, z); pg.add(m); };
-    mk(.2, .04, 0x9fb6d0, 0); mk(.185, .044, 0xffffff, .002); mk(.13, .048, 0xf1f5fa, .004);
-    const spots = [[.07, .27, .05], [-.08, .15, .055], [.05, .1, .045]].map(([x, y, r], i) => {
+  function makeDish(par, p, sc, tilt) {                             // a white plate (centre = p), tilted up toward the viewer: blue rim, white face, big brown mud blots
+    const pg = mkG(par, p); pg.scale.setScalar(sc || 1); pg.rotation.x = tilt === undefined ? -1.1 : tilt;
+    const mk = (r, th, col, z) => { const m = cyl(r, r, th, col); m.rotation.x = PI / 2; m.position.set(0, 0, z); pg.add(m); };
+    mk(.2, .04, 0x9fb6d0, 0); mk(.185, .044, 0xffffff, .002); mk(.13, .048, 0xf8fbff, .004);
+    const spots = [[.085, .075, .075], [-.09, -.03, .08], [.03, -.1, .07]].map(([x, y, r], i) => {
       const q = mkG(pg, [x, y, .03 + i * .001]);
-      disc(q, r, 0x6b4020, [0, 0, 0], 1.2, .85); disc(q, r * .55, 0x6b4020, [r * .9, r * .35, 0]);
+      disc(q, r, 0x5e3416, [0, 0, 0], 1.2, .9); disc(q, r * .55, 0x5e3416, [r * .9, r * .35, 0]); disc(q, r * .4, 0x5e3416, [-r * .8, -r * .6, 0]);
       return q;
     });
     return { pg, spots };
   }
-  function makeSink(Wd, cX, zC, w, ph) {                            // a wooden sink cabinet with a grey basin and three leaning plates; the board behind it is the measured part
+  function makeSink(Wd, cX, zC, w, ph) {                            // a kitchen sink: light countertop with a steel basin cut in (rim, darker inside, drain) and three white plates lying in it
     ph = ph || 1.3; const B = board(Wd, cX, .2 + ph / 2, w + .3, ph);
-    bx(B, w, .5, .62, 0xb98a5a, [cX, .27, zC]);
-    bx(B, .03, .4, .02, 0x8a5a30, [cX, .27, zC + .32]);
-    [-1, 1].forEach(s => { const k = ball(.03, 0xe8c860); k.position.set(cX + s * .1, .27, zC + .34); B.add(k); });
-    bx(B, w - .1, .04, .5, 0x9fb3c4, [cX, .52, zC]);
-    bx(B, w, .26, .05, 0xc4d0dc, [cX, .64, zC - .28]);
-    [-1, 1].forEach(s => bx(B, .05, .18, .54, 0xc4d0dc, [cX + s * (w / 2 - .025), .59, zC]));
-    bx(B, w, .1, .05, 0xc4d0dc, [cX, .57, zC + .27]);
-    const dx = w * .29;
-    const pls = [dx, 0, -dx].map((x, i) => makeDish(B, [cX + x, .55, zC + .02 + i * .03], 1.0));
-    return { B, pls };
+    const TY = .62, bw = w - .24, bd = .4, bz = zC - .04;           // counter slab centre height, basin inner width and depth, basin centre z
+    bx(B, w, .46, .66, 0xd9c7a6, [cX, .23, zC]);                      // cabinet under the counter
+    bx(B, .03, .36, .02, 0x8a5a30, [cX, .27, zC + .34]);
+    [-1, 1].forEach(s => { const k = ball(.03, 0xe8c860); k.position.set(cX + s * .1, .27, zC + .35); B.add(k); });
+    const front = (zC + .33) - (bz + bd / 2), back = (bz - bd / 2) - (zC - .33);
+    bx(B, w + .04, .08, front, 0xf4efe4, [cX, TY, (zC + .33) - front / 2]);                  // front strip of the light countertop
+    bx(B, w + .04, .08, back, 0xf4efe4, [cX, TY, (zC - .33) + back / 2]);                    // back strip
+    [-1, 1].forEach(s => bx(B, (w - bw) / 2, .08, bd, 0xf4efe4, [cX + s * (bw / 2 + (w - bw) / 4), TY, bz]));   // side strips
+    bx(B, bw, .02, bd, 0x7d8a97, [cX, .53, bz]);                                              // dark steel basin floor
+    [-1, 1].forEach(s => bx(B, bw, .1, .02, 0x9aa7b4, [cX, .58, bz + s * (bd / 2 - .01)]));    // basin walls (front, back)
+    [-1, 1].forEach(s => bx(B, .02, .1, bd, 0x9aa7b4, [cX + s * (bw / 2 - .01), .58, bz]));
+    [[0, -1, bw + .1, .035], [0, 1, bw + .1, .035]].forEach(([x, sg, ww, dd]) => bx(B, ww, .02, dd, 0xc9d2da, [cX, .665, bz + sg * (bd / 2 + .0175)]));   // steel rim front/back
+    [-1, 1].forEach(s => bx(B, .035, .02, bd + .07, 0xc9d2da, [cX + s * (bw / 2 + .0175), .665, bz]));                                                      // steel rim sides
+    const dr = disc(B, .035, 0x2b2f36, [cX + bw * .3, .5415, bz + .1]); dr.rotation.x = -PI / 2;                                                           // drain
+    const dx = bw / 3, sc = Math.min(.95, dx * .54 / .2);
+    const cs = [dx, 0, -dx].map((x, i) => [cX + x, .535 + .2 * sc * .5 + .035, bz - .02 + i * .02]);
+    const pls = cs.map(c => makeDish(B, c, sc));
+    return { B, pls, cs };
   }
   const glowDisc = (r, col, p) => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -372,9 +382,9 @@ window.STORY = function (K) {
 
   // ================================================================ HOOK 0-14: close-up on the calendar page, pull out to the heroes and a sink full of dirty plates; "?"
   function hook(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { cal: [0, 1.45], win: [-2.45, 1.35], hx: 1.65 });
-    const S = makeSink(Wd, 0, -1.97, 1.1, .72);
-    const Q = makeBubble(Wd, [2.0, 1.25, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
+    const Wd = mkWorld({}); const Y = room(Wd, { cal: [-1.6, 1.4], win: [2.6, 1.4], hx: 1.95 });
+    const S = makeSink(Wd, 0, -1.97, 1.5, .9);
+    const Q = makeBubble(Wd, [1.95, 1.55, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
     Wd.on(t => {
       sunSet(Y, t); Y.cal.rotation.z = .05 * Math.sin(t * 5) * (1 - .6 * P(0, 8, t)); Y.cal.rotation.x = .08 * Math.sin(t * 3.3);
       S.pls.forEach((d, i) => { d.pg.rotation.z = .03 * Math.sin(t * 2 + i);
@@ -385,10 +395,10 @@ window.STORY = function (K) {
     Wd.fixed.push(S.B, Q); Wd.occ = []; Wd.center = [0, .8]; Wd.noQ = true;
     Wd.mustSee = [{ g: S.B, name: 'hook-sink', from: 5, to: 14, minW: .1 }];
     Wd.cam = cuts([
-      [3.5, V(pullOut, [0, .68, -1.9], 3.5, [4.9, 5.7], [.2, .5], [3, -3], [42, 42], 41)],
-      [4, V(orbitShot, [0, .75, -1.6], 4, [5.6, 5.4], [.7, .75], [-6, 5], [42, 42], 42)],
-      [3.5, V(pushIn, [0, .7, -1.5], 3.5, [5.2, 4.7], [.8, .65], [4, -4], [42, 41], 43, [1.8])],
-      [3, V(pullOut, [0, .7, -1.6], 3, [5.2, 5.8], [.6, .75], [-4, 4], [42, 43], 44)]]);
+      [3.5, V(pullOut, [0, .7, -1.9], 3.5, [6.3, 6.5], [1.0, 1.4], [3, -3], [42, 42], 41)],
+      [4, V(orbitShot, [0, .75, -1.6], 4, [5.6, 5.4], [1.8, 1.9], [-6, 5], [42, 42], 42)],
+      [3.5, V(pushIn, [0, .7, -1.5], 3.5, [5.2, 4.7], [1.9, 1.7], [4, -4], [42, 41], 43, [1.8])],
+      [3, V(pullOut, [0, .7, -1.6], 3, [5.2, 5.8], [1.6, 1.8], [-4, 4], [42, 43], 44)]]);
     return Wd;
   }
 
@@ -418,27 +428,27 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 2 (14, bad): the sponge slides toward the sink; a barrier drops on the floor between them; cross; tag
   function s2(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { win: [-.4, 1.9], hs: 1.1 });
+    const Wd = mkWorld({}); const Y = room(Wd, { win: [-.4, 1.5], hs: 1.1 });
     LAY(Y, -2.2, -.6);
-    const S = makeSink(Wd, 3.4, -1.97, 1.0, 1.3);
-    const BR = mkG(Wd, [0, 0, 0]); const bar = makeStand(BR, [1.75, 0, -1.25], .9);
+    const S = makeSink(Wd, 3.4, -1.97, 1.5, 1.3);
+    const BR = mkG(Wd, [0, 0, 0]); const bar = makeStand(BR, [1.95, 0, -1.25], 1.1);
     const arr = [0, 1, 2, 3].map(() => { const a = flat([[-.1, .1], [.12, 0], [-.1, -.1]], 0xf2c230); a.rotation.x = -PI / 2; Wd.add(a); return a; });
     const { CX, SK } = crossAt(Wd), TK = T2(Wd, .7, 'כלים', REDP, .3);
     Wd.on(t => {
       sunSet(Y, t);
-      const sl = sm(P(.8, 3.4, t)); Y.sp.position.x = lerp(-.6, .6, sl) - (t > 3.5 ? .05 * Math.max(0, 1 - (t - 3.5) * 2) : 0);
+      const sl = sm(P(.2, 1.4, t)); Y.sp.position.x = lerp(-.6, .7, sl) - (t > 1.5 ? .05 * Math.max(0, 1 - (t - 1.5) * 2) : 0);
       Y.sp.rotation.z = -.05 * Math.sin(sl * PI);
-      arr.forEach((a, i) => { const u = (((t * .5 + i / 4) % 1) + 1) % 1; a.visible = t > .6 && t < 3.9; a.position.set(lerp(-.2, 1.3, u), .05, -.55); a.scale.setScalar(Math.max(.001, Math.sin(u * PI))); });
-      const d = sm(P(3.0, 3.7, t)); bar.scale.y = Math.max(.001, d); bar.visible = t > 3.0; bar.rotation.z = .025 * Math.sin(t * 9) * (t > 3.7 && t < 5.7 ? 1 : 0);
+      arr.forEach((a, i) => { const u = (((t * .5 + i / 4) % 1) + 1) % 1; a.visible = t > .2 && t < 1.8; a.position.set(lerp(-.2, 1.3, u), .05, -.55); a.scale.setScalar(Math.max(.001, Math.sin(u * PI))); });
+      const d = sm(P(1.0, 1.5, t)); bar.scale.y = Math.max(.001, d); bar.visible = t > 1.0; bar.rotation.z = .025 * Math.sin(t * 9) * (t > 1.5 && t < 3.5 ? 1 : 0);
       S.pls.forEach((dsh, i) => { dsh.pg.rotation.z = .03 * Math.sin(t * 2 + i); });
-      crossTag(Wd, CX, SK, null, t, 3.7, [-.02, .44]);
-      TK.set([3.4, 1.85, -1.7], popE(P(1.4, 2.1, t)) * (1 + .05 * Math.sin(t * 4)), 0, 1);
-      eyes(Y, t, { smile: t > 3.7 ? -.6 : .3, look: [.8, -.1], surprise: t > 3.7 && t < 9 ? 1 : 0, talk: t > 6 && t < 12 ? .35 * talkAmt(t, 81) : 0 },
-        { smile: t > 3.7 ? -.5 : .3, look: [.9, -.1], surprise: t > 3.7 && t < 9 ? 1 : 0, talk: t > 1 && t < 3.7 ? .35 * talkAmt(t, 82) : 0 });
+      crossTag(Wd, CX, SK, null, t, 1.6, [.12, .42]);
+      TK.set([2.0, 1.3, -1.5], popE(P(.5, 1.2, t)) * (1 + .05 * Math.sin(t * 4)), 0, 1);
+      eyes(Y, t, { smile: t > 1.6 ? -.6 : .3, look: [.8, -.1], surprise: t > 1.6 && t < 7 ? 1 : 0, talk: t > 4 && t < 12 ? .35 * talkAmt(t, 81) : 0 },
+        { smile: t > 1.6 ? -.5 : .3, look: [.9, -.1], surprise: t > 1.6 && t < 7 ? 1 : 0, talk: t > .3 && t < 1.6 ? .35 * talkAmt(t, 82) : 0 });
     });
-    Wd.fixed.push(S.B, BR); Wd.mustSee = [{ g: S.B, name: 's2-sink', from: 0, to: 14, minW: .12 }, { g: BR, name: 's2-barrier', from: 4.0, to: 14, minW: .1 }];
+    Wd.fixed.push(S.B, BR); Wd.mustSee = [{ g: S.B, name: 's2-sink', from: 0, to: 14, minW: .12 }, { g: BR, name: 's2-barrier', from: 1.7, to: 14, minW: .1 }];
     Wd.occ = []; Wd.center = [.5, .8];
-    Wd.cam = camHi(.5, .75, 120, [4.5, 4, 3, 2.5], .8, 6.4);
+    Wd.cam = camHi(.9, .75, 120, [4.5, 4, 3, 2.5], 2.0, 6.4);
     return Wd;
   }
 
@@ -446,13 +456,14 @@ window.STORY = function (K) {
   function s3(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [2.3, 1.85] });
     LAY(Y, .5, 2.5);
-    const CB = board(Wd, -2.4, .75, .9, 1.05);                     // measured backing board behind the candle
+    const CB = board(Wd, -2.4, .62, 1.0, .85);                     // measured backing board behind the candle
     const CG = mkG(CB, [-2.4, .03, -1.5]);
-    cy(CG, .22, .26, .05, 0xc9a24a, [0, .025, 0]); cy(CG, .15, .12, .1, 0xc9a24a, [0, .1, 0]); cy(CG, .08, .08, .76, 0xf7efd8, [0, .53, 0]);
-    bx(CG, .012, .07, .012, 0x2b2b2b, [0, .94, 0]);
-    const fl = mkG(CG, [0, 1.0, .02]); const f1 = dropMesh(fl, 1.9, 0xff9a2a, [0, 0, 0]); const f2 = dropMesh(fl, 1.0, 0xffe36a, [0, .02, .004]);
-    const gl = glowDisc(.5, 0xffd86a, [-2.4, 1.15, -1.45]); Wd.add(gl);
-    const SP = sparks(Wd, [-2.4, 1.15, -1.4], .3);
+    cy(CG, .34, .3, .06, 0x8fb4cc, [0, .03, 0]); cy(CG, .4, .34, .2, 0xb9dcef, [0, .16, 0]); cy(CG, .33, .33, .02, 0x6f98b0, [0, .27, 0]);   // wide low glass cup: base, wall, dark inner rim
+    cy(CG, .15, .15, .44, 0xf7efd8, [0, .31, 0]); cy(CG, .15, .15, .02, 0xe8dcb8, [0, .54, 0]);                                              // short thick candle standing inside
+    bx(CG, .015, .06, .015, 0x2b2b2b, [0, .58, 0]);
+    const fl = mkG(CG, [0, .62, .02]); const f1 = dropMesh(fl, 1.1, 0xff9a2a, [0, 0, 0]); const f2 = dropMesh(fl, .6, 0xffe36a, [0, .015, .004]);
+    const gl = glowDisc(.5, 0xffd86a, [-2.4, .75, -1.45]); Wd.add(gl);
+    const SP = sparks(Wd, [-2.4, .75, -1.4], .3);
     const TB = makeTimeBar(Wd, -1.2, 1.0, .55, .24);
     const CK = noShadow(mark3d(Wd, 'check', .45)), TG = T2(Wd, .5, 'קל', GREENP, .3);
     Wd.on(t => {
@@ -473,13 +484,13 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16, good): the clock hand passes the top mark; water runs in the sink; the plates turn clean one by one; check; tags
   function s4(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [2.3, 1.85] });
-    LAY(Y, .6, 2.6);
+    LAY(Y, .5, 2.8);
     const CL = makeClock(Wd, -2.95, 1.45, .45);
-    const S = makeSink(Wd, -1.3, -1.97, 1.3, 1.85);
-    makeTap(S.B, [-1.3, 1.75, WZ + .02], 0x2f6ad0);
-    const st = makeStream(S.B, [-1.3, 1.34, -1.965], .4), sl = makeStream(S.B, [-1.3, 1.34, -1.965], .55), sr = makeStream(S.B, [-1.3, 1.34, -1.965], .55);
+    const S = makeSink(Wd, -1.3, -1.97, 1.7, 1.6);
+    makeTap(S.B, [-1.3, 1.3, WZ + .02], 0x2f6ad0);
+    const st = makeStream(S.B, [-1.3, 1.11, -1.965], .52), sl = makeStream(S.B, [-1.3, 1.11, -1.965], .3), sr = makeStream(S.B, [-1.3, 1.11, -1.965], .3);
     sl.g.rotation.z = -.55; sr.g.rotation.z = .55;
-    const SPK = [0, 1, 2].map(i => sparks(Wd, [-1.3 + (i - 1) * .38, .98, -1.8], .22));
+    const SPK = S.cs.map(c => sparks(Wd, [c[0], c[1] + .22, -1.75], .2));
     const CK = noShadow(mark3d(Wd, 'check', .45)), TA = T2(Wd, .6, 'אחר', GREENP, .3), TH = T2(Wd, .65, 'חצות', BLUEP, .3);
     Wd.on(t => {
       sunSet(Y, t);
@@ -488,7 +499,7 @@ window.STORY = function (K) {
       const order = [1, 0, 2];                                       // pls = [right(+dx), middle, left(-dx)]; clean order: middle, right, left
       S.pls.forEach((d, i) => { d.pg.rotation.z = .02 * Math.sin(t * 2 + i); const k = 1 - P(4.5 + order.indexOf(i) * 3, 6 + order.indexOf(i) * 3, t);
         d.spots.forEach(q => { q.visible = k > .02; q.scale.setScalar(Math.max(.001, k)); }); });
-      SPK.forEach((s, i) => sparkUp(s, t, 6 + order.indexOf(i) * 3, 9.5 + order.indexOf(i) * 3));
+      SPK.forEach((s, i) => sparkUp(s, t, 6 + order.indexOf(i) * 3, 8.5 + order.indexOf(i) * 3));
       checkAt(Wd, CK, TA, t, 3.6, [-.02, .44, -2.1, 1.95]);
       TH.set([-3.0, 2.15, -1.7], popE(P(1.0, 1.7, t)) * (1 + .05 * Math.sin(t * 3)), 0, 1);
       goodEyes(Y, t, 3.6, -.9);
@@ -496,7 +507,7 @@ window.STORY = function (K) {
     Wd.fixed.push(CL.B, S.B);
     Wd.mustSee = [{ g: CL.B, name: 's4-clock', from: 0, to: 16, minW: .1 }, { g: S.B, name: 's4-sink', from: 0, to: 16, minW: .12 }];
     Wd.occ = []; Wd.center = [-.45, .8];
-    Wd.cam = camHi(-.3, .85, 140, [5, 4, 4, 3], .75, 6.2);
+    Wd.cam = camHi(-.5, .85, 140, [5, 4, 4, 3], 2.0, 6.2);
     return Wd;
   }
 
@@ -506,9 +517,9 @@ window.STORY = function (K) {
     LAY(Y, .6, 2.6); Y.cal.scale.setScalar(.8);
     const CL = makeClock(Wd, -2.95, 1.45, .45);
     const PB = board(Wd, -1.45, 1.2, 1.3, 1.9);
-    makeTap(PB, [-1.45, 1.85, WZ + .02], 0x2f6ad0);
+    makeTap(PB, [-1.45, 1.6, WZ + .02], 0x2f6ad0);
     const pl = makePlate(PB, [-1.45, .03, -1.9]); pl.g.scale.setScalar(1.25);
-    const st = makeStream(PB, [-1.45, 1.435, -1.965], .42);
+    const st = makeStream(PB, [-1.45, 1.415, -1.965], .42);
     const runs = [0, 1, 2].map(i => dropMesh(PB, .8, 0x2f8fe0, [-1.45 + (i - 1) * .2, .7, -1.8]));
     const cg = glowDisc(.8, 0xffe36a, [.35, 1.75, -2.12]); Wd.add(cg);
     const CK = noShadow(mark3d(Wd, 'check', .45)), TQ = T2(Wd, .7, 'לצורך', GREENP, .3), TZ = T2(Wd, .6, 'צורך', GREENP, .3);
@@ -536,7 +547,9 @@ window.STORY = function (K) {
     const Wd = mkWorld({}); const Y = room(Wd, { win: [2.5, 1.9] });
     LAY(Y, .7, 2.7);
     const CL = makeClock(Wd, -3.0, 1.45, .45), TB = makeTimeBar(Wd, -1.75, 1.3, 1.1, .26);
-    const stop = face2(TB.B, .03, .4, 0xd33b3b, [-1.75 + .55 - 1.1 * .22, 1.3, WZ + .03]);
+    const stx = -1.75 + .55 - 1.1 * .2 - .05;
+    const stop = mkG(TB.B, [stx, 1.3, WZ + .03]);
+    bx(stop, .1, .5, .05, 0xd33b3b, [0, 0, 0]); bx(stop, .12, .06, .06, 0xffffff, [0, .12, 0]); bx(stop, .12, .06, .06, 0xffffff, [0, -.12, 0]);
     const SB = board(Wd, -1.98, .62, 1.6, .8);                      // measured backing board behind the suitcase and the book
     const SC = mkG(SB, [-2.3, .03, -1.5]);
     bx(SC, .8, .52, .22, 0x8a5a30, [0, .29, 0]); bx(SC, .74, .46, .03, 0xa8743c, [0, .29, .12]);
@@ -553,7 +566,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       sunSet(Y, t);
       CL.set(18 + 18 * P(0, 13, t)); CL.MK.scale.setScalar(1 + .1 * Math.sin(t * 4));
-      TB.set(.22 * sm(P(2.0, 5.0, t))); stop.scale.y = 1 + (t > 5 ? .12 * Math.sin(t * 5) : 0);
+      TB.set(.2 * sm(P(2.0, 4.0, t))); stop.scale.y = 1 + (t > 5 ? .12 * Math.sin(t * 5) : 0);
       SC.rotation.z = .02 * Math.sin(t * 3); BK.rotation.z = -.08 + .02 * Math.sin(t * 3 + 1);
       checkAt(Wd, CK, TZ, t, 3.6, [-.02, .44, -1.75, 1.75]);
       TQ.set([-.65, 1.35, -1.7], popE(P(1.4, 2.1, t)) * (1 + .05 * Math.sin(t * 3)), 0, 1);
@@ -573,7 +586,7 @@ window.STORY = function (K) {
     const RK = mkG(Wd, [-3.0, .88, -1.3]);
     bx(RK, .95, .05, .4, 0x8a8f98, [0, .025, 0]);
     [-.34, -.17, 0, .17, .34].forEach(x => bx(RK, .015, .26, .015, 0x777d86, [x, .17, .06]));
-    [-.26, 0, .26].forEach((x, i) => { const d = makeDish(RK, [x, .03, -.02 + i * .03], 1.0, -.12); d.spots.forEach(q => { q.visible = false; }); });
+    [-.26, 0, .26].forEach((x, i) => { const d = makeDish(RK, [x, .24, -.02 + i * .03], 1.0, -.12); d.spots.forEach(q => { q.visible = false; }); });
     const sp = sparks(Wd, [-3.0, 1.45, -1.1], .45);
     Wd.on(t => {
       Y.win.sun.position.y = Math.max(-.1, .18 - .018 * t);
