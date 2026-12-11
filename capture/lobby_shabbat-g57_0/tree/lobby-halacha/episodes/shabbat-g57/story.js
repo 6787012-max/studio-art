@@ -382,102 +382,82 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  // faceless copies that go onto the urn (no face on anything that sits on the urn)
-  const mkSepCopy = Wd => { const g = new THREE.Group(); Wd.add(g); sepParts(g); ghost(g, 0, .2, .45, 1.0, .14); return g; };
-  const mkTrayCopy = Wd => { const g = new THREE.Group(); Wd.add(g); trayParts(g, { big: 1, rh: .11, py: .06, rim: 0x4d5663, rimt: 0x6a7482, fl1: 0x343a44, fl2: 0x262b33 }); g.scale.setScalar(1.15); ghost(g, 0, .1, .45, 1.0, .18); return g; };
-  // wall diagram of the layers: urn at the bottom / blue stop line / separator / tray with three pastries (flat, outlined)
-  function mkLayers(Wd, x, y, s) {
+  // wall diagram of the layers (flat, on a wall-material plate): urn outline at the bottom / blue separator layer slides onto its top and glows / tray outline with three pastry outlines settles onto it / warm wave lines
+  const INKC = 0x2b2b33;
+  function mkWallStack(Wd, x, y, s) {
     const g = new THREE.Group(); g.position.set(x, y, WZ + .02); g.scale.setScalar(s); Wd.add(g);
-    ghost(g, 0, -.13, .05, 1.3, 1.1); plate(g, 1.5, 1.3);
-    const INKC = 0x2b2b33;
-    const U = new THREE.Group(); U.position.set(0, -.42, 0); g.add(U);   // layer 1: the urn
-    part(U, rect(.6, .5), INKC, 0, 0, 0); part(U, rect(.56, .46), SILV, 0, .01, .004); part(U, rect(.68, .08), BLK, 0, -.25, .008); part(U, rect(.07, .07), RED, -.14, -.03, .012);
-    const BLn = new THREE.Group(); BLn.position.set(0, -.08, 0); g.add(BLn);   // layer 2: the blue stop line
-    const bl = part(BLn, rect(1.15, .05), BLU, 0, 0, .01); bl.material = new THREE.MeshBasicMaterial({ color: BLU, side: THREE.DoubleSide, transparent: true });
-    const SPl = new THREE.Group(); SPl.position.set(0, .06, 0); g.add(SPl);   // layer 3: the separator (flat plate on short legs)
-    part(SPl, rect(1.08, .09), INKC, 0, 0, 0); part(SPl, rect(1.04, .06), 0xdde3ee, 0, 0, .004);
-    for (const lx of [-.46, .46]) part(SPl, rect(.07, .07), INKC, lx, -.07, 0);
-    const TRl = new THREE.Group(); TRl.position.set(0, .3, 0); g.add(TRl);   // layer 4: the tray with three pastries
-    part(TRl, rect(1.16, .22), INKC, 0, 0, 0); part(TRl, rect(1.12, .18), 0xdfe4ec, 0, 0, .004); part(TRl, rect(1.04, .1), 0x6d7683, 0, .03, .008);
-    [-.34, 0, .34].forEach(px => { const m = part(TRl, new THREE.CircleGeometry(.1, 20), 0xd8923a, px, .12, .012); m.scale.set(1.4, .75, 1); });
-    const upd = (t, a, b, c, d) => {
-      const sc = (o, k) => { o.scale.setScalar(Math.max(.001, k)); o.visible = k > .01; };
-      sc(U, a); bl.material.opacity = cl(b, 0, 1) * (.75 + .25 * Math.sin(t * 6)); BLn.visible = b > .01; BLn.scale.set(Math.max(.001, b), 1, 1); sc(SPl, c); sc(TRl, d);
-      TRl.position.y = .3 + .02 * Math.sin(t * 3) * d;
+    ghost(g, 0, 0, .05, 1.3, 1.1); plate(g, 1.5, 1.3);
+    const U = new THREE.Group(); U.position.set(0, -.4, 0); g.add(U);   // the urn outline (top edge at y -.15)
+    part(U, rect(.62, .5), INKC, 0, 0, 0); part(U, rect(.56, .44), SILV, 0, 0, .004); part(U, rect(.7, .08), BLK, 0, -.26, .008); part(U, rect(.07, .07), RED, -.14, -.04, .012); part(U, rect(.05, .26), 0x9fd8ff, .17, 0, .01);
+    const glow = part(g, rect(1.3, .26), BLU, 0, -.07, .002); glow.material = new THREE.MeshBasicMaterial({ color: 0x4a8aff, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    const SPl = new THREE.Group(); g.add(SPl);   // the blue separator layer (flat plate)
+    part(SPl, rect(1.1, .1), INKC, 0, 0, 0); const sb = part(SPl, rect(1.05, .065), BLU, 0, 0, .004);
+    const TRl = new THREE.Group(); g.add(TRl);   // the tray outline with three pastry outlines
+    part(TRl, rect(1.16, .24), INKC, 0, 0, 0); part(TRl, rect(1.12, .2), 0xdfe4ec, 0, 0, .004); part(TRl, rect(1.04, .1), 0x6d7683, 0, .03, .008);
+    [-.34, 0, .34].forEach(px => { const o = part(TRl, new THREE.CircleGeometry(.12, 20), INKC, px, .15, .012); o.scale.set(1.4, .8, 1); const m = part(TRl, new THREE.CircleGeometry(.1, 20), 0xe8a040, px, .15, .016); m.scale.set(1.4, .8, 1); });
+    const wv = []; for (let j = 0; j < 3; j++) { const w = new THREE.Group(); g.add(w); const ms = []; for (let i = 0; i < 5; i++) { const m = part(w, rect(.045, .1), j % 2 ? ORG : 0xff7a3a, 0, i * .09, .02); m.material = new THREE.MeshBasicMaterial({ color: j % 2 ? ORG : 0xff7a3a, side: THREE.DoubleSide, transparent: true }); ms.push(m); } wv.push({ w, ms, x: -.35 + j * .35, ph: j / 3 }); }
+    const upd = (t, a, b, c, d, e) => {
+      U.scale.setScalar(Math.max(.001, a)); U.visible = a > .01;
+      const ub = sm(cl(b, 0, 1)); SPl.visible = b > .01; SPl.position.set(lerp(1.0, 0, ub), -.1 + .12 * Math.sin(PI * ub), 0); SPl.rotation.z = .08 * Math.sin(PI * ub);
+      glow.material.opacity = .3 * cl(c, 0, 1) * (.7 + .3 * Math.sin(t * 6)); sb.material.color.set(BLU).lerp(new THREE.Color(0x6aa6ff), cl(c, 0, 1) * (.5 + .5 * Math.sin(t * 6)));
+      const ud = sm(cl(d, 0, 1)); TRl.visible = d > .01; TRl.position.set(lerp(1.0, 0, ud), .06 + .5 * (1 - ud) + .06 * Math.sin(PI * ud) + .015 * Math.sin(t * 3) * ud, 0);
+      wv.forEach(o => { o.w.visible = e > .01; o.ms.forEach((m, i) => { const f = ((t * .5 + o.ph + i * .17) % 1); m.position.set(o.x + .035 * Math.sin(i * 1.5 + t * 4), .3 + f * .35, .02); m.material.opacity = Math.sin(PI * f) * .9 * cl(e, 0, 1); }); });
     };
-    upd(0, 0, 0, 0, 0);
+    upd(0, 0, 0, 0, 0, 0);
     return { g, upd };
   }
+  const DX = 2.6, DY = 1.2, DS = 1.1;   // wall diagram: to the right of the heroes, behind and above the urn
 
-  // ---------------------------------------------------------------- 5. BEAT 72-86 (good): a FACELESS copy of the separator slides onto the urn lid; blue stop line; green check; tags "עוד" "כלי"
+  // ---------------------------------------------------------------- 5. BEAT 72-86 (good): wall diagram: urn outline, blue separator layer slides on and glows; green check; tags "עוד" "כלי"
   function s5(dur) {
-    const Wd = kWf(); const S = mkBase(Wd); const SC = mkSepCopy(Wd);
-    const BL = new THREE.Group(); BL.position.set(UX, L0 + UH - .03, HZ0); Wd.add(BL); const bm = [];
-    for (const z of [-.4, .4]) bm.push(part(BL, new THREE.BoxGeometry(1.1, .035, .035), BLU, 0, 0, z));
-    for (const x of [-.53, .53]) bm.push(part(BL, new THREE.BoxGeometry(.035, .035, .8), BLU, x, 0, 0));
-    bm.forEach(m => { m.material.transparent = true; }); const blg = glowAt(BL, 1.9, 0x4a8aff, .01);
+    const Wd = kWf(); const S = mkBase(Wd, L0, { sx: -1.5 }); const D = mkWallStack(Wd, DX, DY, DS);
     const ck = mark3d(Wd, 'check', .5), tN = tag2(Wd, 'עוד', 'כלי', 'blue');
-    const FROM = [UX + 1.5, L0 + .02, HZ0], TO = [UX, L0 + UH, HZ0];
     Wd.on(t => {
       S.pow(t, .7);
-      const u = sm(P(1.2, 4.2, t)), p = arcTo(FROM, TO, u, .5); SC.position.set(p[0], p[1], p[2]); SC.rotation.z = .08 * Math.sin(PI * u); SC.visible = t > .9;
-      const kk = P(4.3, 5.0, t); BL.visible = kk > 0; const pul = .75 + .25 * Math.sin(t * 6);
-      bm.forEach(m => m.material.opacity = Math.min(1, kk * 1.4) * pul); blg.material.opacity = .01 + .55 * Math.min(1, kk) * pul; BL.scale.setScalar(1 + .06 * Math.sin(PI * Math.min(1, kk)));
-      markSet(Wd, ck, [TX - .2, L0 + 1.1, .1], popE(P(4.6, 5.3, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
-      tN.set([TX + .4, L0 + 1.7, .1], popE(P(5.6, 6.4, t)) * (1 + .04 * Math.sin(t * 3)));
-      S.faces(t, { talk: .5 * talkAmt(t, 41), smile: .8 * sm(P(4.3, 5, t)), look: [.9, .5] }, { talk: .7 * talkAmt(t, 17), smile: 1 * sm(P(4.3, 5, t)), look: [.4, .3] });
+      S.SP.position.x = SPX + .33 * sm(P(1.5, 5, t));   // the separator hero slides a little toward the urn, stays on the counter
+      D.g.scale.setScalar(.85 + .15 * popE(P(.2, 1, t)));
+      D.upd(t, popE(P(.4, 1.4, t)), P(2.2, 4.6, t), popE(P(4.6, 5.4, t)), 0, 0);
+      markSet(Wd, ck, [DX - 1.3, DY + .1, .1], popE(P(4.8, 5.5, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
+      tN.set([DX - 1.3, DY + .4, .1], popE(P(5.8, 6.6, t)) * (1 + .04 * Math.sin(t * 3)));
+      S.faces(t, { talk: .5 * talkAmt(t, 41), smile: .8 * sm(P(4.3, 5, t)), look: [.9, .5] }, { talk: .7 * talkAmt(t, 17), smile: 1 * sm(P(4.3, 5, t)), look: [.7, .5] });
     });
-    Wd.mustSee = [{ g: BL, name: 'stop line', from: 5, to: 14, minW: .1 }, { g: SC, name: 'separator copy on urn', from: 4.4, to: 14, minW: .1 }, { g: S.UR, name: 'urn', from: 1, to: 14, minW: .08 }];
-    ghost(BL, 0, -.005, .45, 1.2, .05);
-    finish(Wd, S, [tN.a.g, tN.b.g, ck.g], [BL, SC]);
-    Wd.cam = shots([4.6, 4.7, 4.7], 4.8, 4.4, 4.0, -.2, 21, .75);
+    Wd.mustSee = [{ g: D.g, name: 'wall diagram', from: 2, to: 14, minW: .18 }];
+    finish(Wd, S, [tN.a.g, tN.b.g, ck.g], [D.g]);
+    Wd.cam = shots([4.6, 4.7, 4.7], 4.1, 3.9, 3.6, .65, 21, .8);
     return Wd;
   }
 
-  // ---------------------------------------------------------------- 6. BEAT 86-100 (good): a FACELESS copy of the pastry tray settles onto the separator copy on the urn; wall diagram of the layers; warm waves; green check; tag "מפסיק"
+  // ---------------------------------------------------------------- 6. BEAT 86-100 (good): on the diagram the tray with three pastries settles onto the separator layer; warm waves; green check; tag "מפסיק"
   function s6(dur) {
-    const Wd = kWf(); const S = mkBase(Wd); const SC = mkSepCopy(Wd), TC = mkTrayCopy(Wd);
-    SC.position.set(UX, L0 + UH, HZ0);
-    const waves = [];
-    for (let j = 0; j < 6; j++) { const w = new THREE.Group(); Wd.add(w); const ms = []; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.11, .028, .02), flat(j % 2 ? ORG : 0xff7a3a)); m.material.transparent = true; w.add(m); ms.push(m); } waves.push({ w, ms, c: j < 3 ? -.95 : .95, ph: (j % 3) / 3 }); }
+    const Wd = kWf(); const S = mkBase(Wd, L0, { spx: SPX + .33 }); const D = mkWallStack(Wd, DX, DY, DS);
     const ck = mark3d(Wd, 'check', .5), tN = tag(Wd, 'מפסיק', 'green', .72);
-    const FROM = [UX + 1.6, L0 + .02, HZ0], TO = [UX, L0 + UH + SPH, HZ0];
     Wd.on(t => {
       S.pow(t, .7); S.sign.visible = false;
-      const u = sm(P(1.2, 4.6, t)), p = arcTo(FROM, TO, u, .7); TC.position.set(p[0], p[1], p[2]); TC.rotation.z = -.06 * Math.sin(PI * u); TC.visible = t > .9;
-      const wk = sm(P(5, 6, t));
-      waves.forEach((o, j) => {
-        const f = ((t * .3 + o.ph) % 1), y0 = L0 + UH + SPH + .1 + f * .8; o.w.visible = wk > .01;
-        o.ms.forEach((m, i) => { m.position.set(UX + o.c + (i - 3) * .09, y0 + .04 * Math.sin(i * 1.6 + t * 4 + j), HZ0 + .1); m.material.opacity = Math.sin(PI * f) * .85 * wk; });
-      });
-      markSet(Wd, ck, [UX + 1.35, L0 + 1.0, .1], popE(P(4.8, 5.5, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
-      tN.set([UX + 1.25, L0 + 1.9, .1], popE(P(5.8, 6.6, t)) * (1 + .04 * Math.sin(t * 3)));
-      S.faces(t, { talk: .6 * talkAmt(t, 41), smile: 1 * sm(P(4.5, 5.3, t)), look: [.7, .4] }, { talk: .3 * talkAmt(t, 17), smile: .8 * sm(P(4.5, 5.3, t)), look: [.7, .4] });
+      D.upd(t, 1, 1, 1, P(1.2, 4.2, t), sm(P(4.8, 5.8, t)));
+      markSet(Wd, ck, [DX - 1.3, DY + .1, .1], popE(P(5, 5.7, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
+      tN.set([DX - 1.3, DY + .4, .1], popE(P(5.8, 6.6, t)) * (1 + .04 * Math.sin(t * 3)));
+      S.faces(t, { talk: .6 * talkAmt(t, 41), smile: 1 * sm(P(4.5, 5.3, t)), look: [.7, .5] }, { talk: .3 * talkAmt(t, 17), smile: .8 * sm(P(4.5, 5.3, t)), look: [.7, .5] });
     });
-    Wd.mustSee = [{ g: S.UR, name: 'urn', from: 1, to: 14, minW: .08 }, { g: SC, name: 'separator copy on urn', from: 4.8, to: 14, minW: .1 }, { g: TC, name: 'tray copy on urn', from: 4.8, to: 14, minW: .1 }];
-    finish(Wd, S, [tN.g, ck.g], [SC, TC]);
-    Wd.cam = cuts([
-      [4.6, HH(punch(truck([.1, .8, -.3], { dur: 4.6, dist0: 5.0, dist1: 4.8, h0: 2.4, h1: 2.3, a0: -5, a1: 4, fov0: 42, fov1: 42, shift: [.4, 0, 0] }), [1.8]), 25)],
-      [4.7, HH(pushIn([.25, .85, -.3], { dur: 4.7, dist0: 4.6, dist1: 4.4, h0: 2.3, h1: 2.1, a0: 6, a1: -3, fov0: 42, fov1: 42 }), 26)],
-      [4.7, HH(insert([.3, .9, -.3], { dur: 4.7, dist0: 4.3, dist1: 4.1, h0: 2.1, h1: 2.0, a0: -4, a1: 3, fov0: 40, fov1: 40 }), 27)]
-    ]);
-   return Wd;
+    Wd.mustSee = [{ g: D.g, name: 'wall diagram', from: 2, to: 14, minW: .18 }];
+    finish(Wd, S, [tN.g, ck.g], [D.g]);
+    Wd.cam = shots([4.6, 4.7, 4.7], 4.1, 3.9, 3.6, .65, 25, .8);
+    return Wd;
   }
 
-  // ---------------------------------------------------------------- ANSWER 100-120: the faceless stack stays on the urn; both heroes smile on the counter beside it; sign "שבת"; no cross
+  // ---------------------------------------------------------------- ANSWER 100-120: the finished diagram stays on the wall; both heroes smile on the counter; the urn stands alone
   function answerBg(dur) {
     const LIFT = 1.15;
-    const Wd = kWf(); const S = mkBase(Wd, LIFT, { tx: -1.7, spx: -.55, ux: 1.7, sx: .55, sy: .9 });
+    const Wd = kWf(); const S = mkBase(Wd, LIFT, { tx: -1.7, spx: -.55, ux: 1.0, sx: -.4, sy: 1.5 });
     const rb = box(2.5, .12, 1.0, DWOOD); rb.position.set(-1.15, LIFT + .06, HZ0); Wd.add(rb); S.TR.position.y = LIFT + .12; S.SP.position.y = LIFT + .12;   // a low wooden board under the two heroes
-    const SC = mkSepCopy(Wd), TC = mkTrayCopy(Wd); SC.position.set(1.7, LIFT + UH, HZ0); TC.position.set(1.7, LIFT + UH + SPH, HZ0); TC.scale.setScalar(1.0);
+    const D = mkWallStack(Wd, 2.7, 2.3, .8); D.upd(0, 1, 1, 1, 1, 1);
     ghost(S.TR, 0, .26, .4, .9, .3); ghost(S.SP, 0, .26, .41, .9, .3);
     Wd.on(t => {
       S.pow(t, .5 + .1 * Math.sin(t * 2));
       S.TR.rotation.z = .035 * Math.sin(t * 1.8); S.SP.rotation.z = .03 * Math.sin(t * 1.6 + 1);
-      TC.position.y = LIFT + UH + SPH + .012 * Math.sin(t * 2);
+      D.upd(t, 1, 1, 1, 1, 1);
       S.faces(t, { talk: .25 * talkAmt(t, 41), smile: 1, look: [.3, 0] }, { talk: .25 * talkAmt(t, 62), smile: 1, look: [-.3, 0] });
     });
-    finish(Wd, S, [], [SC, TC]); Wd.mustSee = [{ g: S.TR, name: 'tray', from: 1, to: 20, minW: .06 }, { g: S.SP, name: 'separator', from: 1, to: 20, minW: .06 }, { g: TC, name: 'stack on urn', from: 1, to: 20, minW: .04 }]; Wd.ansD = 6.4;
+    finish(Wd, S, [], [D.g]); Wd.mustSee = [{ g: S.TR, name: 'tray', from: 1, to: 20, minW: .06 }, { g: S.SP, name: 'separator', from: 1, to: 20, minW: .06 }, { g: D.g, name: 'wall diagram', from: 1, to: 20, minW: .12 }]; Wd.ansD = 6.4;
     Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: .3, h1: .5, a0: 8, a1: -6, fov0: 42, fov1: 42, ease: 'out' }), 28)]]);
     return Wd;
   }
