@@ -137,15 +137,14 @@ window.STORY = function (K) {
       }
     });
   }
-  // the separator: a flat upside-down metal tray (flat top plate, aprons) standing on four short legs = a tray stand, silver, wider than the urn lid
+  // the separator: a thick flat upside-down metal tray = a low wide slab with a rim edge, no legs
   function sepParts(par) {
     const C1 = 0xdde3ee, C2 = 0xb4bccb;
-    par.add(box(1.0, .04, .76, C1, { pos: [0, .30, 0] }));
-    par.add(box(1.0, .16, .04, C2, { pos: [0, .22, .36] })); par.add(box(1.0, .16, .04, C2, { pos: [0, .22, -.36] }));
-    par.add(box(.04, .16, .68, C2, { pos: [-.48, .22, 0] })); par.add(box(.04, .16, .68, C2, { pos: [.48, .22, 0] }));
-    par.add(box(1.06, .025, .82, 0xf0f3f8, { pos: [0, .338, 0] }));
-    for (const x of [-.44, .44]) for (const z of [-.32, .32]) { par.add(box(.07, .15, .07, 0x7d8696, { pos: [x, .075, z] })); par.add(box(.1, .02, .1, 0x5e6675, { pos: [x, .01, z] })); }
-    for (const z of [-.2, .2]) par.add(box(.8, .012, .03, 0x8f98a8, { pos: [0, .356, z], ink: false }));
+    par.add(box(1.0, .24, .76, C2, { pos: [0, .12, 0] }));
+    par.add(box(1.08, .045, .84, C1, { pos: [0, .262, 0] }));
+    par.add(box(1.08, .14, .03, 0xf0f3f8, { pos: [0, .09, .395] }));
+    par.add(box(.03, .14, .84, 0xf0f3f8, { pos: [-.525, .09, 0] })); par.add(box(.03, .14, .84, 0xf0f3f8, { pos: [.525, .09, 0] }));
+    for (const z of [-.2, .2]) par.add(box(.8, .012, .03, 0x8f98a8, { pos: [0, .292, z], ink: false }));
   }
   // the urn (a prop, no face): black base, tall steel cylinder, flat lid, tap, water gauge, red power light, cable to a wall socket
   function urnParts(par, Wd) {
@@ -173,7 +172,7 @@ window.STORY = function (K) {
     const TR = new THREE.Group(); TR.position.set(tx, L, HZ0); Wd.add(TR); trayParts(TR);
     const trF = face(Wd, { w: .3, parent: TR, pos: [0, .095, .405], seed: 41 });
     const SP = new THREE.Group(); SP.position.set(spx, L + (o.sepOn ? UH : 0), HZ0); Wd.add(SP); sepParts(SP);
-    const spF = face(Wd, { w: .28, parent: SP, pos: [0, .22, .385], seed: 58 });
+    const spF = face(Wd, { w: .28, parent: SP, pos: [0, .1, .45], seed: 58 });
     const UR = new THREE.Group(); UR.position.set(ux, L, HZ0); Wd.add(UR); const u = urnParts(UR, Wd);
     const S = { sign, TR, trF, SP, spF, UR, L, ux, tx, spx, ug: u.ug };
     S.pow = (t, k) => { u.lamp.material.color.set(0x5a1010).lerp(new THREE.Color(0xff3a2a), cl(k * (.85 + .15 * Math.sin(t * 5)), 0, 1)); u.gl.material.opacity = .01 + .7 * k * (.8 + .2 * Math.sin(t * 4)); };
@@ -238,18 +237,20 @@ window.STORY = function (K) {
     upd(0, 0);
     return { g, upd };
   }
-  // wall diagram 2b: a pot standing above a stove flame, with a clear gap between them
+  // wall diagram 2b: a clear pot (two side handles, lid with knob) standing above stove flames, with a visible gap
   function mkXsPot(Wd, x, y, s) {
     const g = new THREE.Group(); g.position.set(x, y, WZ + .02); g.scale.setScalar(s); Wd.add(g);
-    ghost(g, 0, 0, .05, 1.2, .9); plate(g, 1.3, 1.0);
-    part(g, rect(.9, .07), 0x2b2b33, 0, -.42, 0); part(g, rect(.1, .12), 0x2b2b33, -.36, -.34, 0); part(g, rect(.1, .12), 0x2b2b33, .36, -.34, 0);
-    part(g, rect(.7, .46), 0x2b2b33, 0, .2, 0); part(g, rect(.66, .42), 0xa0a6b4, 0, .2, .004); part(g, rect(.56, .26), 0xa8d8ff, 0, .15, .008);
-    part(g, rect(.76, .06), 0x2b2b33, 0, .46, .004); part(g, rect(.72, .04), 0xd0d6e0, 0, .46, .008);
-    const fl = [-.2, 0, .2].map(fx => flameIcon(g, fx, -.22, .3));
-    // the gap: a double arrow between the flame tips and the pot bottom
-    seg(g, [.44, -.02], [.44, -.1], .03, 0x2b2b33, .02); part(g, shp(p => { p.moveTo(-.05, .02); p.lineTo(.05, .02); p.lineTo(0, .09); p.lineTo(-.05, .02); }), 0x2b2b33, .44, -.0, .02);
-    part(g, shp(p => { p.moveTo(-.05, -.02); p.lineTo(.05, -.02); p.lineTo(0, -.09); p.lineTo(-.05, -.02); }), 0x2b2b33, .44, -.1, .02);
-    const upd = (t, k) => { fl.forEach((F, i) => { const q = Math.max(.001, k); F.scale.set(.3 * q * (1 + .05 * Math.sin(t * 7 + i)), .3 * q * (1 + .12 * Math.sin(t * 9 + i * 2)), 1); F.rotation.z = .06 * Math.sin(t * 5 + i); }); };
+    ghost(g, 0, 0, .05, 1.2, 1.1); plate(g, 1.3, 1.2);
+    part(g, rect(.9, .07), 0x2b2b33, 0, -.52, 0); part(g, rect(.1, .12), 0x2b2b33, -.36, -.44, 0); part(g, rect(.1, .12), 0x2b2b33, .36, -.44, 0);
+    for (const sx of [-1, 1]) { part(g, rect(.2, .1), 0x2b2b33, sx * .44, .26, 0); part(g, rect(.14, .05), 0xa0a6b4, sx * .44, .26, .004); }
+    part(g, rect(.74, .46), 0x2b2b33, 0, .17, 0); part(g, rect(.66, .38), 0xa0a6b4, 0, .17, .004); part(g, rect(.52, .22), 0xa8d8ff, 0, .12, .008);
+    part(g, rect(.8, .08), 0x2b2b33, 0, .43, .004); part(g, rect(.72, .05), 0xd0d6e0, 0, .43, .008);
+    part(g, rect(.2, .12), 0x2b2b33, 0, .52, .004); part(g, rect(.14, .08), 0xd0d6e0, 0, .52, .008);
+    const fl = [-.2, 0, .2].map(fx => flameIcon(g, fx, -.34, .34));
+    seg(g, [.55, -.12], [.55, -.08], .035, 0x2b2b33, .02);
+    part(g, shp(p => { p.moveTo(-.07, -.06); p.lineTo(.07, -.06); p.lineTo(0, .06); p.lineTo(-.07, -.06); }), 0x2b2b33, .55, .0, .02);
+    part(g, shp(p => { p.moveTo(-.07, .06); p.lineTo(.07, .06); p.lineTo(0, -.06); p.lineTo(-.07, .06); }), 0x2b2b33, .55, -.2, .02);
+    const upd = (t, k) => { fl.forEach((F, i) => { const q = Math.max(.001, k); F.scale.set(.34 * q * (1 + .05 * Math.sin(t * 7 + i)), .34 * q * (1 + .12 * Math.sin(t * 9 + i * 2)), 1); F.rotation.z = .06 * Math.sin(t * 5 + i); }); };
     upd(0, 0);
     return { g, upd };
   }
@@ -291,7 +292,7 @@ window.STORY = function (K) {
       qT.set([S.ux + .2, L0 + 1.45, .1], popE(P(3.5, 4.3, t)) * (1 + .09 * Math.sin(t * 4)), .08 * Math.sin(t * 3));
     });
     Wd.mustSee = [{ g: S.TR, name: 'tray', from: 3.5, to: 14, minW: .08 }, { g: S.UR, name: 'urn', from: 3.5, to: 14, minW: .08 }];
-    ghost(S.TR, 0, .2, .4, .9, .4); ghost(S.SP, 0, .2, .41, .9, .36);
+    ghost(S.TR, 0, .2, .4, .9, .4); ghost(S.SP, 0, .2, .42, .9, .3); 
     finish(Wd, S, [qT.g], []); Wd.qPos = [-.4, -.3]; Wd.qSize = .8;
     Wd.cam = cuts([
       [3, HH(pullOut([TX, L0 + .2, -.1], { dur: 3, dist0: 1.7, dist1: 3.0, h0: .15, h1: .35, a0: -8, a1: 4, fov0: 36, fov1: 40 }), 1)],
@@ -386,9 +387,13 @@ window.STORY = function (K) {
   const INKC = 0x2b2b33;
   function mkWallStack(Wd, x, y, s) {
     const g = new THREE.Group(); g.position.set(x, y, WZ + .02); g.scale.setScalar(s); Wd.add(g);
-    ghost(g, 0, 0, .05, 1.3, 1.1); plate(g, 1.5, 1.3);
-    const U = new THREE.Group(); U.position.set(0, -.4, 0); g.add(U);   // the urn outline (top edge at y -.15)
-    part(U, rect(.62, .5), INKC, 0, 0, 0); part(U, rect(.56, .44), SILV, 0, 0, .004); part(U, rect(.7, .08), BLK, 0, -.26, .008); part(U, rect(.07, .07), RED, -.14, -.04, .012); part(U, rect(.05, .26), 0x9fd8ff, .17, 0, .01);
+    ghost(g, 0, 0, .05, 1.7, 1.1); plate(g, 1.8, 1.4);
+    const U = new THREE.Group(); U.position.set(-.1, -.4, 0); g.add(U);   // the urn outline (top edge at y -.15)
+    part(U, rect(.68, .56), INKC, 0, 0, 0); part(U, rect(.56, .44), SILV, 0, 0, .004);   // thick outline, steel body
+    part(U, rect(.8, .12), INKC, 0, -.3, .006); part(U, rect(.72, .07), BLK, 0, -.3, .008);   // base
+    part(U, rect(.58, .1), INKC, 0, .3, .006); part(U, rect(.5, .05), 0xd0d6e0, 0, .3, .008); part(U, rect(.14, .08), INKC, 0, .37, .006);   // lid with knob
+    part(U, rect(.27, .13), INKC, .46, -.12, .006); part(U, rect(.2, .07), 0x555a66, .48, -.12, .008); part(U, rect(.07, .13), INKC, .56, -.17, .006); part(U, rect(.12, .07), RED, .46, -.03, .01);   // tap on the side
+    part(U, rect(.07, .07), RED, -.14, -.12, .012); part(U, rect(.06, .3), 0x9fd8ff, .17, .02, .01);
     const glow = part(g, rect(1.3, .26), BLU, 0, -.07, .002); glow.material = new THREE.MeshBasicMaterial({ color: 0x4a8aff, side: THREE.DoubleSide, transparent: true, opacity: 0 });
     const SPl = new THREE.Group(); g.add(SPl);   // the blue separator layer (flat plate)
     part(SPl, rect(1.1, .1), INKC, 0, 0, 0); const sb = part(SPl, rect(1.05, .065), BLU, 0, 0, .004);
@@ -398,23 +403,23 @@ window.STORY = function (K) {
     const wv = []; for (let j = 0; j < 3; j++) { const w = new THREE.Group(); g.add(w); const ms = []; for (let i = 0; i < 5; i++) { const m = part(w, rect(.045, .1), j % 2 ? ORG : 0xff7a3a, 0, i * .09, .02); m.material = new THREE.MeshBasicMaterial({ color: j % 2 ? ORG : 0xff7a3a, side: THREE.DoubleSide, transparent: true }); ms.push(m); } wv.push({ w, ms, x: -.35 + j * .35, ph: j / 3 }); }
     const upd = (t, a, b, c, d, e) => {
       U.scale.setScalar(Math.max(.001, a)); U.visible = a > .01;
-      const ub = sm(cl(b, 0, 1)); SPl.visible = b > .01; SPl.position.set(lerp(1.0, 0, ub), -.1 + .12 * Math.sin(PI * ub), 0); SPl.rotation.z = .08 * Math.sin(PI * ub);
+      const ub = sm(cl(b, 0, 1)); SPl.visible = b > .01; SPl.position.set(lerp(1.0, -.1, ub), -.04 + .12 * Math.sin(PI * ub), 0); SPl.rotation.z = .08 * Math.sin(PI * ub);
       glow.material.opacity = .3 * cl(c, 0, 1) * (.7 + .3 * Math.sin(t * 6)); sb.material.color.set(BLU).lerp(new THREE.Color(0x6aa6ff), cl(c, 0, 1) * (.5 + .5 * Math.sin(t * 6)));
-      const ud = sm(cl(d, 0, 1)); TRl.visible = d > .01; TRl.position.set(lerp(1.0, 0, ud), .06 + .5 * (1 - ud) + .06 * Math.sin(PI * ud) + .015 * Math.sin(t * 3) * ud, 0);
+      const ud = sm(cl(d, 0, 1)); TRl.visible = d > .01; TRl.position.set(lerp(1.0, -.1, ud), .1 + .5 * (1 - ud) + .06 * Math.sin(PI * ud) + .015 * Math.sin(t * 3) * ud, 0);
       wv.forEach(o => { o.w.visible = e > .01; o.ms.forEach((m, i) => { const f = ((t * .5 + o.ph + i * .17) % 1); m.position.set(o.x + .035 * Math.sin(i * 1.5 + t * 4), .3 + f * .35, .02); m.material.opacity = Math.sin(PI * f) * .9 * cl(e, 0, 1); }); });
     };
     upd(0, 0, 0, 0, 0, 0);
     return { g, upd };
   }
-  const DX = 2.6, DY = 1.2, DS = 1.1;   // wall diagram: to the right of the heroes, behind and above the urn
+  const DX = 2.9, DY = 1.35, DS = 1.65;   // wall diagram: to the right of the heroes, behind and above the urn
 
   // ---------------------------------------------------------------- 5. BEAT 72-86 (good): wall diagram: urn outline, blue separator layer slides on and glows; green check; tags "עוד" "כלי"
   function s5(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, L0, { sx: -1.5 }); const D = mkWallStack(Wd, DX, DY, DS);
+    const Wd = kWf(); const S = mkBase(Wd, L0, { sx: -1.75, tx: -1.25, spx: -.05 }); const D = mkWallStack(Wd, DX, DY, DS);
     const ck = mark3d(Wd, 'check', .5), tN = tag2(Wd, 'עוד', 'כלי', 'blue');
     Wd.on(t => {
       S.pow(t, .7);
-      S.SP.position.x = SPX + .33 * sm(P(1.5, 5, t));   // the separator hero slides a little toward the urn, stays on the counter
+      S.SP.position.x = -.05 + .17 * sm(P(1.5, 5, t));   // the separator hero slides a little toward the urn, stays on the counter
       D.g.scale.setScalar(.85 + .15 * popE(P(.2, 1, t)));
       D.upd(t, popE(P(.4, 1.4, t)), P(2.2, 4.6, t), popE(P(4.6, 5.4, t)), 0, 0);
       markSet(Wd, ck, [DX - 1.3, DY + .1, .1], popE(P(4.8, 5.5, t)) * (.72 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
@@ -423,13 +428,13 @@ window.STORY = function (K) {
     });
     Wd.mustSee = [{ g: D.g, name: 'wall diagram', from: 2, to: 14, minW: .18 }];
     finish(Wd, S, [tN.a.g, tN.b.g, ck.g], [D.g]);
-    Wd.cam = shots([4.6, 4.7, 4.7], 4.1, 3.9, 3.6, .65, 21, .8);
+    Wd.cam = shots([4.6, 4.7, 4.7], 5.6, 5.3, 5.0, .85, 21, .9);
     return Wd;
   }
 
   // ---------------------------------------------------------------- 6. BEAT 86-100 (good): on the diagram the tray with three pastries settles onto the separator layer; warm waves; green check; tag "מפסיק"
   function s6(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, L0, { spx: SPX + .33 }); const D = mkWallStack(Wd, DX, DY, DS);
+    const Wd = kWf(); const S = mkBase(Wd, L0, { tx: -1.25, spx: .12 }); const D = mkWallStack(Wd, DX, DY, DS);
     const ck = mark3d(Wd, 'check', .5), tN = tag(Wd, 'מפסיק', 'green', .72);
     Wd.on(t => {
       S.pow(t, .7); S.sign.visible = false;
@@ -440,17 +445,17 @@ window.STORY = function (K) {
     });
     Wd.mustSee = [{ g: D.g, name: 'wall diagram', from: 2, to: 14, minW: .18 }];
     finish(Wd, S, [tN.g, ck.g], [D.g]);
-    Wd.cam = shots([4.6, 4.7, 4.7], 4.1, 3.9, 3.6, .65, 25, .8);
+    Wd.cam = shots([4.6, 4.7, 4.7], 5.6, 5.3, 5.0, .85, 25, .9);
     return Wd;
   }
 
   // ---------------------------------------------------------------- ANSWER 100-120: the finished diagram stays on the wall; both heroes smile on the counter; the urn stands alone
   function answerBg(dur) {
-    const LIFT = 1.15;
-    const Wd = kWf(); const S = mkBase(Wd, LIFT, { tx: -1.7, spx: -.55, ux: 1.0, sx: -.4, sy: 1.5 });
-    const rb = box(2.5, .12, 1.0, DWOOD); rb.position.set(-1.15, LIFT + .06, HZ0); Wd.add(rb); S.TR.position.y = LIFT + .12; S.SP.position.y = LIFT + .12;   // a low wooden board under the two heroes
-    const D = mkWallStack(Wd, 2.7, 2.3, .8); D.upd(0, 1, 1, 1, 1, 1);
-    ghost(S.TR, 0, .26, .4, .9, .3); ghost(S.SP, 0, .26, .41, .9, .3);
+    const LIFT = 1.28;
+    const Wd = kWf(); const S = mkBase(Wd, LIFT, { tx: -1.75, spx: -.7, ux: .3, sx: -.9, sy: 1.25 });
+    const rb = box(2.3, .12, 1.0, DWOOD); rb.position.set(-1.3, LIFT + .06, HZ0); Wd.add(rb); S.TR.position.y = LIFT + .12; S.SP.position.y = LIFT + .12;   // a low wooden board under the two heroes
+    const D = mkWallStack(Wd, 2.05, 2.0, 1.15); D.upd(0, 1, 1, 1, 1, 1);
+    ghost(S.TR, 0, .26, .4, .9, .3); ghost(S.SP, 0, .2, .42, .9, .3); 
     Wd.on(t => {
       S.pow(t, .5 + .1 * Math.sin(t * 2));
       S.TR.rotation.z = .035 * Math.sin(t * 1.8); S.SP.rotation.z = .03 * Math.sin(t * 1.6 + 1);
