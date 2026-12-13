@@ -321,9 +321,9 @@ window.STORY = function (K) {
 
   // ================================================================ HOOK 0-14: extreme close-up on the calendar page "ט׳ באב", pull out to the cushion and the footstool; dim bus icon; "?"
   function hook(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { cal: [0, 1.35], win: [3.2, 1.6], cx: CUX, sx: 1.5 });
+    const Wd = mkWorld({}); const Y = room(Wd, { cal: [0, 1.12], win: [3.2, 1.6], cx: CUX, sx: 1.5 });
     const bus = makeBus(Wd, -2.7, 1.35, .5, true); dimAll(bus, .3);
-    const Q = makeBubble(Wd, [1.9, 1.15, -1.6], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
+    const Q = makeBubble(Wd, [1.9, .95, -1.6], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
     Wd.on(t => {
       sunSet(Y, t); bus.tick(t); Y.cal.rotation.z = .05 * Math.sin(t * 5) * (1 - .6 * P(0, 8, t)); Y.cal.rotation.x = .08 * Math.sin(t * 3.3);
       const k = popE(P(4.5, 5.3, t)); Q.visible = k > .01; Q.scale.setScalar(Math.max(.001, k * (1 + .06 * Math.sin(t * 4))));
@@ -333,10 +333,10 @@ window.STORY = function (K) {
     Wd.heroes = [Y.cu, Y.st];
     Wd.mustSee = [{ g: Y.cal, name: 'hook-calendar', from: 4, to: 14, minW: .1 }];
     Wd.cam = cuts([
-      [1, V(pullOut, [0, 1.35, -2.1], 1, [2.4, 2.9], [1.3, 1.3], [3, -3], [42, 42], 41)],
+      [1, V(pullOut, [0, 1.25, -2.1], 1, [2.4, 2.9], [1.3, 1.3], [3, -3], [42, 42], 41)],
       [4.5, V(pullOut, [.3, .6, -1.6], 4.5, [5.2, 6.2], [1.1, 1.3], [-4, 4], [42, 43], 44)],
-      [4.5, V(orbitShot, [.4, .6, -1.6], 4.5, [5.8, 5.6], [1.3, 1.4], [-6, 5], [42, 42], 42)],
-      [4, V(pushIn, [.4, .6, -1.5], 4, [5.6, 5.3], [1.4, 1.2], [4, -4], [42, 41], 43, [1.8])]]);
+      [4.5, V(orbitShot, [.4, .48, -1.6], 4.5, [5.8, 5.6], [1.3, 1.4], [-6, 5], [42, 42], 42)],
+      [4, V(pushIn, [.4, .5, -1.5], 4, [6.3, 6.0], [1.4, 1.2], [4, -4], [42, 41], 43, [1.8])]]);
     return Wd;
   }
 
