@@ -618,10 +618,10 @@ window.STORY = function (K) {
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const rn = redNb(Wd, RNX, RNZ);
-    const AA = [-1.95, TOP + .1, 1.05], AB = [-.95, TOP + .1, .95];
-    const path = dotsLine(Wd, 5, AA, AB, 0xffd24a); ghost(path.g, .5);
-    const hd = new THREE.Group(); for (const s of [-1, 1]) { const w = box(.3, .03, .07, 0xffd24a); w.position.set(-.1, 0, s * .1); w.rotation.y = s * .6; hd.add(w); }
-    hd.position.set(AB[0] + .05, TOP + .03, AB[2] - .02); hd.rotation.y = .35; hd.scale.setScalar(.001);
+    const AA = [-2.2, TOP + .1, 1.05], AB = [-.5, TOP + .1, .98];
+    const path = dotsLine(Wd, 8, AA, AB, 0xffa51f);
+    const hd = new THREE.Group(); for (const s of [-1, 1]) { const w = box(.5, .09, .13, 0xffa51f); w.position.set(-.17, 0, s * .16); w.rotation.y = s * .6; hd.add(w); }
+    hd.position.set(AB[0] + .08, TOP + .1, AB[2] - .02); hd.rotation.y = .05; hd.scale.setScalar(.001);
     const am = matted(Wd, -1.25, 1.0, 1.7, .9, path.g, hd);
     const br = barrierAt(Wd, .1, 1.0, .7);
     const p1 = wordPlate(Wd, 2.55, 1.55, 'לא'), p2 = wordPlate(Wd, 1.35, 1.55, 'תטור');
@@ -633,7 +633,7 @@ window.STORY = function (K) {
       { g: br.mat, name: 'barrier', from: 2.6, to: 13.9, minW: .03 }];
     Wd.center = [-.3, 1.65]; Wd.fixed = [rn.G, am.G, p1.g, p2.g, br.G];
     Wd.on(t => {
-      path.set(t, .5, .12); rn.glow(.4 + .3 * Math.sin(t * 3));
+      path.set(t, .5, .12); path.ds.forEach(d => d.scale.multiplyScalar(1.9)); rn.glow(.4 + .3 * Math.sin(t * 3));
       hd.scale.setScalar(Math.max(.001, popE(P(1.8, 2.4, t))));
       p1.light(sm(P(.8, 1.4, t))); p2.light(sm(P(1.6, 2.2, t)));
       dropB(br, .1, 1.0, 1.6, t);
