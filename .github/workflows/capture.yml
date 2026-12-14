@@ -18,7 +18,13 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
           sudo docker image prune -af >/dev/null 2>&1 || true
           df -h / | tail -1
+      # 14/12/2026: the repo tree is ~46 GB, almost all of it capture/<other jobs>/out. capture_job.py reads only
+      # capture/<job>, so check out just that folder (plus root files) instead of the whole tree.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            capture/${{ inputs.job }}
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       # 11/11/2026: security.ubuntu.com stopped answering and every part hung 77 min in apt, then failed.
