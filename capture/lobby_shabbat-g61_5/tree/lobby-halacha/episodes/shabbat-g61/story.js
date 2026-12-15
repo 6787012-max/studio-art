@@ -125,7 +125,7 @@ window.STORY = function (K) {
   const card = (g, w, h, x, y) => { part(g, rect(w, h), 0x2b2b33, x, y, 0); part(g, rect(w - .07, h - .07), 0xffffff, x, y, .004); };
 
   // ---------------------------------------------------------------- props
-  const PS = .85, HPX = 2.3, BX = -2.5, HZ0 = -.3, HS = 1.0, BS = .9;   // pot scale, hotplate x, burner x, counter z, hotplate / burner scale
+  const PS = .85, HPX = 2.5, BX = -2.5, HZ0 = -.3, HS = 1.0, BS = .9;   // pot scale, hotplate x, burner x, counter z, hotplate / burner scale
   const HT = .46 * HS;                                                   // top of the hotplate slab = where an inverted pot rests
   // the set: wall, counter, Shabbat sign, hero EMPTY POT (grey, can be inverted), hero FULL POT (red, lid, steam), flat HOTPLATE (right), burner + flat TIN COVER + blue flame (left)
   // options: ex, fx pot x; inv 1 = the empty pot starts inverted; on 1 = the empty pot rests on the hotplate; hx, bx, hs, bs, sx, sy
@@ -138,7 +138,7 @@ window.STORY = function (K) {
     const sign = texPlane(.62, .24, drawText('שבת', INK), { cw: 320 }); sign.position.set(o.sx === undefined ? -2.3 : o.sx, L + (o.sy === undefined ? 1.15 : o.sy), WZ + .03); Wd.add(sign);
     // hero 1: EMPTY POT - grey, open top (dark inside), two side handles; inner group flips around z, face stays on the outer group (side of the pot)
     const hx = o.hx === undefined ? HPX : o.hx, hs = o.hs || HS, ht = .46 * hs;
-    const EP = new THREE.Group(); EP.position.set(o.on ? hx : (o.ex === undefined ? .75 : o.ex), L + (o.on ? ht : 0), HZ0); EP.scale.setScalar(PS); Wd.add(EP);
+    const EP = new THREE.Group(); EP.position.set(o.on ? hx : (o.ex === undefined ? 1.1 : o.ex), L + (o.on ? ht : 0), HZ0); EP.scale.setScalar(PS); Wd.add(EP);
     const EPi = new THREE.Group(); EPi.position.y = .2; EP.add(EPi);
     EPi.add(cyl(.46, .44, .4, POTG, { pos: [0, 0, 0] }));
     EPi.add(cyl(.49, .49, .05, 0xc9cdd4, { pos: [0, .19, 0] }));
@@ -150,7 +150,7 @@ window.STORY = function (K) {
     const setInv = k => { EPi.rotation.z = PI * k; };
     setInv(o.inv ? 1 : 0);
     // hero 2: FULL POT - red, flat lid with knob, side handles, a little steam
-    const FP = new THREE.Group(); FP.position.set(o.fx === undefined ? -.75 : o.fx, L, HZ0); FP.scale.setScalar(PS); Wd.add(FP);
+    const FP = new THREE.Group(); FP.position.set(o.fx === undefined ? -.5 : o.fx, L, HZ0); FP.scale.setScalar(PS); Wd.add(FP);
     FP.add(cyl(.46, .44, .4, POTR, { pos: [0, .2, 0] }));
     FP.add(cyl(.49, .49, .05, 0x8a2a1c, { pos: [0, .42, 0] }));
     FP.add(cyl(.47, .47, .05, 0x9fa6b2, { pos: [0, .47, 0] }));
@@ -171,15 +171,15 @@ window.STORY = function (K) {
     // prop: gas burner, four posts, a flat TIN COVER (thin sheet) and a small blue flame under it (no face)
     const bs = o.bs || BS;
     const BU = new THREE.Group(); BU.position.set(o.bx === undefined ? BX : o.bx, L, HZ0); BU.scale.setScalar(bs); Wd.add(BU);
-    BU.add(box(1.05, .14, .8, 0x3a3a42, { pos: [0, .07, 0] }));
-    BU.add(cyl(.34, .34, .04, 0x1a1a1a, { pos: [0, .16, 0] }));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) BU.add(box(.05, .34, .05, 0x555a66, { pos: [sx * .47, .31, sz * .32] }));
-    BU.add(box(1.14, .03, .84, TIN, { pos: [0, .49, 0] }));
-    BU.add(box(1.14, .06, .03, 0x9aa1ad, { pos: [0, .46, .435] }));
-    const flames = [[-.3, 0], [-.15, .18], [0, 0], [.15, .18], [.3, 0], [-.15, -.18], [.15, -.18]].map(([x, z]) => { const m = cyl(0, .09, .25, 0x3a8cff, { pos: [x, .3, z], ink: false }); BU.add(m); return m; });
-    const flIn = [-.3, 0, .3].map(x => { const m = cyl(0, .05, .14, 0xbfe6ff, { pos: [x, .26, 0], ink: false }); BU.add(m); return m; });
-    ghost(BU, 0, .38, .46, 1.0, .4);
-    const BG = new THREE.Group(); BG.position.set(BU.position.x, L + .3 * bs, HZ0 + .1); Wd.add(BG); const bgl = glowAt(BG, .9 * bs, 0x4a9cff, .3);
+    BU.add(box(.9, .07, .7, 0x3a3a42, { pos: [0, .035, 0] }));                 // low flat burner on the counter
+    BU.add(cyl(.3, .3, .05, 0x1a1a1a, { pos: [0, .095, 0] }));                 // burner ring
+    BU.add(box(1.2, .03, .9, TIN, { pos: [0, .135, 0] }));                      // the thin tin sheet lies flat directly on the ring, wider than the burner
+    for (const sz of [-1, 1]) { const m = box(1.2, .045, .03, 0x9aa1ad, { pos: [0, .1, sz * .45] }); m.rotation.x = sz * .45; BU.add(m); }
+    for (const sx of [-1, 1]) { const m = box(.03, .045, .9, 0x9aa1ad, { pos: [sx * .6, .1, 0] }); m.rotation.z = -sx * .45; BU.add(m); }
+    const flames = [[-.42, .5], [-.21, .5], [0, .5], [.21, .5], [.42, .5], [.66, .18], [.66, -.18], [-.66, .18], [-.66, -.18]].map(([x, z]) => { const m = cyl(0, .06, .16, 0x3a8cff, { pos: [x, .09, z], ink: false }); BU.add(m); return m; });
+    const flIn = [];
+    ghost(BU, 0, .12, .5, 1.2, .2);
+    const BG = new THREE.Group(); BG.position.set(BU.position.x, L + .12 * bs, HZ0 + .45); Wd.add(BG); const bgl = glowAt(BG, .8 * bs, 0x4a9cff, .3);
     const S = { sign, EP, FP, HPL, BU, epF, fpF, L, ht, setInv, hx, bx: BU.position.x };
     S.heat = (t, k) => { coil.forEach((m, i) => m.material.color.set(0x7a2a2a).lerp(new THREE.Color(0xff5a1a), cl(k * (.8 + .2 * Math.sin(t * 5 + i)), 0, 1))); gl.material.opacity = .01 + .5 * k * (.85 + .15 * Math.sin(t * 4)); };
     S.flame = t => { flames.forEach((m, i) => { m.scale.set(1 + .1 * Math.sin(t * 11 + i), 1 + .18 * Math.sin(t * 13 + i * 1.7) + .08 * Math.sin(t * 23 + i), 1); }); flIn.forEach((m, i) => m.scale.y = 1 + .2 * Math.sin(t * 15 + i * 2)); bgl.material.opacity = .22 + .08 * Math.sin(t * 9); };
@@ -266,12 +266,32 @@ window.STORY = function (K) {
     const fl = flameIcon(g, 0, -.45, .9);
     part(g, rect(.96, .06), 0x2b2b33, 0, -.275, .008); part(g, rect(.9, .035), TIN, 0, -.275, .011);
     for (const sx of [-1, 1]) part(g, rect(.05, .1), 0x2b2b33, sx * .38, -.34, .008);
-    const pot = potIcon(g, 0, -.07, 1.0, POTR, false);
+    const pot = potIcon(g, 0, -.1, .85, POTR, false);
     const st = [-.12, 0, .12].map(dx => { const m = tr(part(g, rect(.03, .14), 0xb8bec9, dx, .19, .014)); return m; });
-    const inv = potIcon(g, 0, .42, .55, POTG, true);
+    const inv = potIcon(g, 0, .4, .8, POTG, true);
     ghost(g, 0, 0, .03, 2.0, 1.25);
-    const upd = (t, k) => { flicker(fl, t, 3); st.forEach((m, i) => { const u = (t * .6 + i * .3) % 1; m.position.y = .18 + u * .06; m.rotation.z = .25 * Math.sin(t * 6 + i); m.material.opacity = k * .9 * Math.sin(u * PI); }); inv.position.y = .42 + .015 * Math.sin(t * 3) * k; };
+    const upd = (t, k) => { flicker(fl, t, 3); st.forEach((m, i) => { const u = (t * .6 + i * .3) % 1; m.position.y = .13 + u * .05; m.rotation.z = .25 * Math.sin(t * 6 + i); m.material.opacity = k * .9 * Math.sin(u * PI); }); inv.position.y = .4 + .015 * Math.sin(t * 3) * k; };
     upd(0, 0);
+    return { g, upd };
+  }
+  // flat dotted arrow lying on the counter (x0 -> x1 along +x at depth z): 9 opaque dots scaled x1.9 and a head .5 long; k 0..1 drawn
+  function mkFloorArrow(Wd, x0, x1, z) {
+    const g = new THREE.Group(); g.position.set(0, .02, z); g.rotation.x = -PI / 2; Wd.add(g);
+    const N = 9, dots = [], len = x1 - x0 - .55;
+    for (let i = 0; i < N; i++) { const d = part(g, circ(.05), BLU, x0 + len * i / (N - 1), 0, 0); d.scale.setScalar(1.9); dots.push(d); }
+    const hd = part(g, tri(.5, .5), BLU, x1 - .5, 0, 0); hd.rotation.z = -PI / 2;
+    const upd = (t, k) => { dots.forEach((d, i) => { d.visible = k * N > i + .2; d.scale.setScalar(1.9 * (1 + .15 * Math.sin(t * 7 - i * .8))); }); hd.visible = k > .98; hd.scale.setScalar(1 + .1 * Math.sin(t * 7)); };
+    upd(0, 0);
+    return { g, upd };
+  }
+  // wall diagram (beat 2): FLAT - hotplate icon with a small inverted pot icon resting on it
+  function mkOnPlate(Wd, x, y, s) {
+    const g = wallG(Wd, x, y, s, 1.8, 1.0);
+    card(g, 1.65, .88, 0, 0);
+    const sl = slabIcon(g, 0, -.25, 1.5), pot = potIcon(g, 0, .05, 1.0, POTG, true);
+    ghost(g, 0, 0, .03, 1.8, .95);
+    const upd = (t, e, heat) => { pot.position.y = .05 + .55 * (1 - e); sl.coils.forEach((m, i) => m.material.color.set(0x7a2a2a).lerp(new THREE.Color(0xff5a1a), cl(heat * (.8 + .2 * Math.sin(t * 5 + i)), 0, 1))); };
+    upd(0, 0, 0);
     return { g, upd };
   }
   // wall plate (answer): hotplate slab with an inverted pot icon on it
@@ -303,7 +323,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 0. HOOK 0-14: close on the empty pot flipping upside down, pull out to both pots, the hotplate and the tin cover; "?"
   function hook(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, 0); const AR = mkFlipArrow(Wd, .75, .5, HZ0 - .05, .75);
+    const Wd = kWf(); const S = mkBase(Wd, 0); const AR = mkFlipArrow(Wd, 1.1, .5, HZ0 - .05, .75);
     const qT = tag(Wd, '?', 'grey', .6);
     Wd.on(t => {
       const k = sm(P(.7, 2.5, t)); S.setInv(k); S.EP.position.y = .32 * Math.sin(PI * k); S.EP.rotation.z = 0;
@@ -325,44 +345,45 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 1. BEAT 14-28: the empty pot flips upside down beside the hotplate, a curved arrow shows the flip; tags "ריק" "הפוך"
   function s1(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, 0); const AR = mkFlipArrow(Wd, .75, .5, HZ0 - .05, .75);
+    const Wd = kWf(); const S = mkBase(Wd, 0); const AR = mkFlipArrow(Wd, 1.1, .5, HZ0 - .05, .75);
     const tN = tag2(Wd, 'ריק', 'הפוך', 'blue');
     Wd.on(t => {
-      const k = sm(P(1.2, 3.0, t)); S.setInv(k); S.EP.position.y = .32 * Math.sin(PI * k);
-      AR.upd(t, sm(P(.4, 2.6, t)));
+      const k = sm(P(.8, 2.2, t)); S.setInv(k); S.EP.position.y = .32 * Math.sin(PI * k);
+      AR.upd(t, sm(P(.3, 1.8, t)));
       S.heat(t, .1 + .05 * Math.sin(t * 2)); S.flame(t); S.steam(t, 1);
       tN.set([1.3, 1.5, .1], popE(P(4.2, 5.0, t)) * (1 + .04 * Math.sin(t * 3)));
       S.faces(t, { talk: .8 * talkAmt(t, 61), smile: .2, look: [.4, .3], surprise: k > .1 && k < .9 ? .8 : 0 }, { talk: .15 * talkAmt(t, 17), smile: .3, look: [.6, .3] });
     });
     Wd.mustSee = [{ g: S.EP, name: 'inverted pot', from: 3.2, to: 14, minW: .1 }, { g: S.HPL, name: 'hotplate', from: 1, to: 14, minW: .1 }];
     finish(Wd, S, [tN.a.g, tN.b.g], [AR.g]);
-    Wd.cam = shots([4.6, 4.7, 4.7], [[.5, 5.4], [.55, 5.0], [.6, 4.8]], 5);
+    Wd.cam = shots([4.6, 4.7, 4.7], [[.6, 5.6], [.65, 5.2], [.7, 5.0]], 5);
     return Wd;
   }
 
-  // ---------------------------------------------------------------- 2. BEAT 28-42 (good): the inverted empty pot slides onto the flat hotplate; green check; tags "פלטה" "מותר"
+  // ---------------------------------------------------------------- 2. BEAT 28-42 (good): the inverted empty pot stands BESIDE the hotplate; a flat dotted arrow on the counter points to the hotplate; a flat wall diagram shows the pot icon resting on the hotplate icon; the real hotplate glows; green check; tags "פלטה" "מותר"
   function s2(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1, sx: -.4, sy: 1.25 });
+    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1, sx: -.5, sy: 1.25 }); const PL = mkOnPlate(Wd, .55, 1.3, .8); const FA = mkFloorArrow(Wd, .5, 2.1, HZ0 + .8);
     const ck = mark3d(Wd, 'check', .5), sk = shock(Wd, 0x66ff88), tN = tag2(Wd, 'פלטה', 'מותר', 'green');
     Wd.on(t => {
-      const e = sm(P(.8, 2.6, t)); S.EP.position.x = .75 + (HPX - .75) * e; S.EP.position.y = S.ht * e + .32 * Math.sin(PI * e);
-      S.EP.rotation.z = .04 * Math.sin(t * 7) * (e > .05 && e < .95 ? 1 : 0);
-      const heat = sm(P(2.7, 4.5, t)) * .45; S.heat(t, heat); S.flame(t); S.steam(t, 1);
+      const e = sm(P(.8, 2.4, t)); PL.upd(t, e, sm(P(2.6, 4.2, t))); PL.g.scale.setScalar(.8 * (.75 + .25 * popE(P(.2, 1.1, t))));
+      FA.upd(t, sm(P(.6, 2.4, t)));
+      S.EP.rotation.z = .03 * Math.sin(t * 5) * (e > .05 ? 1 : 0);
+      S.heat(t, sm(P(2.6, 4.5, t)) * .5); S.flame(t); S.steam(t, 1);
       const cr = markSet(Wd, ck, [1.6, 1.3, .1], popE(P(2.9, 3.6, t)) * (.75 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(2.9, 3.6, t), 1.0);
       tN.set([1.3, 1.5, .1], popE(P(4.0, 4.8, t)) * (1 + .04 * Math.sin(t * 3)));
       const good = sm(P(2.8, 3.6, t));
       S.faces(t, { talk: .7 * talkAmt(t, 61), smile: .2 + .8 * good, look: [.7, .1] }, { talk: .25 * talkAmt(t, 17), smile: .3 + .5 * good, look: [.6, .2] });
     });
-    Wd.mustSee = [{ g: S.EP, name: 'inverted pot on hotplate', from: 3.0, to: 14, minW: .1 }, { g: S.HPL, name: 'hotplate', from: 1, to: 14, minW: .1 }];
-    finish(Wd, S, [tN.a.g, tN.b.g, ck.g], []);
-    Wd.cam = shots([4.6, 4.7, 4.7], [[.7, 5.5], [.9, 5.0], [1.0, 4.8]], 9);
+    Wd.mustSee = [{ g: PL.g, name: 'pot on hotplate diagram', from: 1.2, to: 14, minW: .12 }, { g: S.HPL, name: 'hotplate', from: 1, to: 14, minW: .1 }];
+    finish(Wd, S, [tN.a.g, tN.b.g, ck.g], [PL.g]);
+    Wd.cam = shots([4.6, 4.7, 4.7], [[.7, 5.6], [.8, 5.3], [.9, 5.1]], 9);
     return Wd;
   }
 
   // ---------------------------------------------------------------- 3. BEAT 42-56: wall plate - weekday calendar "חול" beside a pot over a flame with bubbles (cooking); tags "רגילים" "לבשל"
   function s3(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1, on: 1, fx: .6 }); const W = mkWeek(Wd, -.15, 1.3, .8);
+    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1 }); const W = mkWeek(Wd, -.15, 1.3, .8);
     const tN = tag2(Wd, 'רגילים', 'לבשל', 'orange');
     Wd.on(t => {
       W.upd(t, 1, sm(P(1.8, 3.4, t))); W.g.scale.setScalar(.8 * (.75 + .25 * popE(P(.2, 1.1, t))));
@@ -378,7 +399,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 4. BEAT 56-72 (16 s): split plate, two halves of the same size: flame + bubbling pot "בישול" | hotplate + warm waves "חימום"; the real hotplate glows softly; tags "לא" "רגילים"
   function s4(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1, on: 1, fx: .6 }); const H = mkHalves(Wd, -.15, 1.3, .8);
+    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1 }); const H = mkHalves(Wd, -.15, 1.3, .8);
     const tN = tag2(Wd, 'לא', 'רגילים', 'orange');
     Wd.on(t => {
       const heat = sm(P(1.5, 4, t));
@@ -395,11 +416,11 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 5. BEAT 72-86 (bad): the inverted empty pot slides toward the tin cover over the flame; a barrier drops between; red cross; tags "כיסוי" "פח"
   function s5(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1, ex: -.15, fx: 1.35, sx: .6, sy: 1.2 }); const BR = mkBarrier(Wd, 0, -1.72);
+    const Wd = kWf(); const S = mkBase(Wd, 0, { inv: 1, ex: -.15, fx: 1.0, sx: .6, sy: 1.2 }); const BR = mkBarrier(Wd, 0, -1.6);
     const ck = mark3d(Wd, 'cross', .5), sk = shock(Wd, 0xff6a5a), tN = tag2(Wd, 'כיסוי', 'פח', 'orange');
     Wd.on(t => {
-      const sl = sm(P(.5, 1.9, t)) * (1 - .4 * sm(P(3.0, 4.2, t)));
-      S.EP.position.x = -.15 - .7 * sl; S.EP.position.y = .05 * Math.sin(t * 6) * (sl > .05 ? 1 : 0);
+      const sl = sm(P(.5, 1.9, t));
+      S.EP.position.x = -.15 - .65 * sl - .03 * Math.sin(P(1.9, 2.6, t) * PI); S.EP.position.y = .03 * Math.sin(t * 6) * (sl > .05 && sl < .98 ? 1 : 0);
       BR.drop(P(1.3, 2.5, t));
       S.heat(t, 0); S.flame(t); S.steam(t, 1);
       const cr = markSet(Wd, ck, [-1.1, 1.35, .1], popE(P(2.6, 3.3, t)) * (.75 + .05 * Math.sin(t * 4)), .06 * Math.sin(t * 3));
