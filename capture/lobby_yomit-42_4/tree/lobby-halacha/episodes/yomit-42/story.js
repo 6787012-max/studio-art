@@ -243,25 +243,23 @@ window.STORY = function (K) {
     const m = kind === 'M', tx = m ? 0 : -RX, ty = m ? HZ + RY : HZ + .12;
     const wd = word(g, .4, .13, txt, '#3a2a18', m ? [.14, -.09, .004] : [-RX + .56, -.1, .004]);
     const tick = m ? face2(g, .035, .17, 0x4a3320, [tx, ty, 0]) : face2(g, .2, .035, 0x4a3320, [tx, ty, 0]);
-    const halo = disc(g, .17, 0xffe27a, [m ? .13 : -RX + .17, m ? .1 : HZ + .0, -.006]); halo.material.transparent = true; halo.material.opacity = 0; halo.material.depthWrite = false; halo.visible = false;
     const ban = flat([[0, .08], [.3, 0], [0, -.08]], 0xb9ad9d); ban.position.set(m ? .02 : -RX + .04, m ? .09 : HZ + .0, .004); g.add(ban);
-    return { g, ban, halo, wd, set(k, t) { ban.material.color.copy(lerpC(0xb9ad9d, 0xffc61a, k)); tick.material.color.copy(lerpC(0x4a3320, 0xd33b3b, k)); ban.scale.setScalar(1 + .18 * k * Math.abs(Math.sin(t * 4)));
-      halo.visible = k > .01; halo.material.opacity = .55 * k; halo.scale.setScalar(1 + .2 * Math.sin(t * 5)); } };
+    return { g, ban, wd, set(k, t) { ban.material.color.copy(lerpC(0xb9ad9d, 0xffc61a, k)); tick.material.color.copy(lerpC(0x4a3320, 0xd33b3b, k)); ban.scale.setScalar(1 + .18 * k * Math.abs(Math.sin(t * 4)));
+    } };
   }
   function makeArc(Wd, cy0, sc) {
     const A = mkG(Wd, [0, cy0, WZ]); A.scale.setScalar(sc);
     plate(A, 3.3, .72, [0, 0, 0], 0);
     face2(A, 3.14, .62, 0x4a3320, [0, 0, .004]);
-    face2(A, 3.06, .54, 0xcfe6f7, [0, 0, .008]);
+    const sky = face2(A, 3.06, .54, 0xcfe6f7, [0, 0, .008]);
     face2(A, 3.06, .07, 0x8a6a3a, [0, -.235, .01]);
-    const glowM = glow(3.06, .46, 0xff7a1a, 0, [0, .04, .014]); A.add(glowM);
     face2(A, 3.06, .022, 0x4a3320, [0, HZ, .016]);
-    for (let i = 0; i <= 30; i++) { const th = i / 30 * PI; disc(A, .022, 0x7a5a38, [RX * Math.cos(th), HZ + RY * Math.sin(th), .02]); }
+    for (let i = 0; i <= 30; i++) { const th = i / 30 * PI; if (Math.hypot(RX * Math.cos(th) - .15, HZ + RY * Math.sin(th) - .15) < .3 || Math.hypot(RX * Math.cos(th) + RX - .15, HZ + RY * Math.sin(th) - HZ - .1) < .3) continue; disc(A, .022, 0x7a5a38, [RX * Math.cos(th), HZ + RY * Math.sin(th), .02]); }
     const SUN = mkG(A, [RX, HZ, .03]); disc(SUN, .16, 0xd9861c, [0, 0, 0]); disc(SUN, .13, 0xffd23a, [0, 0, .004]);
     const fM = makeFlag(A, 'M', 'חצות'), fS = makeFlag(A, 'S', 'שקיעה');
-    return { A, glowM, fM, fS, SUN,
+    return { A, fM, fS, SUN,
       sunAt(th, k) { SUN.visible = k > .01; SUN.scale.setScalar(Math.max(.001, k)); SUN.position.set(RX * Math.cos(th), HZ + RY * Math.sin(th), .03); },
-      glow(k) { glowM.material.opacity = .6 * k; } };
+      glow(k) { sky.material.color.copy(lerpC(0xcfe6f7, 0xffc98a, k)); } };
   }
   const makeVeil = Wd => { const v = new THREE.Mesh(new THREE.PlaneGeometry(3.3 * ASC, .56 * ASC), new THREE.MeshBasicMaterial({ color: WALLC, transparent: true, opacity: .62, depthWrite: false, fog: false })); v.position.set(0, AY + .04, WZ + .09); Wd.add(v); return v; };
   // a same-size plaque: wall-material plate first, a dark border, a coloured panel, one word
