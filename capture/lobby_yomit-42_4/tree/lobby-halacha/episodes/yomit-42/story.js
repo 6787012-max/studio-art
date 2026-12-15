@@ -7,7 +7,7 @@ window.STORY = function (K) {
           mark3d, shock, popE, ease, prog, clamp, lerp, texPlane, bill, fitText, FONT } = K;
   const HH = (c, sd) => handheld(c, .03, sd);
   const sm = ease.sm, P = (a, b, t) => prog(t, a, b), PI = Math.PI;
-  const FB = { talk: 0, smile: .3, look: [0, 0], surprise: 0, open: 1 };
+  const FB = { talk: 0, smile: .6, look: [0, 0], surprise: 0, open: 1 };
   const F = (f, t, o) => f.set(t, Object.assign({}, FB, o));
   const V = (fn, tg, dur, d, h, a, f, sd, pn) => {
     let c = fn(tg, { dur, dist0: d[0], dist1: d[1], h0: h[0], h1: h[1], a0: a[0], a1: a[1], fov0: f[0], fov1: f[1] });
@@ -169,7 +169,7 @@ window.STORY = function (K) {
   const noShadow = m => { m.g.traverse(o => { o.castShadow = false; }); return m; };
 
   // ================================================================ yomit-42 constants
-  const Y0 = .35, PS = 1.05, BS = .9, HXX = 1.9, TY = 1.2, AY = 2.3, PLY = 1.65, BARZ = -.5;
+  const Y0 = .45, PS = 1.05, BS = .9, HXX = 2.1, TY = 1.1, AY = 2.33, PLY = 1.75, BARZ = -.5, ASC = .85;
   const RX = 1.45, RY = .42, HZ = -.2;                 // the day arc: a low half-ellipse whose centre sits on the horizon line (local to the arc group)
   const AMBP = ['#fff1d6', '#6a3b12', '#c98a2b'];
   const C_ASH = 0x2f6ad0, C_SEF = 0x2f8a4a, C_DIM = 0x8d929c;
@@ -204,7 +204,7 @@ window.STORY = function (K) {
       const h = new THREE.Mesh(new THREE.TorusGeometry(.13, .035, 8, 20, PI), toonOf(0x6b2a22));
       h.rotation.z = -sd * PI / 2; h.position.set(sd * .66, .33, 0); pot.add(h);
     });
-    const potF = face(Wd, { w: .38, parent: pot, pos: [0, .27, .6], seed: 31 });
+    const potF = face(Wd, { w: .5, parent: pot, pos: [0, .29, .6], seed: 31 });
     const steam = [0, 1, 2].map(i => { const d = disc(pot, .13, 0xffffff, [0, .7, .05]); d.material.transparent = true; d.material.opacity = 0; d.material.depthWrite = false; d.visible = false; return d; });
     const shP = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .85), WALLMAT); shP.position.set(0, .45, -.97); pot.add(shP);
     // BARREL (hero, left): small wooden barrel lying on its side, axis along z; hoops, round front end with the face, a small tap on the flank
@@ -217,10 +217,10 @@ window.STORY = function (K) {
     [[.2, .505], [-.2, .505], [.42, .44], [-.42, .44]].forEach(([z, r]) => {
       const h = new THREE.Mesh(new THREE.TorusGeometry(r, .03, 8, 36), toonOf(0x3a3a44)); h.position.z = z; barrel.add(h);
     });
-    const barF = face(Wd, { w: .34, parent: barrel, pos: [0, 0, .525], seed: 33 });
-    const tapC = cy(barrel, .04, .04, .2, 0xc9a227, [.55, -.12, .12]); tapC.rotation.z = PI / 2;
-    const tapL = mkG(barrel, [.64, -.12, .12]); bx(tapL, .04, .16, .04, 0xc9a227, [0, .07, 0]);
-    const wine = face2(barrel, .05, .34, 0x8b1a3a, [.64, -.31, .12]); wine.visible = false;
+    const barF = face(Wd, { w: .44, parent: barrel, pos: [0, 0, .525], seed: 33 });
+    const tapC = cy(barrel, .06, .06, .3, 0xc9a227, [.62, -.12, .12]); tapC.rotation.z = PI / 2; const tapF = cy(barrel, .11, .11, .05, 0x8f7a1a, [.5, -.12, .12]); tapF.rotation.z = PI / 2;
+    const tapL = mkG(barrel, [.72, -.12, .12]); bx(tapL, .07, .24, .06, 0xe0b92e, [0, .1, 0]);
+    const wine = face2(barrel, .07, .34, 0x8b1a3a, [.72, -.3, .12]); wine.visible = false;
     const shB = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .8), WALLMAT); shB.position.set(0, .15, -1.13); barrel.add(shB);
     Wd.heroes = [pot, barrel]; Wd.fixed = [];
     return { pot, potF, lid, steam, barrel, barF, tapL, wine, shP, shB, hy, HX };
@@ -237,12 +237,15 @@ window.STORY = function (K) {
   };
 
   // ---------------------------------------------------------------- the key diagram: day arc on a wall-material plate; sunrise on the RIGHT, midday at the top, sunset on the LEFT
-  function makeFlag(par, bx0, by0, h) {
-    const g = mkG(par, [bx0, by0, .05]);
-    bx(g, .03, h, .02, 0x4a3320, [0, h / 2, 0]);
-    const halo = disc(g, .2, 0xffe27a, [.14, h - .09, -.01]); halo.material.transparent = true; halo.material.opacity = 0; halo.material.depthWrite = false; halo.visible = false;
-    const ban = new THREE.Mesh(new THREE.PlaneGeometry(.26, .15), new THREE.MeshBasicMaterial({ color: 0xb9ad9d, side: THREE.DoubleSide })); ban.position.set(.15, h - .09, 0); g.add(ban);
-    return { g, ban, halo, set(k, t) { ban.material.color.copy(lerpC(0xb9ad9d, 0xffc61a, k)); ban.scale.setScalar(1 + .18 * k * Math.abs(Math.sin(t * 4)));
+  // a FLAT marker on the arc plate (no pole): a short tick across the arc, a flat pennant lying on the plate, and its word on its own plane
+  function makeFlag(par, kind, txt) {
+    const g = mkG(par, [0, 0, .02]);
+    const m = kind === 'M', tx = m ? 0 : -RX, ty = m ? HZ + RY : HZ + .12;
+    const wd = word(g, .4, .13, txt, '#3a2a18', m ? [.14, -.09, .004] : [-RX + .56, -.1, .004]);
+    const tick = m ? face2(g, .035, .17, 0x4a3320, [tx, ty, 0]) : face2(g, .2, .035, 0x4a3320, [tx, ty, 0]);
+    const halo = disc(g, .17, 0xffe27a, [m ? .13 : -RX + .17, m ? .1 : HZ + .0, -.006]); halo.material.transparent = true; halo.material.opacity = 0; halo.material.depthWrite = false; halo.visible = false;
+    const ban = flat([[0, .08], [.3, 0], [0, -.08]], 0xb9ad9d); ban.position.set(m ? .02 : -RX + .04, m ? .09 : HZ + .0, .004); g.add(ban);
+    return { g, ban, halo, wd, set(k, t) { ban.material.color.copy(lerpC(0xb9ad9d, 0xffc61a, k)); tick.material.color.copy(lerpC(0x4a3320, 0xd33b3b, k)); ban.scale.setScalar(1 + .18 * k * Math.abs(Math.sin(t * 4)));
       halo.visible = k > .01; halo.material.opacity = .55 * k; halo.scale.setScalar(1 + .2 * Math.sin(t * 5)); } };
   }
   function makeArc(Wd, cy0, sc) {
@@ -255,12 +258,12 @@ window.STORY = function (K) {
     face2(A, 3.06, .022, 0x4a3320, [0, HZ, .016]);
     for (let i = 0; i <= 30; i++) { const th = i / 30 * PI; disc(A, .022, 0x7a5a38, [RX * Math.cos(th), HZ + RY * Math.sin(th), .02]); }
     const SUN = mkG(A, [RX, HZ, .03]); disc(SUN, .16, 0xd9861c, [0, 0, 0]); disc(SUN, .13, 0xffd23a, [0, 0, .004]);
-    const fM = makeFlag(A, 0, HZ, RY + .02), fS = makeFlag(A, -RX, HZ, .36);
+    const fM = makeFlag(A, 'M', 'חצות'), fS = makeFlag(A, 'S', 'שקיעה');
     return { A, glowM, fM, fS, SUN,
       sunAt(th, k) { SUN.visible = k > .01; SUN.scale.setScalar(Math.max(.001, k)); SUN.position.set(RX * Math.cos(th), HZ + RY * Math.sin(th), .03); },
       glow(k) { glowM.material.opacity = .6 * k; } };
   }
-  const makeVeil = Wd => { const v = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .72), new THREE.MeshBasicMaterial({ color: WALLC, transparent: true, opacity: .62, depthWrite: false, fog: false })); v.position.set(0, AY, WZ + .09); Wd.add(v); return v; };
+  const makeVeil = Wd => { const v = new THREE.Mesh(new THREE.PlaneGeometry(3.3 * ASC, .56 * ASC), new THREE.MeshBasicMaterial({ color: WALLC, transparent: true, opacity: .62, depthWrite: false, fog: false })); v.position.set(0, AY + .04, WZ + .09); Wd.add(v); return v; };
   // a same-size plaque: wall-material plate first, a dark border, a coloured panel, one word
   function makePlaq(Wd, p, txt, col) {
     const g = mkG(Wd, [p[0], p[1], WZ]);
@@ -286,7 +289,7 @@ window.STORY = function (K) {
   // the time bar under the arc: fills right to left; a middle marker and an end marker, each with its own word
   function makeTimeBar(Wd, p) {
     const g = mkG(Wd, [p[0], p[1], WZ]);
-    plate(g, 3.1, .66, [0, 0, 0], 0);
+    plate(g, 3.1, .6, [0, 0, 0], 0);
     face2(g, 2.94, .2, 0x4a3320, [0, .1, .006]); face2(g, 2.86, .14, 0xf3e6c4, [0, .1, .01]);
     const fill = mkG(g, [1.43, .1, .014]); face2(fill, 2.86, .14, 0xffc61a, [-1.43, 0, 0]);
     const knob = disc(g, .085, 0xffd23a, [1.43, .1, .02]);
@@ -298,7 +301,7 @@ window.STORY = function (K) {
   }
 
   const camA = (s0, D, tx, ty, ds) => {
-    ds = ds || [[6.4, 6.0], [6.0, 5.9], [5.9, 5.9], [5.9, 6.5]];
+    ds = ds || [[6.5, 6.1], [6.1, 6.0], [6.0, 6.0], [6.0, 6.6]];
     return cuts([
       [D[0], V(orbitShot, [tx, ty, -1.4], D[0], ds[0], [.5, .4], [-8, 5], [42, 42], s0)],
       [D[1], V(pushIn, [tx + .1, ty + .05, -1.5], D[1], ds[1], [.4, .35], [5, -4], [42, 40], s0 + 1, [1.2])],
@@ -331,20 +334,20 @@ window.STORY = function (K) {
   // ================================================================ HOOK 0-14: close-up on the calendar page "י׳ באב", pull out to the pot and the barrel; the arc dim on the wall; "?"
   function hook(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1); arc.sunAt(.06, 1); const veil = makeVeil(Wd);
-    const cal = makeCal2(Wd, [-2.85, 2.05], 'ט׳', 'י׳'); cal.flip(1);
+    const arc = makeArc(Wd, AY, ASC); arc.sunAt(.06, 1); const veil = makeVeil(Wd); arc.fM.g.visible = false; arc.fS.g.visible = false;
+    const cal = makeCal2(Wd, [-3.0, 1.97], 'ט׳', 'י׳'); cal.flip(1);
     const Q = makeBubble(Wd, [2.3, 2.1, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
     Wd.on(t => {
       cal.g.rotation.z = .03 * Math.sin(t * 3) * (1 - .6 * P(0, 6, t));
       const k = popE(P(4.5, 5.3, t)); Q.visible = k > .01; Q.scale.setScalar(Math.max(.001, k * (1 + .06 * Math.sin(t * 4))));
-      arc.fM.set(.3 * Math.abs(Math.sin(t * 2)), t); veil.material.opacity = .62 - .06 * Math.sin(t * 2);
+      veil.material.opacity = .62 - .06 * Math.sin(t * 2);
       Y.pot.rotation.y = .06 * Math.sin(t * 1.3); Y.barrel.rotation.y = .05 * Math.sin(t * 1.5); Y.lid.rotation.z = .02 * Math.sin(t * 2.2);
-      eyes(Y, t, { smile: -.2, look: [t < 5 ? -.3 : -.8, .3], talk: t > 5 && t < 9 ? .4 * talkAmt(t, 61) : 0 }, { smile: -.3, look: [.8, .3], talk: t > 9 ? .4 * talkAmt(t, 62) : 0 });
+      eyes(Y, t, { smile: -.2, look: [t < 5 ? -.3 : -.8, .3], talk: t > 5 && t < 9 ? .65 * talkAmt(t, 61) : 0 }, { smile: -.3, look: [.8, .3], talk: t > 9 ? .65 * talkAmt(t, 62) : 0 });
     });
     Wd.fixed.push(arc.A, cal.g, Q, veil); Wd.occ = []; Wd.center = [0, .8]; Wd.noQ = true;
     Wd.mustSee = [{ g: cal.g, name: 'hook-calendar', from: 3.6, to: 14, minW: .12 }];
     Wd.cam = cuts([
-      [1.0, V(pullOut, [-2.85, 2.05, -2.1], 1.0, [2.2, 2.9], [.15, .25], [6, -2], [36, 38], 41)],
+      [1.0, V(pullOut, [-3.0, 1.97, -2.1], 1.0, [2.2, 2.9], [.15, .25], [6, -2], [36, 38], 41)],
       [2.5, V(orbitShot, [-.8, 1.1, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
       [3.5, V(pushIn, [-.3, TY, -1.5], 3.5, [6.1, 5.8], [.4, .35], [4, -4], [42, 40], 43, [1.8])],
       [3.5, V(orbitShot, [-.2, TY, -1.4], 3.5, [5.8, 5.7], [.35, .5], [-5, 6], [40, 41], 44)],
@@ -355,7 +358,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 1 (14): lid shut, tap closed, a dashed barrier in front of both; tags "בשר" "יין"
   function s1(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1); arc.sunAt(.06, 1); const veil = makeVeil(Wd);
+    const arc = makeArc(Wd, AY, ASC); arc.sunAt(.06, 1); const veil = makeVeil(Wd); arc.fM.g.visible = false; arc.fS.g.visible = false;
     const br = makeBarrier(Wd);
     const T1 = T2(Wd, .5, 'בשר', AMBP, .3), T2b = T2(Wd, .5, 'יין', AMBP, .3);
     Wd.on(t => {
@@ -365,25 +368,25 @@ window.STORY = function (K) {
       Y.pot.rotation.y = .04 * Math.sin(t * 1.4); Y.barrel.rotation.y = .04 * Math.sin(t * 1.7);
       T1.set([2.85, 1.3, -1.4], pulse(t, 1.0, 1.7), 0, 1);
       T2b.set([-2.85, 1.3, -1.4], pulse(t, 1.8, 2.5, 2), 0, 1);
-      eyes(Y, t, { smile: -.3, look: [-.2, -.6], talk: t > 2 && t < 8 ? .35 * talkAmt(t, 101) : 0 }, { smile: -.3, look: [.2, -.6], talk: t > 8.5 && t < 13 ? .3 * talkAmt(t, 102) : 0 });
+      eyes(Y, t, { smile: -.3, look: [-.2, -.6], talk: t > 2 && t < 8 ? .6 * talkAmt(t, 101) : 0 }, { smile: -.3, look: [.2, -.6], talk: t > 8.5 && t < 13 ? .55 * talkAmt(t, 102) : 0 });
     });
     Wd.fixed.push(arc.A, br.g, veil);
     Wd.mustSee = [{ g: br.g, name: 's1-barrier', from: 1.4, to: 14, minW: .3 }, { g: Y.shP, name: 's1-pot', from: 0, to: 14, minW: .1 }, { g: Y.shB, name: 's1-barrel', from: 0, to: 14, minW: .1 }];
     Wd.occ = []; Wd.center = [0, .8];
-    Wd.cam = camA(110, [4.5, 4, 3, 2.5], 0, .6, [[5.9, 5.6], [5.6, 5.4], [5.4, 5.5], [5.5, 6.1]]);
+    Wd.cam = camA(110, [4.5, 4, 3, 2.5], 0, .7, [[5.9, 5.6], [5.6, 5.4], [5.4, 5.5], [5.5, 6.1]]);
     return Wd;
   }
 
   // ================================================================ BEAT 2 (14): the two plaques "אשכנז" and "ספרד" light up together, same size, side by side
   function s2(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1); arc.sunAt(.06, 1); const veil = makeVeil(Wd);
-    const pa = makePlaq(Wd, [.85, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.85, PLY], 'ספרד', C_SEF);
+    const arc = makeArc(Wd, AY, ASC); arc.sunAt(.06, 1); const veil = makeVeil(Wd); arc.fM.g.visible = false; arc.fS.g.visible = false;
+    const pa = makePlaq(Wd, [.68, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.68, PLY], 'ספרד', C_SEF);
     Wd.on(t => {
       const k = Math.max(.001, popE(P(.8, 1.5, t))); pa.g.scale.setScalar(k); ps.g.scale.setScalar(k);
       const lit = sm(P(2.0, 2.8, t)); pa.set(lit, t); ps.set(lit, t);
       Y.pot.rotation.y = .06 * Math.sin(t * 1.4); Y.barrel.rotation.y = .06 * Math.sin(t * 1.5);
-      eyes(Y, t, { smile: .3, look: [-.7, .5], talk: t > 3 && t < 8 ? .35 * talkAmt(t, 111) : 0 }, { smile: .3, look: [.7, .5], talk: t > 8.5 && t < 13 ? .3 * talkAmt(t, 112) : 0 });
+      eyes(Y, t, { smile: .6, look: [-.7, .5], talk: t > 3 && t < 8 ? .6 * talkAmt(t, 111) : 0 }, { smile: .6, look: [.7, .5], talk: t > 8.5 && t < 13 ? .55 * talkAmt(t, 112) : 0 });
     });
     Wd.fixed.push(arc.A, pa.g, ps.g, veil);
     Wd.mustSee = [{ g: pa.g, name: 's2-plaque-ashkenaz', from: 2.0, to: 14, minW: .11 }, { g: ps.g, name: 's2-plaque-sefarad', from: 2.0, to: 14, minW: .11 }];
@@ -395,22 +398,22 @@ window.STORY = function (K) {
   // ================================================================ BEAT 3 (14): the sun rises from the right end to the top; the midday flag glows; the dotted arrow from "אשכנז" lights; tags
   function s3(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1);
-    const pa = makePlaq(Wd, [.85, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.85, PLY], 'ספרד', C_SEF);
-    const la = makeLink(Wd, [.9, PLY + .38], [.12, AY - .31]);
+    const arc = makeArc(Wd, AY, ASC);
+    const pa = makePlaq(Wd, [.68, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.68, PLY], 'ספרד', C_SEF);
+    const la = makeLink(Wd, [.68, PLY + .36], [.12, AY - .36 * ASC + .05]);
     const T1 = T2(Wd, .7, 'חצות', BLUEP, .3), T2b = T2(Wd, .7, 'היום', BLUEP, .3);
     Wd.on(t => {
       const th = PI / 2 * sm(P(1.0, 8.0, t)); arc.sunAt(th, 1);
       const m = sm(P(6.4, 7.4, t)); arc.fM.set(m, t); arc.fS.set(0, t);
-      const al = sm(P(7.0, 8.0, t)); pa.set(al, t); ps.set(0, t); la.set(al, t);
+      const al = sm(P(.6, 1.4, t)); pa.set(al, t); ps.set(0, t); la.set(al, t);
       const ok = sm(P(8.0, 9.0, t)); steamSet(Y, t, ok); openUp(Y, t, 0);
       Y.pot.rotation.y = .05 * Math.sin(t * 1.4); Y.barrel.rotation.y = .05 * Math.sin(t * 1.5);
       T1.set([2.9, 2.2, -1.7], pulse(t, 2.0, 2.7), 0, 1);
       T2b.set([-2.9, 2.2, -1.7], pulse(t, 2.8, 3.5, 2), 0, 1);
-      eyes(Y, t, { smile: t > 7 ? .8 : .3, look: [-.4, .8], talk: t > 1 && t < 7 ? .35 * talkAmt(t, 121) : 0 }, { smile: t > 8 ? .5 : .2, look: [.6, .8], talk: t > 9 && t < 13 ? .3 * talkAmt(t, 122) : 0, surprise: t > 6.4 && t < 7.4 ? .5 : 0 });
+      eyes(Y, t, { smile: t > 7 ? .8 : .3, look: [-.4, .8], talk: t > 1 && t < 7 ? .6 * talkAmt(t, 121) : 0 }, { smile: t > 8 ? .5 : .2, look: [.6, .8], talk: t > 9 && t < 13 ? .55 * talkAmt(t, 122) : 0, surprise: t > 6.4 && t < 7.4 ? .5 : 0 });
     });
     Wd.fixed.push(arc.A, pa.g, ps.g, la.g);
-    Wd.mustSee = [{ g: arc.A, name: 's3-arc', from: 0, to: 14, minW: .3 }, { g: arc.fM.g, name: 's3-midday-flag', from: 0, to: 14, minW: .02 }, { g: pa.g, name: 's3-plaque-ashkenaz', from: 0, to: 14, minW: .11 }];
+    Wd.mustSee = [{ g: arc.A, name: 's3-arc', from: 0, to: 14, minW: .25 }, { g: arc.fM.g, name: 's3-midday-flag', from: 0, to: 14, minW: .02 }, { g: pa.g, name: 's3-plaque-ashkenaz', from: 0, to: 14, minW: .11 }];
     Wd.occ = []; Wd.center = [0, .8];
     Wd.cam = camA(130, [4, 4, 3.5, 2.5], .1, 1.2);
     return Wd;
@@ -419,23 +422,23 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16): the sun goes down to the left end, the horizon turns orange; the sunset flag glows; the arrow from "ספרד" lights; tags
   function s4(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1);
-    const pa = makePlaq(Wd, [.85, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.85, PLY], 'ספרד', C_SEF);
-    const la = makeLink(Wd, [.9, PLY + .38], [.12, AY - .31]), ls = makeLink(Wd, [-.7, PLY + .38], [-RX + .02, AY - .31]);
+    const arc = makeArc(Wd, AY, ASC);
+    const pa = makePlaq(Wd, [.68, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.68, PLY], 'ספרד', C_SEF);
+    const la = makeLink(Wd, [.68, PLY + .36], [.12, AY - .36 * ASC + .05]), ls = makeLink(Wd, [-.68, PLY + .36], [-RX + .02, AY - .36 * ASC + .05]);
     const T1 = T2(Wd, .7, 'אחרי', BLUEP, .3), T2b = T2(Wd, 1.0, 'השקיעה', BLUEP, .3);
     Wd.on(t => {
       const th = PI / 2 + PI / 2 * sm(P(1.2, 11.0, t)); arc.sunAt(th, 1);
       arc.glow(sm(P(2.0, 11.0, t)));
       arc.fM.set(.5, t); const sf = sm(P(10.4, 11.4, t)); arc.fS.set(sf, t);
-      pa.set(.45, t); const sl = sm(P(10.8, 12.0, t)); ps.set(sl, t); la.set(.4, t); ls.set(sl, t);
+      pa.set(.45, t); const sl = sm(P(.6, 1.4, t)); ps.set(sl, t); la.set(.4, t); ls.set(sl, t);
       steamSet(Y, t, sm(P(11.4, 12.4, t)));
       Y.pot.rotation.y = .05 * Math.sin(t * 1.4); Y.barrel.rotation.y = .05 * Math.sin(t * 1.5);
       T1.set([2.9, 2.2, -1.7], pulse(t, 1.0, 1.7), 0, 1);
       T2b.set([-2.9, 2.2, -1.7], pulse(t, 1.8, 2.5, 2), 0, 1);
-      eyes(Y, t, { smile: t > 11 ? .8 : .3, look: [-.8, .7], talk: t > 2 && t < 10 ? .3 * talkAmt(t, 131) : 0 }, { smile: t > 11 ? .8 : .3, look: [.6, .7], talk: t > 12 && t < 15 ? .3 * talkAmt(t, 132) : 0 });
+      eyes(Y, t, { smile: t > 11 ? .8 : .3, look: [-.8, .7], talk: t > 2 && t < 10 ? .55 * talkAmt(t, 131) : 0 }, { smile: t > 11 ? .8 : .3, look: [.6, .7], talk: t > 12 && t < 15 ? .55 * talkAmt(t, 132) : 0 });
     });
     Wd.fixed.push(arc.A, pa.g, ps.g, la.g, ls.g);
-    Wd.mustSee = [{ g: arc.A, name: 's4-arc', from: 0, to: 16, minW: .3 }, { g: arc.fS.g, name: 's4-sunset-flag', from: 0, to: 16, minW: .02 }, { g: ps.g, name: 's4-plaque-sefarad', from: 0, to: 16, minW: .11 }];
+    Wd.mustSee = [{ g: arc.A, name: 's4-arc', from: 0, to: 16, minW: .25 }, { g: arc.fS.g, name: 's4-sunset-flag', from: 0, to: 16, minW: .02 }, { g: ps.g, name: 's4-plaque-sefarad', from: 0, to: 16, minW: .11 }];
     Wd.occ = []; Wd.center = [0, .8];
     Wd.cam = camA(140, [5, 4.5, 3.5, 3], -.1, 1.2);
     return Wd;
@@ -444,15 +447,15 @@ window.STORY = function (K) {
   // ================================================================ BEAT 5 (14): the whole arc with a time bar under it; the bar fills right to left; "אמצע" and "סוף" markers
   function s5(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1), tb = makeTimeBar(Wd, [0, PLY]);
+    const arc = makeArc(Wd, AY, ASC), tb = makeTimeBar(Wd, [0, PLY]);
     Wd.on(t => {
       const k = sm(P(1.5, 11.5, t)); tb.set(k, t); arc.sunAt(PI * k, 1);
       arc.fM.set(k > .5 ? 1 : 0, t); arc.fS.set(k > .985 ? 1 : 0, t);
       Y.pot.rotation.y = .05 * Math.sin(t * 1.4); Y.barrel.rotation.y = .05 * Math.sin(t * 1.5);
-      eyes(Y, t, { smile: .3, look: [-.6, .8], talk: t > 1 && t < 8 ? .35 * talkAmt(t, 141) : 0 }, { smile: .3, look: [.6, .8], talk: t > 8.5 && t < 13 ? .3 * talkAmt(t, 142) : 0 });
+      eyes(Y, t, { smile: .6, look: [-.6, .8], talk: t > 1 && t < 8 ? .6 * talkAmt(t, 141) : 0 }, { smile: .6, look: [.6, .8], talk: t > 8.5 && t < 13 ? .55 * talkAmt(t, 142) : 0 });
     });
     Wd.fixed.push(arc.A, tb.g);
-    Wd.mustSee = [{ g: arc.A, name: 's5-arc', from: 0, to: 14, minW: .3 }, { g: tb.g, name: 's5-time-bar', from: 0, to: 14, minW: .28 }];
+    Wd.mustSee = [{ g: arc.A, name: 's5-arc', from: 0, to: 14, minW: .25 }, { g: tb.g, name: 's5-time-bar', from: 0, to: 14, minW: .28 }];
     Wd.occ = []; Wd.center = [0, .8];
     Wd.cam = camA(150, [4, 4, 3.5, 2.5], 0, 1.2);
     return Wd;
@@ -461,19 +464,19 @@ window.STORY = function (K) {
   // ================================================================ BEAT 6 (14): both plaques lit together (same size), each with its own flag lit on the arc; tag "מנהג"; no check, no cross
   function s6(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const arc = makeArc(Wd, AY, 1);
-    const pa = makePlaq(Wd, [.85, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.85, PLY], 'ספרד', C_SEF);
-    const la = makeLink(Wd, [.9, PLY + .38], [.12, AY - .31]), ls = makeLink(Wd, [-.7, PLY + .38], [-RX + .02, AY - .31]);
+    const arc = makeArc(Wd, AY, ASC);
+    const pa = makePlaq(Wd, [.68, PLY], 'אשכנז', C_ASH), ps = makePlaq(Wd, [-.68, PLY], 'ספרד', C_SEF);
+    const la = makeLink(Wd, [.68, PLY + .36], [.12, AY - .36 * ASC + .05]), ls = makeLink(Wd, [-.68, PLY + .36], [-RX + .02, AY - .36 * ASC + .05]);
     const TG = T2(Wd, .9, 'מנהג', BLUEP, .3);
     Wd.on(t => {
-      const k = sm(P(1.0, 1.8, t)); pa.set(k, t); ps.set(k, t); la.set(k, t); ls.set(k, t);
+      const k = sm(P(.05, .3, t)); pa.set(k, t); ps.set(k, t); la.set(k, t); ls.set(k, t);
       arc.fM.set(k, t); arc.fS.set(k, t); arc.sunAt(PI / 2 + .5 * PI / 2 * Math.sin(t * .6), 1);
       Y.pot.rotation.y = .05 * Math.sin(t * 1.4); Y.barrel.rotation.y = .05 * Math.sin(t * 1.5);
-      TG.set([0, 1.5, -1.7], pulse(t, 2.2, 2.9), 0, 1);
-      eyes(Y, t, { smile: .6, look: [-.5, .7], talk: t > 2 && t < 7 ? .35 * talkAmt(t, 151) : 0 }, { smile: .6, look: [.5, .7], talk: t > 7 && t < 13 ? .35 * talkAmt(t, 152) : 0 });
+      TG.set([0, 1.5, -1.7], pulse(t, .05, .3), 0, 1);
+      eyes(Y, t, { smile: .6, look: [-.5, .7], talk: t > 2 && t < 7 ? .6 * talkAmt(t, 151) : 0 }, { smile: .6, look: [.5, .7], talk: t > 7 && t < 13 ? .6 * talkAmt(t, 152) : 0 });
     });
     Wd.fixed.push(arc.A, pa.g, ps.g, la.g, ls.g);
-    Wd.mustSee = [{ g: pa.g, name: 's6-plaque-ashkenaz', from: 1.8, to: 14, minW: .11 }, { g: ps.g, name: 's6-plaque-sefarad', from: 1.8, to: 14, minW: .11 }, { g: arc.A, name: 's6-arc', from: 0, to: 14, minW: .3 }];
+    Wd.mustSee = [{ g: pa.g, name: 's6-plaque-ashkenaz', from: .5, to: 14, minW: .11 }, { g: ps.g, name: 's6-plaque-sefarad', from: .5, to: 14, minW: .11 }, { g: arc.A, name: 's6-arc', from: 0, to: 14, minW: .25 }];
     Wd.occ = []; Wd.center = [0, .8];
     Wd.cam = camA(160, [4, 4, 3.5, 2.5], 0, 1.2);
     return Wd;
@@ -482,7 +485,7 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20): heroes smiling side by side (steam, tap open), the full arc with both flags lit; no check, no cross
   function answer(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { hx: 2.1, y: .85 });
-    const arc = makeArc(Wd, 3.0, .8); arc.fM.set(1, 0); arc.fS.set(1, 0);
+    const arc = makeArc(Wd, 3.0, .8); arc.fM.set(1, 0); arc.fS.set(1, 0); arc.fM.wd.visible = false; arc.fS.wd.visible = false;
     const cal = makeCal2(Wd, [2.7, 2.3], 'ט׳', 'י׳'); cal.flip(1);
     const sp = sparks(Wd, [2.7, 2.3, -1.9], .55);
     Wd.on(t => {
@@ -490,7 +493,7 @@ window.STORY = function (K) {
       steamSet(Y, t, 1); openUp(Y, t, sm(P(.5, 1.5, t)));
       Y.pot.rotation.y = .1 * Math.sin(t * 1.3); Y.barrel.rotation.y = .1 * Math.sin(t * 1.4);
       sparkUp(sp, t, 1);
-      eyes(Y, t, { smile: 1, look: [-.2, .2], talk: .4 * talkAmt(t, 3) }, { smile: 1, look: [.2, .2], talk: .3 * talkAmt(t, 4) });
+      eyes(Y, t, { smile: 1, look: [-.2, .2], talk: .65 * talkAmt(t, 3) }, { smile: 1, look: [.2, .2], talk: .55 * talkAmt(t, 4) });
     });
     Wd.occ = []; Wd.center = [0, 1.3]; Wd.ansD = 6.4;
     Wd.camAns = cuts([[dur, HH(crane([0, 1.6, -1.0], { dur: dur, dist0: 5.2, dist1: 4.8, h0: .9, h1: 1.6, a0: 8, a1: -6, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);
