@@ -142,7 +142,7 @@ window.STORY = function (K) {
     const pe = box(.07, .72, .18, 0xfffdf4); pe.position.x = .37; g.add(pe);
     const sp = box(.09, .82, .25, 0x1f4f9f); sp.position.x = -.37; g.add(sp);
     const bnd = box(.56, .05, .03, GOLD); bnd.position.set(0, -.3, .12); g.add(bnd);
-    const f = face(Wd, { w: .5, parent: g, pos: [0, .08, .13], seed: 71 });
+    const f = face(Wd, { w: .62, parent: g, pos: [0, .08, .13], seed: 71 });
     return { g, f };
   }
   // ---------------------------------------------------------------- the speech bubble: flat rounded rectangle with a dark outline and a tail pointing down
@@ -159,7 +159,7 @@ window.STORY = function (K) {
     const g = new THREE.Group(); g.position.set(BUB[0], BUB[1], BUB[2]); Wd.add(g);
     const slab = (p, d, col, z) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(bubbleShape(p), { depth: d, bevelEnabled: false }), box(.1, .1, .1, col).material); m.position.z = z; g.add(m); };
     slab(.045, .06, DARK, -.06); slab(0, .08, 0xe6f2ff, -.02);
-    const f = face(Wd, { w: .64, parent: g, pos: [0, .12, .07], seed: 81 });
+    const f = face(Wd, { w: .78, parent: g, pos: [0, .12, .07], seed: 81 });
     return { g, f, set(p, s) { g.position.set(p[0], p[1], p[2]); g.scale.setScalar(Math.max(.001, s)); } };
   }
   function stage(Wd) {
@@ -285,7 +285,7 @@ window.STORY = function (K) {
     const mt = matted(Wd, x, z, 1.0, .78, halo, n);
     return { G: mt.G, mat: mt.plate, n, halo, glow(a) { halo.visible = a > .02; halo.scale.setScalar(.97 + .03 * a); } };
   }
-  function bubbleScribble(S) { const sb = scribble(1.15); sb.position.set(0, .37, .1); S.bu.g.add(sb); return sb; }
+  function bubbleScribble(S) { const sb = scribble(1.15); sb.position.set(-.95, .1, .1); S.bu.g.add(sb); return sb; }
 
   // the barrier: dropped on the table beside the notebooks, on a wall-coloured mat (measurable)
   function barrierAt(Wd, x, z, s) {
@@ -327,8 +327,10 @@ window.STORY = function (K) {
     } else {
       const g = new THREE.Group(); g.rotation.x = .5; q.add(g);
       for (let i = 0; i < 3; i++) {
-        const c = cyl(.36, .36, .1, 0xe0a92a); c.position.set((i % 2 ? .05 : -.05), -.22 + .17 * i, 0); g.add(c); parts.push({ m: c, col: c.material.color.clone() });
-        const r = cyl(.26, .26, .11, 0xf2c75a); r.position.copy(c.position); g.add(r); parts.push({ m: r, col: r.material.color.clone() });
+        const rm = cyl(.39, .39, .09, 0x8a5a10); rm.position.set((i % 2 ? .05 : -.05), -.22 + .17 * i, 0); g.add(rm); parts.push({ m: rm, col: rm.material.color.clone(), keep: 1 });
+        const c = cyl(.35, .35, .11, 0xe8b02e); c.position.set((i % 2 ? .05 : -.05), -.22 + .17 * i, 0); g.add(c); parts.push({ m: c, col: c.material.color.clone(), keep: 1 });
+        const r = cyl(.25, .25, .125, 0xf6d56a); r.position.copy(c.position); g.add(r); parts.push({ m: r, col: r.material.color.clone(), keep: 1 });
+        const ri = cyl(.19, .19, .135, 0xc98e1e); ri.position.copy(c.position); g.add(ri); parts.push({ m: ri, col: ri.material.color.clone(), keep: 1 });
       }
     }
     // the empty slot of the missing quality: a small square frame in the lower corner
@@ -337,7 +339,7 @@ window.STORY = function (K) {
     slot.visible = false;
     return { g: ic.g, p: ic.p, q, set(t, lit, slotA, shake) {
       const a = clamp01(lit);
-      parts.forEach(o => o.m.material.color.copy(o.col).lerp(PALEG, (1 - a) * .85));
+      parts.forEach(o => o.m.material.color.copy(o.col).lerp(PALEG, (1 - a) * (o.keep ? .12 : .85)));
       q.scale.setScalar(k * 1.25 * (1 + .09 * a * Math.sin(t * 3)));
       q.rotation.z = (shake || 0) * .06 * Math.sin(t * 17);
       slot.visible = slotA > .02; slot.scale.setScalar(Math.max(.001, slotA * (.9 + .12 * Math.sin(t * 4))));
@@ -405,7 +407,7 @@ window.STORY = function (K) {
       nb.idle(t, .5); rn.glow(.5 + .5 * Math.sin(t * 2.5));
       qs.forEach((o, i) => o.set(t, .35 + .15 * Math.sin(t * 2 + i), .8, 0));
       const gr = .25 + .9 * sm(P(.3, 5.5, t));
-      sb.scale.setScalar(gr); sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .37 + .015 * Math.sin(t * 9);
+      sb.scale.setScalar(gr); sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .1 + .03 * Math.sin(t * 9);
       S.bu.set(BUB, 1 + .04 * Math.sin(t * 5)); S.bu.g.rotation.z = Math.sin(t * 5) * .05;
       S.bu.f.set(t, { smile: -.2, talk: talkAmt(t, 15), look: [1, .5] });
       S.fr.f.set(t, { smile: -.2, talk: talkAmt(t, 4) * .2, look: [1, .5] });
@@ -429,8 +431,8 @@ window.STORY = function (K) {
     Wd.on(t => {
       qs.forEach((o, i) => o.set(t, .3 + .1 * Math.sin(t * 2.4 + i * 1.3), popE(P(.5 + .5 * i, 1.2 + .5 * i, t)), 0));
       rn.glow(.35 + .25 * Math.sin(t * 2)); nb.idle(t, .2);
-      tA.set([2.2, 2.45, -.5], popE(P(1.0, 1.7, t)));
-      tB.set([.6, 2.45, -.5], popE(P(2.0, 2.7, t)));
+      tA.set([2.2, 2.45, -.5], popE(P(.6, 1.2, t)));
+      tB.set([.6, 2.45, -.5], popE(P(1.0, 1.6, t)));
       const g = sm(P(2.5, 3.5, t));
       S.fr.f.set(t, { smile: .1 + .3 * g, talk: talkAmt(t, 4) * .3, look: [1, .3] });
       S.bu.set(BUB, 1); S.bu.g.rotation.y = .3;
