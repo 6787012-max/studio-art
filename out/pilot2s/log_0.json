@@ -1,0 +1,23 @@
+[
+ {
+  "name": "s1_a",
+  "ok": true,
+  "tries": [],
+  "model": "flux-dev",
+  "size": [
+   1024,
+   576
+  ],
+  "seconds": 20.6
+ },
+ {
+  "name": "s2_c",
+  "ok": false,
+  "tries": [
+   {
+    "model": "flux-dev",
+    "error": "AppError: You have exceeded your ZeroGPU quota (112s requested vs. 98s left). Try again in 21:01:18. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens"
+   }
+  ]
+ }
+]
