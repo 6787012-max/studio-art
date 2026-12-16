@@ -175,10 +175,10 @@ window.STORY = function (K) {
   const AMBP = ['#fff1d6', '#6a3b12', '#c98a2b'];
   const C_DIM = 0x8d929c, C_AMB = 0xc98a2b, C_BLU = 0x2f6ad0, C_RED = 0xd33b3b;
   const lerpC = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, k)));
-  const word = (par, w, h, txt, col, p) => {                      // one word per plane
+  const word = (par, w, h, txt, col, p, fs) => {                  // one word per plane (fs = fixed font fraction, so two plaques match)
     const m = texPlane(w, h, (c, W2, H) => {
       c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const f = fitText(c, txt, { maxW: W2 * .9, maxLines: 1, max: H * .8, min: H * .2, lh: 1.1 });
+      const f = fitText(c, txt, { maxW: W2 * .9, maxLines: 1, max: H * (fs || .8), min: H * (fs || .2), lh: 1.1 });
       c.font = `700 ${f.size}px ${FONT}`; c.fillStyle = col; c.fillText(f.lines[0] || '', W2 / 2, H * .54);
     }, { cw: 512 });
     m.position.set(p[0], p[1], p[2]); par.add(m); return m;
@@ -257,7 +257,7 @@ window.STORY = function (K) {
     plate(g, W, .6, [0, 0, 0]);
     const bd = face2(g, W - .1, .5, 0x4a3320, [0, 0, .006]), pn = face2(g, W - .18, .42, C_DIM, [0, 0, .01]);
     const n = words.length, k2 = (W - .18) / 1.34;
-    const tx = words.map((s, i) => word(g, n > 1 ? .56 * k2 + .1 : .8, .3, s, '#ffffff', [n > 1 ? (i ? -.31 : .31) * k2 + (o.tag ? .06 : 0) : 0, 0, .02 + i * .001]));
+    const tx = words.map((s, i) => word(g, n > 1 ? .56 * k2 + .1 : .8, .3, s, '#ffffff', [n > 1 ? (i ? -.31 : .31) * k2 + (o.tag ? .06 : 0) : 0, 0, .02 + i * .001], .6));
     if (o.tag) { const tg = flat([[-.07, .1], [.07, .1], [.07, -.03], [0, -.11], [-.07, -.03]], 0xffd23a); tg.position.set(-(W - .18) / 2 + .09, 0, .03); g.add(tg);
       disc(g, .018, 0x4a3320, [-(W - .18) / 2 + .09, .06, .034]); }
     const sl = face2(g, W * .96, .08, 0x6b6f78, [0, 0, .04]); sl.rotation.z = .42; sl.visible = false;
@@ -320,21 +320,31 @@ window.STORY = function (K) {
   }
   function makeCof(Wd, x, ty) {
     const g = mkG(Wd, [x, ty, -1.25]); g.scale.setScalar(HSC);
-    bx(g, 1.0, .74, .56, 0x4a3128, [0, .42, 0]);
-    bx(g, 1.06, .06, .6, 0x2f1f19, [0, .82, 0]);
-    bx(g, .64, .5, .03, 0x6b4a3a, [.1, .42, .285]);
-    bx(g, .2, .1, .2, 0x2f1f19, [-.36, .68, .34]);
-    cy(g, .035, .035, .14, 0x9aa0a8, [-.36, .56, .38]);
+    bx(g, 1.0, .74, .56, 0x2b2422, [0, .42, 0]);                      // dark front, nothing on top
+    bx(g, 1.06, .06, .6, 0x181212, [0, .82, 0]);
+    bx(g, .72, .5, .03, 0x4a403c, [.04, .42, .285]);
+    // light round coffee-cup ICON decal on the front panel, beside the face (flat)
+    const dc = mkG(g, [.4, .5, .305]);
+    disc(dc, .115, 0xfff1d6, [0, 0, 0]);
+    face2(dc, .11, .09, 0x4a3128, [-.005, -.005, .004]); face2(dc, .11, .02, 0x4a3128, [-.005, .05, .005]);
+    face2(dc, .04, .05, 0x4a3128, [.07, -.005, .004]);
+    // metal spout block and nozzle, short dark stream, flat drip tray
+    bx(g, .2, .1, .2, 0x9aa0a8, [-.36, .68, .34]);
+    cy(g, .045, .04, .16, 0xd3d8de, [-.36, .56, .38]);
     bx(g, .36, .03, .3, 0x9aa0a8, [-.34, .065, .43]);
     bx(g, .3, .012, .22, 0x4a4a52, [-.34, .088, .43]);
     const sg = mkG(g, [-.36, .49, .385]);
-    const st = new THREE.Mesh(new THREE.PlaneGeometry(.035, .4), new THREE.MeshBasicMaterial({ color: 0x6b3a1e, side: THREE.DoubleSide })); st.position.y = -.2; sg.add(st);
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(.04, .4), new THREE.MeshBasicMaterial({ color: 0x1c0d05, side: THREE.DoubleSide })); st.position.y = -.2; sg.add(st);
     sg.visible = false;
-    const F0 = face(Wd, { w: .44, parent: g, pos: [.1, .42, .31], seed: 43 });
-    return { g, F: F0, sg };
+    // soft steam lines rise in front of the machine from the spout area (not from the top)
+    const steam = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.PlaneGeometry(.03, .16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); m.position.set(-.36, .3, .5); g.add(m); return m; });
+    const F0 = face(Wd, { w: .44, parent: g, pos: [0, .42, .31], seed: 43 });
+    return { g, F: F0, sg, steam };
   }
   const popBits = (Y, t, k) => Y.pop.bits.forEach(o => { o.b.position.set(o.x0, .46 + (.35 + .65 * k) * .2 * Math.abs(Math.sin(t * 3.3 + o.ph)), o.z); });
-  const cofFlow = (Y, t, k) => { const s = Y.cof.sg; s.visible = k > .01; s.scale.set(1 + .25 * Math.sin(t * 14), Math.max(.001, k), 1); };
+  const cofFlow = (Y, t, k) => { const s = Y.cof.sg; s.visible = k > .01; s.scale.set(1 + .25 * Math.sin(t * 14), Math.max(.001, k), 1);
+    Y.cof.steam.forEach((m, i) => { const u = (((t * .45 + i / 3) % 1) + 1) % 1; m.position.set(-.36 + (i - 1) * .07 + .03 * Math.sin(t * 3 + i * 2), .26 + .32 * u, .5);
+      m.material.opacity = Math.max(0, Math.sin(PI * u)) * .7; m.rotation.z = .25 * Math.sin(t * 2.4 + i); }); };
   const eyes = (Y, t, a, b) => { F(Y.pop.F, t, a); F(Y.cof.F, t, b); };
   const sway = (Y, t) => { Y.pop.g.rotation.y = .04 * Math.sin(t * 1.4); Y.cof.g.rotation.y = .04 * Math.sin(t * 1.7); };
 
@@ -417,11 +427,11 @@ window.STORY = function (K) {
     const flying = [0, 1, 2, 3].map(() => disc(pP, .04, 0xffcf33, [0, 0, .03]));
     const ic = iconCoffee(); ic.position.set(.55, 0, .02); ic.scale.setScalar(.85); pA.add(ic);
     face2(pA, .67, .07, 0x4a3320, [-.12, -.2, .02]); const hd = flat([[-.45, .11], [-.74, 0], [-.45, -.11]], 0x4a3320); hd.position.set(0, -.2, .02); pA.add(hd);
-    const cup = iconCup(0xe8504f); cup.scale.setScalar(.9); pA.add(cup);
+    const cup = iconCup(0xe8504f); cup.scale.setScalar(.9); Wd.add(cup);   // travels on the wall in world space, from the coffee icon to the customer cups
     const cps = [.4, 0, -.4].map(x => { const c = iconCup(0x4f8fe8); c.position.set(x, 0, .02); c.scale.setScalar(1.9); pC.add(c); return c; });
     const TA = T2(Wd, .7, 'מוכר', AMBP, .3), TB = T2(Wd, 1.0, 'לקוחות', AMBP, .3);
     Wd.on(t => {
-      const u = ((t * .32) % 1), cx = .32 - .96 * u; cup.position.set(cx, -.04 + .03 * Math.sin(t * 9), .03);
+      const lt = Math.max(0, t - 2) % 6.5, u = sm(P(0, 4.2, lt)), cx = -.1 - 1.55 * u; cup.position.set(cx, 1.83 + .04 * Math.sin(t * 9) * (u > 0 && u < 1 ? 1 : 0), WZ + .04); cup.scale.setScalar(.9 * (t < 1 ? 0 : 1) * (1 - .6 * sm(P(5.2, 6.2, lt))));
       flying.forEach((d, i) => { const q = (((t * .8 + i / 4) % 1) + 1) % 1; d.position.set(.3 - .65 * q, .1 + .32 * Math.sin(PI * q) - .12 * q, .03); });
       fl.scale.y = Math.max(.02, .15 + .85 * sm(P(1, 11, t)));
       cps.forEach((c, i) => { c.scale.setScalar(1.9 * (1 + .08 * Math.max(0, Math.sin(t * 2.2 - i * 1.1)))); });
@@ -478,8 +488,8 @@ window.STORY = function (K) {
 
   // ================================================================ BEAT 5 (14): a flat balance wobbles; its two pans are two same-size plaques "כלי סחורה" (price tag) and "פטור"; no check, no cross
   function s5(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { sx: 1.5 });
-    const BX = -.6, BY = 2.7, HL = 1.1;
+    const Wd = mkWorld({}); const Y = room(Wd, { sx: 1.55 });
+    const BX = -1.5, BY = 2.7, HL = 1.1;
     const pa = makePlaq(Wd, [BX + HL, BY - .8], ['כלי', 'סחורה'], C_AMB, { w: 1.8, tag: true }), pb = makePlaq(Wd, [BX - HL, BY - .8], ['פטור'], C_BLU, { w: 1.8 });
     const beam = face2(Wd, 2.5, .07, 0x4a3320, [BX, BY, WZ + .03]);
     const piv = flat([[-.14, 0], [.14, 0], [0, .24]], 0x4a3320); piv.position.set(BX, BY + .03, WZ + .03); Wd.add(piv);
@@ -497,18 +507,18 @@ window.STORY = function (K) {
     Wd.fixed.push(pa.g, pb.g);
     Wd.mustSee = [{ g: pa.g, name: 's5-plaque-merchandise', from: 1.2, to: 14, minW: .11 }, { g: pb.g, name: 's5-plaque-exempt', from: 1.2, to: 14, minW: .11 }];
     Wd.occ = []; Wd.center = [-.6, .8];
-    Wd.cam = camA(150, [4, 4, 3.5, 2.5], -.6, 1.3);
+    Wd.cam = camA(150, [4, 4, 3.5, 2.5], -1.0, 1.3);
     return Wd;
   }
 
   // ================================================================ BEAT 6 (14, good): the "כלי סחורה" plaque dims and slides aside; the dipping diagram lights again, the pool ripples; green check; tag "טובלים"
   function s6(dur) {
     const Wd = mkWorld({}); const Y = room(Wd); Y.sign.visible = false;
-    const dg = makeDip(Wd, [DGX, DGY], 1), pq = makePlaq(Wd, [PLX - .1, 1.58], ['כלי', 'סחורה'], C_AMB, { w: 1.8, tag: true });
+    const dg = makeDip(Wd, [DGX, DGY], 1), pq = makePlaq(Wd, [.35, 1.65], ['כלי', 'סחורה'], C_AMB, { w: 1.8, tag: true });
     const CK = noShadow(mark3d(Wd, 'check', .45)), TA = T2(Wd, .9, 'טובלים', GREENP, .3);
     Wd.on(t => {
       const lit = 1 - sm(P(1.8, 3.2, t)), sl = sm(P(3.6, 7.0, t));
-      pq.set(lit, t, lit * .5); pq.g.position.x = PLX - .1 - .5 * sl; pq.g.scale.setScalar(1 - .4 * sl);
+      pq.set(lit, t, lit * .5); pq.g.position.x = .35 + .4 * sl; pq.g.position.y = 1.65; pq.g.scale.setScalar(.5 - .12 * sl);
       const k = sm(P(4.0, 5.0, t)), dp = dipAt(t, 5.2, 4.0), rk = sm(P(5.2, 5.8, t));
       dg.set(k, t, dp, rk); Y.pool.rip(t, rk);
       pinMark(Wd, CK, .02, .48, popE(P(6.0, 6.7, t)));
@@ -516,7 +526,7 @@ window.STORY = function (K) {
       popBits(Y, t, .7); cofFlow(Y, t, t > 5 ? .5 : .2); sway(Y, t);
       eyes(Y, t, { smile: t > 5 ? .9 : .3, look: [.2, .8], talk: t > 1 && t < 5 ? .5 * talkAmt(t, 151) : 0 }, { smile: t > 5 ? .9 : .3, look: [.7, .4], talk: t > 8 && t < 13 ? .55 * talkAmt(t, 152) : 0 });
     });
-    Wd.fixed.push(dg.g);
+    Wd.fixed.push(dg.g, pq.g);
     Wd.mustSee = [{ g: dg.g, name: 's6-dip-diagram', from: 5.0, to: 14, minW: .14 }, { g: Y.pool.g, name: 's6-pool', from: 0, to: 14, minW: .14 }];
     Wd.occ = []; Wd.center = [0, .6];
     Wd.cam = camA(160, [4, 4, 3.5, 2.5], 0, .4, POOLD, POOLH);
