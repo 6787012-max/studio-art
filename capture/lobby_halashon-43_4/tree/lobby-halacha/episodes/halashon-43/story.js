@@ -113,9 +113,9 @@ window.STORY = function (K) {
       let x = use / 2;
       ws.forEach((word, i) => {
         const ww = use * lens[i] / tot;
-        add(ww * .86, h * .8, (c, W, H) => {
+        add(ww * .78, h * .8, (c, W, H) => {
           c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          const f = fitText(c, word, { maxW: W * .96, maxLines: 1, max: H * .74, min: H * .2, lh: 1.1 });
+          const f = fitText(c, word, { maxW: W * .94, maxLines: 1, max: H * .6, min: H * .2, lh: 1.1 });
           c.font = `700 ${f.size}px ${FONT}`; c.fillStyle = fg; c.fillText(word, W / 2, H * .54);
         }, x - ww / 2, .006, 10);
         x -= ww;
@@ -181,11 +181,10 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- red-white barrier board with two feet
   function barrier(Wd) {
-    const g = new THREE.Group(); Wd.add(g);
-    const inn = new THREE.Group(); inn.rotation.y = -.6; g.add(inn);
-    const bd = box(.8, .4, .1, RED); bd.position.y = .34; inn.add(bd);
-    for (const x of [-.22, 0, .22]) { const s = box(.1, .46, .11, WHITE); s.position.set(x, .34, 0); s.rotation.z = .6; s.scale.y = .8; inn.add(s); }
-    for (const x of [-.3, .3]) { const f = box(.09, .24, .4, DKG); f.position.set(x, .12, 0); inn.add(f); }
+    const g = new THREE.Group(); Wd.add(g);   // a solid low red bar lying on the table with two white end caps (no legs, no stripes)
+    const inn = new THREE.Group(); g.add(inn);
+    const bd = box(1.0, .16, .22, RED); bd.position.y = .08; inn.add(bd);
+    for (const x of [-.55, .55]) { const c = box(.12, .2, .26, WHITE); c.position.set(x, .1, 0); inn.add(c); }
     return { g };
   }
   // dropping object: falls from 2.2 above and settles with a small bounce
@@ -311,7 +310,7 @@ window.STORY = function (K) {
   // the barrier: dropped on the table beside the red notebook, on a wall-coloured mat (measurable)
   function barrierAt(Wd, x, z, s) {
     const br = barrier(Wd); br.g.scale.setScalar(s || 1);
-    const bm = matted(Wd, x, z, .95 * (s || 1), .62 * (s || 1), br.g);
+    const bm = matted(Wd, x, z, 1.4 * (s || 1), .42 * (s || 1), br.g);
     return { g: br.g, mat: bm.plate, G: bm.G };
   }
   function dropB(br, x, z, T0, t) {
@@ -437,14 +436,20 @@ window.STORY = function (K) {
       });
     } };
   }
-  // a calm blue line of dots from one point to another
-  function blueLine(Wd, from, to, n) {
+  // a calm blue ribbon: a flat continuous arc of overlapping bars with a flat arrow head, drawn on a wall-material plate on the WALL (nothing round)
+  function ribbon(Wd, A, C, B, n) {
     const G = new THREE.Group(); Wd.add(G);
-    const ds = Array.from({ length: n }, () => { const d = ball(.085, 0x4f8fd8); d.scale.setScalar(.001); G.add(d); return d; });
-    return { g: G, set(t, T0, T1) {
-      ds.forEach((d, k) => { const u = k / (n - 1), a = popE(P(T0 + (T1 - T0) * u, T0 + (T1 - T0) * u + .35, t));
-        d.position.set(mix(from[0], to[0], u), mix(from[1], to[1], u) + .4 * Math.sin(u * PI) + .05 * Math.sin(t * 2 + u * 6), mix(from[2], to[2], u));
-        d.scale.setScalar(Math.max(.001, a * (1 + .1 * Math.sin(t * 3 - k)))); });
+    const plate = board(Wd, 2.0, 1.2, [(A[0] + B[0]) / 2 + .05, 1.95, -2.82], '#f6e7c6', false, G);
+    const bz = -2.76, BC = 0x4f8fd8;
+    const q = (u) => [(1 - u) * (1 - u) * A[0] + 2 * u * (1 - u) * C[0] + u * u * B[0], (1 - u) * (1 - u) * A[1] + 2 * u * (1 - u) * C[1] + u * u * B[1]];
+    const segs = Array.from({ length: n }, (_, k) => {
+      const a = q(k / n), b = q((k + 1) / n), dx = b[0] - a[0], dy = b[1] - a[1];
+      const m = box(Math.hypot(dx, dy) + .05, .075, .03, BC); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, bz); m.rotation.z = Math.atan2(dy, dx); G.add(m); return m; });
+    const e0 = q(.97), e1 = q(1), ang = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]);
+    const hd = poly([[0, .15], [0, -.15], [.32, 0]], .03, BC); hd.position.set(B[0] - .04, B[1], bz - .015); hd.rotation.z = ang; hd.scale.setScalar(.001); G.add(hd);
+    return { g: G, plate, set(t, T0, T1) {
+      segs.forEach((m, k) => { const u = k / n; m.scale.setScalar(Math.max(.001, popE(P(T0 + (T1 - T0) * u, T0 + (T1 - T0) * u + .3, t)))); });
+      hd.scale.setScalar(Math.max(.001, popE(P(T1, T1 + .3, t))));
     } };
   }
 
@@ -461,7 +466,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       nb.idle(t, .5); rn.glow(.5 + .5 * Math.sin(t * 2.5));
       bk.set(t, .6 + .3 * Math.sin(t * 2));
-      const gr = .25 + .9 * sm(P(.3, 5.5, t));
+      const gr = Math.max(.001, 1.15 * sm(P(.2, 5.5, t)));   // draws on from nothing
       sb.scale.setScalar(gr); sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .1 + .03 * Math.sin(t * 9);
       S.bu.set(BUB, 1 + .04 * Math.sin(t * 5)); S.bu.g.rotation.z = Math.sin(t * 5) * .05;
       S.bu.f.set(t, { smile: -.2, talk: talkAmt(t, 15), look: [1, .5] });
@@ -611,11 +616,11 @@ window.STORY = function (K) {
   // ================================================================ BEAT 6 (14, good): the siddur sends a calm blue line; one stop sign turns red "די!"; the scribble on the bubble melts; green check; "כבוד" "ישראל"
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const op = octoPlate(Wd, NBX + .35, 1.3), nb = notebooks(Wd, NBX, NBZ), rn = redNb(Wd, RNX, RNZ);
+    const op = octoPlate(Wd, NBX + 1.1, 1.3), nb = notebooks(Wd, NBX, NBZ), rn = redNb(Wd, RNX, RNZ);
     const sb = bubbleScribble(S);
     const stain = texPlane(1.05, .65, (c, W, H) => { c.fillStyle = '#c3c3cb'; c.beginPath(); c.roundRect(W * .04, H * .08, W * .92, H * .84, H * .3); c.fill(); }, { cw: 256 });
     stain.position.set(-.93, .1, .05); S.bu.g.add(stain);
-    const bl = blueLine(Wd, [.6, 2.05, .45], [2.1, 2.55, -2.5], 14);
+    const bl = ribbon(Wd, [1.3, 1.5], [1.7, 2.7], [3.0, 2.3], 20);
     const ck = mark3d(Wd, 'check', .6), sk = shock(Wd, 0x7aff9a);
     const tA = tag(Wd, 1.3, .4, 'כבוד', ...TAG_GREEN), tB = tag(Wd, 1.4, .4, 'ישראל', ...TAG_GREEN);
     Wd.mustSee = [
@@ -627,10 +632,10 @@ window.STORY = function (K) {
       const red = sm(P(3.0, 3.6, t)); op.set(t, 99, 1, red);
       const m = sm(P(3.6, 6.5, t));
       sb.visible = m < .99; fadeG(sb, 1 - m); stain.visible = m < .9; stain.material.opacity = 1 - m; stain.material.transparent = true; sb.scale.set(1.15 * (1 - .3 * m), Math.max(.001, 1.15 * (1 - .85 * m)), 1.15); sb.position.y = .1 - .3 * m;
-      const cr = markSet(Wd, ck, [1.2, 2.3, .5], popE(P(3.2, 3.9, t)) * .9, 0);
-      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.9, t), 1.4);
       tA.set([-.4, 2.45, .2], popE(P(1.4, 2.1, t)));
       tB.set([-1.8, 2.45, .2], popE(P(2.2, 2.9, t)));
+      const cr = markSet(Wd, ck, [3.6, 2.7, .3], popE(P(3.2, 3.9, t)) * .9, 0);
+      sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.9, t), 1.4);
       S.fr.f.set(t, { smile: .8, talk: talkAmt(t, 4) * .6, look: [1, .2] });
       S.bu.set(BUB, 1 + .02 * Math.sin(t * 3)); S.bu.g.rotation.y = .25;
       S.bu.f.set(t, { smile: -.3 + 1.0 * m, talk: talkAmt(t, 15) * (1 - m), look: [1, .1] });
