@@ -1,0 +1,12 @@
+[
+ {
+  "name": "s2_b",
+  "ok": false,
+  "tries": [
+   {
+    "model": "flux-dev",
+    "error": "AppError: You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens"
+   }
+  ]
+ }
+]
