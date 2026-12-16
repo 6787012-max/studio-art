@@ -53,21 +53,27 @@ window.STORY = function (K) {
     se *= Math.min(1, maxW / (w * se / (d * tn * asp)), maxH / (h * se / (d * tn)));
     const hw0 = w * se / 2 / (d * tn * asp), hh0 = (h + (up || 0)) * se / 2 / (d * tn);   // up = extra room above (the raised sheet): the rect grows upward, the anchor stays the visual centre
     const sh0 = (up || 0) * se / 2 / (d * tn);
-    const rects = (Wd.slots ||= []).slice();
-    for (const o of Wd.heroes || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
-    for (const o of [...(Wd.fixed || []), ...(Wd.mustSee || []).map(m => m.g)]) { if (isVis(o)) { const r = objRect(cam, o); if (r) rects.push(r); } }
+    const slotR = (Wd.slots ||= []).map(r => ({ x0: r.x0 - .02, x1: r.x1 + .02, y0: r.y0 - .02, y1: r.y1 + .02 })), propR = [], heroRaw = [];
+    for (const o of Wd.heroes || []) { if (isVis(o)) { const r = objRect(cam, o); if (r) heroRaw.push(r); } }
+    for (const o of [...(Wd.fixed || []), ...(Wd.mustSee || []).map(m => m.g)]) { if (isVis(o)) { const r = objRect(cam, o); if (r) propR.push(r); } }
+    const heroG = hg => heroRaw.map(r => ({ x0: r.x0 - hg, x1: r.x1 + hg, y0: r.y0 - hg, y1: r.y1 + hg }));
     let bx = 0, by = 0, hw = hw0, hh = hh0, found = false, shf = 0;
-    for (const f of [1, .85, .72]) {   // when the crowded frame has no free spot, the item shrinks a little
-      hw = hw0 * f; hh = hh0 * f; shf = sh0 * f;
-      const ok = (x, y) => x - hw >= -FX && x + hw <= FX && y - hh >= FYL && y + hh <= FYH &&
-        !rects.some(r => x + hw > r.x0 - .015 && x - hw < r.x1 + .015 && y + hh > r.y0 - .015 && y - hh < r.y1 + .015);
-      const cx = Math.max(-FX + hw, Math.min(FX - hw, nx)), cy = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf));
-      if (ok(cx, cy)) { bx = cx; by = cy; found = true; }
-      else for (let r = .05; r <= 2 && !found; r += .05) for (let k = 0; k < 32 && !found; k++) {
-        const a = k / 32 * 2 * PI, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * .7;
-        if (ok(x, y)) { bx = x; by = y; found = true; }
+    // 16/12 r2: every fitted item keeps >= .10 NDC (.11 + the .015 test margin) from both heroes; a crowded frame relaxes only that gap (.06, then .0), never the wall props
+    for (const hg of [.11, .06, 0]) {
+      const rects = [...slotR, ...heroG(hg), ...propR];
+      for (const f of hg > .1 ? [1, .85, .72, .6, .5] : [1, .85, .72]) {   // when the crowded frame has no free spot, the item shrinks a little
+        hw = hw0 * f; hh = hh0 * f; shf = sh0 * f;
+        const ok = (x, y) => x - hw >= -FX && x + hw <= FX && y - hh >= FYL && y + hh <= FYH &&
+          !rects.some(r => x + hw > r.x0 - .015 && x - hw < r.x1 + .015 && y + hh > r.y0 - .015 && y - hh < r.y1 + .015);
+        const cx = Math.max(-FX + hw, Math.min(FX - hw, nx)), cy = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf));
+        if (ok(cx, cy)) { bx = cx; by = cy; found = true; }
+        else for (let r = .05; r <= 2 && !found; r += .05) for (let k = 0; k < 32 && !found; k++) {
+          const a = k / 32 * 2 * PI, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * .7;
+          if (ok(x, y)) { bx = x; by = y; found = true; }
+        }
+        if (found) { se *= f; break; }
       }
-      if (found) { se *= f; break; }
+      if (found) break;
     }
     if (!found) { hw = hw0; hh = hh0; shf = sh0; bx = Math.max(-FX + hw, Math.min(FX - hw, nx)); by = Math.max(FYL + hh, Math.min(FYH - hh, ny + shf)); }
     Wd.slots.push({ x0: bx - hw, x1: bx + hw, y0: by - hh, y1: by + hh });   // registered in rect-centre terms (before the shift back)
@@ -121,7 +127,7 @@ window.STORY = function (K) {
         x -= ww;
       });
     }
-    g.add(inner); g.visible = false; Wd.add(g); bill(Wd, g);
+    g.add(inner); g.visible = false; g.userData.gap = true; g.userData.name = 'tag ' + text; Wd.add(g); bill(Wd, g);
     return { g, w, h, set(pos, s, a) {
       const al = a === undefined ? 1 : a; g.visible = s > .01 && al > .01; if (!g.visible) return null;
       let p = pos, se = s; if (Wd.camObj) { const r = placeFit(Wd, pos, w, h, s, .6, .3, 0, up); p = r.p; se = r.s; }
@@ -181,10 +187,9 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- red-white barrier board with two feet
   function barrier(Wd) {
-    const g = new THREE.Group(); Wd.add(g);   // a solid low red bar lying on the table with two white end caps (no legs, no stripes)
+    const g = new THREE.Group(); Wd.add(g);   // 16/12 r2: a classic road barrier lying on the table: a long thin bar of 5 alternating red / white blocks standing on its edge (height .18), no legs
     const inn = new THREE.Group(); g.add(inn);
-    const bd = box(1.0, .16, .22, RED); bd.position.y = .08; inn.add(bd);
-    for (const x of [-.55, .55]) { const c = box(.12, .2, .26, WHITE); c.position.set(x, .1, 0); inn.add(c); }
+    for (let k = 0; k < 5; k++) { const bd = box(.3, .18, .08, k % 2 ? WHITE : RED); bd.position.set((k - 2) * .3, .09, 0); inn.add(bd); }
     return { g };
   }
   // dropping object: falls from 2.2 above and settles with a small bounce
@@ -213,8 +218,8 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- camera shots (centre x, target y)
   const WIDE = (cx, cy, d, sd) => HH(truck([cx, cy, 0], { dur: d, dist0: 6.4, dist1: 6.0, h0: 1.7, h1: 1.9, a0: -6, a1: 6, fov0: 42, fov1: 42 }), sd);
-  const MED = (cx, cy, d, sd, pt) => { const s = insert([cx, cy, 0], { dur: d, dist0: 5.8, dist1: 5.4, h0: 1.4, h1: 1.5, a0: 6, a1: -6, fov0: 42, fov1: 42 }); return HH(pt === undefined ? s : punch(s, [pt]), sd); };
-  const CLO = (cx, cy, d, sd, pt) => { const s = insert([cx, cy, 0], { dur: d, dist0: 6.1, dist1: 5.8, h0: 1.5, h1: 1.6, a0: -7, a1: 5, fov0: 41, fov1: 40 }); return HH(pt === undefined ? s : punch(s, [pt]), sd); };
+  const MED = (cx, cy, d, sd, pt) => { const s = insert([cx, cy, 0], { dur: d, dist0: 6.3, dist1: 6.0, h0: 1.4, h1: 1.5, a0: 6, a1: -6, fov0: 42, fov1: 42 }); return HH(pt === undefined ? s : punch(s, [pt]), sd); };
+  const CLO = (cx, cy, d, sd, pt) => { const s = insert([cx, cy, 0], { dur: d, dist0: 6.4, dist1: 6.1, h0: 1.5, h1: 1.6, a0: -7, a1: 5, fov0: 42, fov1: 41 }); return HH(pt === undefined ? s : punch(s, [pt]), sd); };
   const CRN = (cx, cy, d, sd) => HH(crane([cx, cy, 0], { dur: d, dist0: 6.3, dist1: 5.8, h0: 1.0, h1: 2.0, a0: 6, a1: -6, fov0: 42, fov1: 41 }), sd);
   const cover = (cx, cy, sd, durs, pt) => cuts([
     [durs[0], WIDE(cx, cy, durs[0], sd)],
@@ -229,7 +234,8 @@ window.STORY = function (K) {
   const NBX = 2.2, NBZ = .62;                 // the three listener notebooks lying flat, front-right
   const RNX = -2.5, RNZ = .65, RNS = 1.4;       // the red notebook of the friend, lying flat, front-left, alone
   const PA = [-1.15, TOP + .12, .9], PB = [-1.85, TOP + .1, 1.2];     // dotted light path: bubble -> toward the red notebook (ends at the barrier)
-  const BRX = -2.65, BRZ = 1.3;                // the barrier that drops on the table in front of the red notebook
+  const S5X = 3.7, S6X = 3.65;   // r2: stop-sign plates moved right so no sign touches the siddur on screen
+  const BRX = -2.95, BRZ = 1.32, RN4Z = -.1;                // the barrier that drops on the table in front of the red notebook
   const TEAL = 0x2aa198, ORNG = 0xe8943a, PURP = 0x7a4fb0, DKRED = 0xc0283a, SCR = 0x1a1a22;
   const YETZ = 0x4a2a7a, WHISP = 0x9a6ad0;
   const PALEG = new THREE.Color(0xc9c9cf);
@@ -310,7 +316,7 @@ window.STORY = function (K) {
   // the barrier: dropped on the table beside the red notebook, on a wall-coloured mat (measurable)
   function barrierAt(Wd, x, z, s) {
     const br = barrier(Wd); br.g.scale.setScalar(s || 1);
-    const bm = matted(Wd, x, z, 1.4 * (s || 1), .42 * (s || 1), br.g);
+    const bm = matted(Wd, x, z, 1.6 * (s || 1), .26 * (s || 1), br.g);
     return { g: br.g, mat: bm.plate, G: bm.G };
   }
   function dropB(br, x, z, T0, t) {
@@ -419,7 +425,7 @@ window.STORY = function (K) {
   function octoPlate(Wd, x, y) {
     const ic = icon(Wd, x, y, 2.9, 1.1), p = ic.p;
     const signs = [1, 0, -1].map(i => {
-      const g = new THREE.Group(); g.position.set(i * .92, 0, .03); p.add(g);
+      const g = new THREE.Group(); g.position.set(i * .92, 0, .03); g.userData.gap = true; g.userData.name = 'sign' + i; p.add(g);
       const back = poly(octPts(.45), .05, INK); g.add(back); back.position.z = -.03;
       const body = poly(octPts(.39), .06, GREYB); body.position.z = .0; g.add(body);
       const tx = texPlane(.5, .3, (c, W, H) => { c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -438,15 +444,15 @@ window.STORY = function (K) {
   }
   // a calm blue ribbon: a flat continuous arc of overlapping bars with a flat arrow head, drawn on a wall-material plate on the WALL (nothing round)
   function ribbon(Wd, A, C, B, n) {
-    const G = new THREE.Group(); Wd.add(G);
+    const G = new THREE.Group(); Wd.add(G); const RG = new THREE.Group(); RG.userData.gap = true; RG.userData.name = 'ribbon'; G.add(RG);
     const plate = board(Wd, 2.0, 1.2, [(A[0] + B[0]) / 2 + .05, 1.95, -2.82], '#f6e7c6', false, G);
     const bz = -2.76, BC = 0x4f8fd8;
     const q = (u) => [(1 - u) * (1 - u) * A[0] + 2 * u * (1 - u) * C[0] + u * u * B[0], (1 - u) * (1 - u) * A[1] + 2 * u * (1 - u) * C[1] + u * u * B[1]];
     const segs = Array.from({ length: n }, (_, k) => {
       const a = q(k / n), b = q((k + 1) / n), dx = b[0] - a[0], dy = b[1] - a[1];
-      const m = box(Math.hypot(dx, dy) + .05, .075, .03, BC); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, bz); m.rotation.z = Math.atan2(dy, dx); G.add(m); return m; });
+      const m = box(Math.hypot(dx, dy) + .05, .075, .03, BC); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, bz); m.rotation.z = Math.atan2(dy, dx); RG.add(m); return m; });
     const e0 = q(.97), e1 = q(1), ang = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]);
-    const hd = poly([[0, .15], [0, -.15], [.32, 0]], .03, BC); hd.position.set(B[0] - .04, B[1], bz - .015); hd.rotation.z = ang; hd.scale.setScalar(.001); G.add(hd);
+    const hd = poly([[0, .15], [0, -.15], [.32, 0]], .03, BC); hd.position.set(B[0] - .04, B[1], bz - .015); hd.rotation.z = ang; hd.scale.setScalar(.001); RG.add(hd);
     return { g: G, plate, set(t, T0, T1) {
       segs.forEach((m, k) => { const u = k / n; m.scale.setScalar(Math.max(.001, popE(P(T0 + (T1 - T0) * u, T0 + (T1 - T0) * u + .3, t)))); });
       hd.scale.setScalar(Math.max(.001, popE(P(T1, T1 + .3, t))));
@@ -466,8 +472,8 @@ window.STORY = function (K) {
     Wd.on(t => {
       nb.idle(t, .5); rn.glow(.5 + .5 * Math.sin(t * 2.5));
       bk.set(t, .6 + .3 * Math.sin(t * 2));
-      const gr = Math.max(.001, 1.15 * sm(P(.2, 5.5, t)));   // draws on from nothing
-      sb.scale.setScalar(gr); sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .1 + .03 * Math.sin(t * 9);
+      sb.scale.setScalar(1.15); sb.children.forEach((m, i) => { const u = (i % 7) / 7; m.scale.set(Math.max(.001, sm(P(4 + u * 5.6, 6 + u * 5.6, t))), 1, 1); });   // r2: draws on stroke by stroke from 4 s to 11 s (the title card covers 1-3 s)
+      sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .1 + .03 * Math.sin(t * 9);
       S.bu.set(BUB, 1 + .04 * Math.sin(t * 5)); S.bu.g.rotation.z = Math.sin(t * 5) * .05;
       S.bu.f.set(t, { smile: -.2, talk: talkAmt(t, 15), look: [1, .5] });
       S.fr.f.set(t, { smile: -.2, talk: talkAmt(t, 4) * .2, look: [1, .5] });
@@ -554,12 +560,12 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16, bad): the bubble sends the scribble along the dotted path toward the red notebook; the down-arrow lowers the level marker; barrier; red cross; "לגנות" "להשפיל"
   function beat4(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const sb = bubbleScribble(S), rn = redNb(Wd, RNX, RNZ), nb = notebooks(Wd, NBX, NBZ);
+    const sb = bubbleScribble(S), rn = redNb(Wd, RNX, RN4Z), nb = notebooks(Wd, NBX, NBZ);   // r2: the red notebook sits further back here so the barrier in front of it never covers it on screen
     const lp = lowerPlate(Wd, -2.4, 1.3);
     const path = dotsLine(Wd, 9, PA, PB, 0xffd24a, .09); ghost(path.g, 1);
     const pm = matted(Wd, (PA[0] + PB[0]) / 2, (PA[2] + PB[2]) / 2, 1.05, .6, path.g);
     const tr = scribble(.4); Wd.add(tr);
-    const br = barrierAt(Wd, BRX, BRZ, .85);
+    const br = barrierAt(Wd, BRX, BRZ, 1);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.3, .4, 'לגנות', ...TAG_BAD), tB = tag(Wd, 1.5, .4, 'להשפיל', ...TAG_BAD);
     Wd.mustSee = [
@@ -589,7 +595,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 5 (14, bad): a wall plate over the three listener notebooks: three grey stop signs, nobody stands up; red cross; "אף" "שומע"
   function beat5(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const op = octoPlate(Wd, NBX + .35, 1.3), nb = notebooks(Wd, NBX, NBZ), rn = redNb(Wd, RNX, RNZ);
+    const op = octoPlate(Wd, S5X, 1.3), nb = notebooks(Wd, NBX, NBZ), rn = redNb(Wd, RNX, RNZ);
     const sb = bubbleScribble(S);
     const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.0, .4, 'אף', ...TAG_BAD), tB = tag(Wd, 1.4, .4, 'שומע', ...TAG_BAD);
@@ -616,26 +622,26 @@ window.STORY = function (K) {
   // ================================================================ BEAT 6 (14, good): the siddur sends a calm blue line; one stop sign turns red "די!"; the scribble on the bubble melts; green check; "כבוד" "ישראל"
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const op = octoPlate(Wd, NBX + 1.1, 1.3), nb = notebooks(Wd, NBX, NBZ), rn = redNb(Wd, RNX, RNZ);
+    const op = octoPlate(Wd, S6X, 1.3); op.g.scale.set(.8, .8, 1); const nb = notebooks(Wd, NBX, NBZ), rn = redNb(Wd, RNX, RNZ);
     const sb = bubbleScribble(S);
     const stain = texPlane(1.05, .65, (c, W, H) => { c.fillStyle = '#c3c3cb'; c.beginPath(); c.roundRect(W * .04, H * .08, W * .92, H * .84, H * .3); c.fill(); }, { cw: 256 });
     stain.position.set(-.93, .1, .05); S.bu.g.add(stain);
-    const bl = ribbon(Wd, [1.3, 1.5], [1.7, 2.7], [3.0, 2.3], 20);
+    const bl = ribbon(Wd, [2.5, 1.7], [2.8, 2.3], [3.6, 2.2], 20);
     const ck = mark3d(Wd, 'check', .6), sk = shock(Wd, 0x7aff9a);
     const tA = tag(Wd, 1.3, .4, 'כבוד', ...TAG_GREEN), tB = tag(Wd, 1.4, .4, 'ישראל', ...TAG_GREEN);
     Wd.mustSee = [
       { g: op.g, name: 'stop sign plate', from: .8, to: 13.9, minW: .14 },
       { g: stain, name: 'scribble stain on bubble', from: 0.8, to: 5.4, minW: .1 }];
-    Wd.center = [.6, 1.55]; Wd.fixed = [op.g, nb.g, rn.G];
+    Wd.center = [.6, 1.55]; Wd.fixed = [op.g, nb.g, rn.G, bl.g];
     Wd.on(t => {
       bl.set(t, .8, 3.0); nb.idle(t, .3); rn.glow(.4 + .2 * Math.sin(t * 2));
       const red = sm(P(3.0, 3.6, t)); op.set(t, 99, 1, red);
       const m = sm(P(3.6, 6.5, t));
       sb.visible = m < .99; fadeG(sb, 1 - m); stain.visible = m < .9; stain.material.opacity = 1 - m; stain.material.transparent = true; sb.scale.set(1.15 * (1 - .3 * m), Math.max(.001, 1.15 * (1 - .85 * m)), 1.15); sb.position.y = .1 - .3 * m;
-      tA.set([-.4, 2.45, .2], popE(P(1.4, 2.1, t)));
-      tB.set([-1.8, 2.45, .2], popE(P(2.2, 2.9, t)));
-      const cr = markSet(Wd, ck, [3.6, 2.7, .3], popE(P(3.2, 3.9, t)) * .9, 0);
+      const cr = markSet(Wd, ck, [4.9, .95, .3], popE(P(3.2, 3.9, t)) * .9, 0);
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.2, 3.9, t), 1.4);
+      tA.set([-.4, 2.45, .2], popE(P(1.4, 2.1, t)));
+      tB.set([1.6, 2.1, .3], popE(P(2.2, 2.9, t)));
       S.fr.f.set(t, { smile: .8, talk: talkAmt(t, 4) * .6, look: [1, .2] });
       S.bu.set(BUB, 1 + .02 * Math.sin(t * 3)); S.bu.g.rotation.y = .25;
       S.bu.f.set(t, { smile: -.3 + 1.0 * m, talk: talkAmt(t, 15) * (1 - m), look: [1, .1] });
