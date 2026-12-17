@@ -311,7 +311,42 @@ window.STORY = function (K) {
     const mt = matted(Wd, x, z, 1.0, .78, halo, n);
     return { G: mt.G, mat: mt.plate, n, halo, glow(a) { halo.visible = a > .02; halo.scale.setScalar(.97 + .03 * a); } };
   }
-  function bubbleScribble(S) { const sb = scribble(1.15); sb.position.set(-.95, .1, .1); S.bu.g.add(sb); return sb; }
+  // flat decal zig-zag line made of thin texPlane strips (no depth); setP(0..1) draws it progressively
+  function zigDecal(pts, th, col, ro) {
+    const g = new THREE.Group(), segs = [];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], b = pts[k + 1], m = texPlane(1, 1, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); }, { cw: 16, ro: ro === undefined ? 6 : ro });
+      m.userData.a = a; m.userData.b = b; m.userData.len = Math.hypot(b[0] - a[0], b[1] - a[1]); m.userData.ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      m.rotation.z = m.userData.ang; g.add(m); segs.push(m);
+    }
+    const setP = pr => { const n = segs.length;
+      segs.forEach((m, k) => { const f = clamp01(pr * n - k), u = m.userData; m.visible = f > .001;
+        m.scale.set(Math.max(.001, u.len * f + (f > 0 ? th * .7 : 0)), th, 1);
+        m.position.set(u.a[0] + (u.b[0] - u.a[0]) * f / 2, u.a[1] + (u.b[1] - u.a[1]) * f / 2, 0); }); };
+    setP(0); g.userData.setP = setP; return g;
+  }
+  // the lashon-hara scribble: a dark charcoal zig-zag decal on the LOWER part of the bubble front, behind the face layer so it never covers eyes or mouth
+  function bubbleScribble(S) {
+    const PW = .74, PH = .26, pts = [];   // two connected zig-zag passes across the lower part of the bubble (about 60% of its width)
+    for (let k = 0; k < 8; k++) pts.push([k / 7, k % 2 ? .1 : .9]);
+    for (let k = 7; k >= 0; k--) pts.push([k / 7, k % 2 ? .9 : .1]);
+    const lens = pts.slice(1).map((b, k) => Math.hypot((b[0] - pts[k][0]) * PW, (b[1] - pts[k][1]) * PH)), tot = lens.reduce((a, b) => a + b, 0);
+    const draw = (c, W, H, pr) => {
+      c.clearRect(0, 0, W, H); c.strokeStyle = '#1a1a22'; c.lineWidth = H * .2; c.lineJoin = 'round'; c.lineCap = 'round';
+      const X = (q, pad) => W * (.04 + .92 * q[0]), Y = q => H * (.12 + .76 * q[1]);
+      let left = pr * tot; if (left <= 0) return;
+      c.beginPath(); c.moveTo(X(pts[0]), Y(pts[0]));
+      for (let k = 0; k < lens.length && left > 0; k++) { const f = Math.min(1, left / lens[k]); left -= lens[k];
+        c.lineTo(X(pts[k]) + (X(pts[k + 1]) - X(pts[k])) * f, Y(pts[k]) + (Y(pts[k + 1]) - Y(pts[k])) * f); }
+      c.stroke();
+    };
+    const m = texPlane(PW, PH, (c, W, H) => draw(c, W, H, 1), { cw: 512, ro: 3 });
+    m.position.set(0, -.15, .064); S.bu.g.add(m);   // behind the face layer (face z .07): it can never cover eyes or mouth
+    let last = -1;
+    m.userData.setP = pr => { const q = Math.round(clamp01(pr) * 60); if (q === last) return; last = q;
+      const cv = m.material.map && m.material.map.image; if (cv && cv.getContext) { draw(cv.getContext('2d'), cv.width, cv.height, q / 60); m.material.map.needsUpdate = true; } };
+    m.userData.setP(0); return m;
+  }
 
   // the barrier: dropped on the table beside the red notebook, on a wall-coloured mat (measurable)
   function barrierAt(Wd, x, z, s) {
@@ -345,24 +380,23 @@ window.STORY = function (K) {
     return q;
   }
 
-  // BEAT 1: a flat wall GLOBE (disc with turning continents, meridian lines, equator) = worldly matters
+  // BEAT 1: a FLAT wall globe icon (blue circle, white meridian arcs, equator) on a wall-material plate; no stand, nothing 3D
   function globe(Wd, x, y, k) {
-    const ic = icon(Wd, x, y, 1.9 * k, 1.9 * k), q = new THREE.Group(); q.position.y = .05; q.scale.setScalar(k); ic.p.add(q);
-    const disc = (r, d, col, z) => { const m = cyl(r, r, d, col); m.rotation.x = PI / 2; m.position.z = z; q.add(m); return m; };
-    disc(.82, .05, INK, -.02); disc(.76, .07, 0x4f8fd8, 0);
-    const conts = [
-      { y: .36, u: 0, pts: [[-.2, -.1], [-.12, .14], [.1, .16], [.22, -.02], [.08, -.14]] },
-      { y: -.1, u: 2.1, pts: [[-.18, -.16], [-.22, .08], [0, .2], [.2, .04], [.14, -.18]] },
-      { y: -.4, u: 4.2, pts: [[-.12, -.08], [-.04, .1], [.14, .08], [.1, -.1]] }].map(c => {
-      const m = poly(c.pts, .03, 0x4fae5a); m.position.z = .04; m.position.y = c.y; q.add(m); return { m, u: c.u, y: c.y }; });
-    const rings = [0, PI / 3, 2 * PI / 3].map(ph => {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(.76, .014, 6, 44), matOf(0x1b3d73)); m.position.z = .05; q.add(m); return { m, ph }; });
-    for (const [yy, w] of [[0, 1.52], [.38, 1.32], [-.38, 1.32]]) { const b = box(w, .022, .02, 0x1b3d73); b.position.set(0, yy, .06); q.add(b); }
-    const bs = box(.7, .07, .06, DKG); bs.position.set(0, -.88, 0); q.add(bs);
+    const ic = icon(Wd, x, y, 1.9 * k, 1.9 * k);
+    const draw = (c, W, H, ph) => {
+      c.clearRect(0, 0, W, H); const R = W * .44;
+      c.fillStyle = '#2f6fd6'; c.beginPath(); c.arc(W / 2, H / 2, R, 0, 2 * PI); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = W * .028; c.lineCap = 'round';
+      for (const o of [0, PI / 3, 2 * PI / 3]) { const rx = R * Math.abs(Math.cos(ph + o));
+        c.beginPath(); c.ellipse(W / 2, H / 2, Math.max(2, rx), R, 0, 0, 2 * PI); c.stroke(); }
+      c.beginPath(); c.moveTo(W / 2 - R, H / 2); c.lineTo(W / 2 + R, H / 2); c.stroke();
+    };
+    const m = texPlane(1.7 * k, 1.7 * k, (c, W, H) => draw(c, W, H, 0), { cw: 512, ro: 6 }); m.position.z = -2.825; ic.g.add(m);
+    let last = -1;
     return { g: ic.g, p: ic.p, set(t, a) {
-      conts.forEach(c => { const lon = c.u + t * .5, cs = Math.cos(lon); c.m.visible = cs > .2; c.m.position.x = .56 * Math.sin(lon); c.m.scale.x = Math.max(.05, cs); });
-      rings.forEach(r => { r.m.scale.x = Math.max(.03, Math.abs(Math.cos(t * .5 + r.ph))); });
-      q.rotation.z = .06 * Math.sin(t * 1.3); q.scale.setScalar(k * (1 + .04 * a * Math.sin(t * 3)));
+      const st = Math.floor(t * 3) % 36, cv = m.material.map && m.material.map.image;
+      if (st !== last && cv && cv.getContext) { last = st; draw(cv.getContext('2d'), cv.width, cv.height, st / 36 * PI); m.material.map.needsUpdate = true; }
+      m.scale.setScalar(1 + .04 * a * Math.sin(t * 3));
     } };
   }
 
@@ -390,13 +424,17 @@ window.STORY = function (K) {
     const ic = icon(Wd, x, y, 2.4 * k, 1.7 * k), q = new THREE.Group(); q.scale.setScalar(k); ic.p.add(q);
     STEPH.forEach((h, i) => { const s = box(.4, h, .06, i % 2 ? 0x7b869a : 0x8d98aa); s.position.set(.8 - i * .4, -.75 + h / 2, 0); q.add(s); });
     const mk = new THREE.Group(); mk.position.z = .08; q.add(mk);
-    const pen = poly([[0, .13], [0, -.13], [-.32, 0]], .06, GOLD); pen.position.x = -.06; mk.add(pen);
+    const MKW = .54, flag = texPlane(MKW, MKW, (c, W, H) => {
+      c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#14141c'; c.fillStyle = '#ffc61a';
+      // 17/12 supervisor: flat gold down-pointing marker, NO pole (lesson 15/12: a pole reads as a stick with a head)
+      c.lineWidth = W * .07; c.beginPath(); c.moveTo(W * .08, H * .3); c.lineTo(W * .92, H * .3); c.lineTo(W * .5, H * .92); c.closePath(); c.fill(); c.stroke();
+    }, { cw: 256, ro: 7 }); mk.add(flag);
     const posAt = f => { const i = Math.max(0, Math.min(3, Math.floor(f))), fr = Math.max(0, Math.min(1, f - i));
       const tY = j => -.75 + STEPH[j] + .2, ee = sm(fr);
       return [.8 - (i + ee) * .4, mix(tY(i), tY(i + 1), ee) + .1 * Math.sin(ee * PI)]; };
     return { g: ic.g, p: ic.p, mk, set(t, u, bob) {
       const p = posAt(Math.max(0, Math.min(4, u * 4 - 1e-6)) );
-      mk.position.x = p[0]; mk.position.y = p[1] + (bob || 0) * .03 * Math.sin(t * 5);
+      mk.position.x = p[0] + .065; mk.position.y = p[1] + .09 + (bob || 0) * .03 * Math.sin(t * 5);
     } };
   }
 
@@ -436,14 +474,12 @@ window.STORY = function (K) {
     } };
   }
 
-  // a flat zigzag crack across the red notebook cover (child of the notebook group)
+  // a thick dark zigzag crack decal across the red notebook cover (flat, lying on the cover)
   function crack(parent, x, z) {
     const g = new THREE.Group(); g.position.set(x, TOP + .235, z); g.rotation.x = -PI / 2; g.rotation.z = -.08; parent.add(g);
-    const N = 9, pts = Array.from({ length: N }, (_, k) => [-.34 + .68 * k / (N - 1), (k % 2 ? .08 : -.08)]);
-    const segs = [];
-    for (let k = 0; k < N - 1; k++) { const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dy = b[1] - a[1];
-      const m = box(Math.hypot(dx, dy) + .02, .035, .02, INK); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0); m.rotation.z = Math.atan2(dy, dx); g.add(m); segs.push(m); }
-    return { g, set(t, T0, T1) { g.visible = t > T0; segs.forEach((m, k) => { m.scale.setScalar(Math.max(.001, popE(P(T0 + (T1 - T0) * k / segs.length, T0 + (T1 - T0) * k / segs.length + .3, t)))); }); } };
+    const N = 9, pts = Array.from({ length: N }, (_, k) => [-.32 + .64 * k / (N - 1), (k % 2 ? .1 : -.1)]);
+    const zz = zigDecal(pts, .075, '#14141c', 7); g.add(zz);
+    return { g, set(t, T0, T1) { g.visible = t > T0; zz.userData.setP(P(T0, T1, t)); } };
   }
 
   // BEAT 6: a red TOOLBOX lying flat (low box, flat arched handle bar, gold latches) on a wall-material mat; no face
@@ -459,18 +495,24 @@ window.STORY = function (K) {
     return { G: mt.G, mat: mt.plate, g, tick(t, a) { g.position.y = TOP + .012 + (a || 0) * .02 * Math.max(0, Math.sin(t * 3)); } };
   }
 
-  // BEAT 6: flat wall icons of a hammer and a saw on a wall-material plate
+  // BEAT 6: flat hammer and saw icons on ONE wall-material plate (plate behind, icons .01 in front)
   function toolPlate(Wd, x, y, k) {
-    const ic = icon(Wd, x, y, 2.5 * k, 1.5 * k), q = new THREE.Group(); q.scale.setScalar(k); ic.p.add(q);
-    const gh = new THREE.Group(); gh.position.set(-.65, -.05, .03); q.add(gh);
-    const hh = box(.13, 1.0, .05, WOOD); hh.position.y = -.1; gh.add(hh);
-    const hd = box(.56, .26, .07, DKG); hd.position.set(0, .45, .01); gh.add(hd);
-    const cw = poly([[.28, .13], [.28, -.13], [.5, -.02]], .05, DKG); cw.position.set(0, .45, -.005); gh.add(cw);
-    const gs = new THREE.Group(); gs.position.set(.45, -.05, .03); q.add(gs);
-    const bl = poly([[-.55, .18], [.5, .18], [.5, -.14], [-.55, -.1]], .04, PALE); gs.add(bl);
-    for (let i = 0; i < 9; i++) { const tt = poly([[-.07, 0], [.07, 0], [0, -.1]], .04, PALE); tt.position.set(-.5 + i * .12, -.12 + (i * .0), 0); gs.add(tt); }
-    const hn = box(.34, .4, .06, WOOD); hn.position.set(.67, .04, .0); gs.add(hn);
-    return { g: ic.g, p: ic.p, set(t, a) { gh.rotation.z = -.55 + .15 * a * Math.sin(t * 3); gs.position.x = .45 + .05 * a * Math.sin(t * 4); gs.rotation.z = -.08; } };
+    const ic = icon(Wd, x, y, 2.5 * k, 1.5 * k);
+    const m = texPlane(2.3 * k, 1.3 * k, (c, W, H) => {
+      const INKS = '#14141c'; c.lineJoin = 'round'; c.lineWidth = W * .012; c.strokeStyle = INKS;
+      const rect = (x0, y0, w, h, col) => { c.fillStyle = col; c.fillRect(x0, y0, w, h); c.strokeRect(x0, y0, w, h); };
+      c.save(); c.translate(W * .27, H * .5); c.rotate(-.5);
+      rect(-W * .026, -H * .12, W * .052, H * .66, '#9a6a3a');
+      rect(-W * .12, -H * .36, W * .24, H * .24, '#4a4a55');
+      c.fillStyle = '#4a4a55'; c.beginPath(); c.moveTo(W * .12, -H * .36); c.lineTo(W * .21, -H * .24); c.lineTo(W * .12, -H * .12); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+      c.save(); c.translate(W * .7, H * .5);
+      c.fillStyle = '#c9c9cf'; c.beginPath(); c.moveTo(-W * .19, -H * .2); c.lineTo(W * .14, -H * .2); c.lineTo(W * .14, H * .1); c.lineTo(-W * .19, H * .04); c.closePath(); c.fill(); c.stroke();
+      for (let i = 0; i < 8; i++) { const tx = -W * .19 + i * W * .0425; c.beginPath(); c.moveTo(tx, H * .04 + i * H * .0086); c.lineTo(tx + W * .02, H * .15 + i * H * .0086); c.lineTo(tx + W * .0425, H * .045 + (i + 1) * H * .0086); c.closePath(); c.fillStyle = '#c9c9cf'; c.fill(); c.stroke(); }
+      rect(W * .14, -H * .24, W * .11, H * .4, '#9a6a3a');
+      c.restore();
+    }, { cw: 512, ro: 6 }); m.position.z = -2.825; ic.g.add(m);
+    return { g: ic.g, p: ic.p, set(t, a) { m.rotation.z = .025 * a * Math.sin(t * 3); m.scale.setScalar(1 + .02 * a * Math.sin(t * 4)); } };
   }
 
   // ================================================================ HOOK (14 s)
@@ -485,9 +527,8 @@ window.STORY = function (K) {
       { g: nb.mat, name: 'notebooks', from: 4.2, to: 13.9, minW: .06 }];
     Wd.on(t => {
       nb.idle(t, .5); rn.glow(.5 + .5 * Math.sin(t * 2.5));
-      st.set(t, 0, 1);
-      sb.scale.setScalar(1.15); sb.children.forEach((m, i) => { const u = (i % 7) / 7; m.scale.set(Math.max(.001, sm(P(4 + u * 5.6, 6 + u * 5.6, t))), 1, 1); });
-      sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .1 + .03 * Math.sin(t * 9);
+      st.set(t, 0, 1); st.mk.visible = t > 2.2;
+      sb.userData.setP(P(.4, 9, t));
       S.bu.set(BUB, 1 + .04 * Math.sin(t * 5)); S.bu.g.rotation.z = Math.sin(t * 5) * .05;
       S.bu.f.set(t, { smile: -.2, talk: talkAmt(t, 15), look: [1, .5] });
       S.fr.f.set(t, { smile: -.2, talk: talkAmt(t, 4) * .2, look: [1, .5] });
@@ -505,17 +546,15 @@ window.STORY = function (K) {
   function beat1(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const gl = globe(Wd, 2.4, 1.35, 1), sb = bubbleScribble(S),
-      stain = texPlane(1.05, .65, (c, W, H) => { c.fillStyle = '#c3c3cb'; c.beginPath(); c.roundRect(W * .04, H * .08, W * .92, H * .84, H * .3); c.fill(); }, { cw: 256 }), rn = redNb(Wd, RNX, RNZ), nb = notebooks(Wd, NBX, NBZ);
+      rn = redNb(Wd, RNX, RNZ), nb = notebooks(Wd, NBX, NBZ);
     const tA = tag(Wd, 1.5, .4, 'ענייני', ...TAG_GOLD), tB = tag(Wd, 1.4, .4, 'העולם', ...TAG_GOLD);
     Wd.mustSee = [
       { g: gl.g, name: 'globe plate', from: .8, to: 13.9, minW: .12 },
-      { g: stain, name: 'scribble stain on bubble', from: 1.5, to: 13.9, minW: .08 }];
-    stain.position.set(-.93, .1, .05); S.bu.g.add(stain);
+      { g: sb, name: 'scribble decal on bubble', from: 1.5, to: 13.9, minW: .05 }];
     Wd.center = [.6, 1.6]; Wd.fixed = [gl.g, rn.G, nb.g, sb];
     Wd.on(t => {
       gl.set(t, .6 + .4 * Math.sin(t * 2)); rn.glow(.35 + .2 * Math.sin(t * 2)); nb.idle(t, .2);
-      sb.scale.setScalar(1.15); sb.children.forEach((m, i) => { const u = (i % 7) / 7; m.scale.set(Math.max(.001, sm(P(1 + u * 5.6, 3 + u * 5.6, t))), 1, 1); });
-      sb.rotation.z = .05 * Math.sin(t * 6); sb.position.y = .1 + .03 * Math.sin(t * 9);
+      sb.userData.setP(P(1, 8, t));
       tA.set([1.4, 2.45, .2], popE(P(1.4, 2.1, t)));
       tB.set([-.2, 2.45, .2], popE(P(2.2, 2.9, t)));
       S.fr.f.set(t, { smile: -.1, talk: 0, look: [1, .4] });
@@ -588,7 +627,7 @@ window.STORY = function (K) {
     Wd.center = [-1.4, 1.5]; Wd.fixed = [tp.g, pm.G, rn.G, br.G, nb.g];
     Wd.on(t => {
       path.set(t, .6, .12); nb.idle(t, .2); rn.glow(.3); tp.set(t, sm(P(.6, 1.6, t)));
-      sb.scale.setScalar(Math.max(.001, 1.15 * (1 - sm(P(.8, 1.5, t))))); sb.visible = t < 1.6;
+      sb.userData.setP(1); sb.scale.setScalar(Math.max(.001, 1 - sm(P(.8, 1.5, t)))); sb.visible = t < 1.6;
       const u = trip(t, 1.2), pos = pathPt(PA, PB, Math.max(0, u), 0);
       tr.visible = t > 1.2; tr.position.set(pos[0], pos[1] + .02, pos[2]); tr.rotation.z = .3 * Math.sin(t * 6); tr.scale.setScalar(.4);
       dropB(br, BRX, BRZ, 2.2, t);
@@ -668,7 +707,7 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): heroes smiling; red notebook and toolbox clean; the staircase marker back on top; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const rn = redNb(Wd, -1.9, 1.1), tbx = toolbox(Wd, 1.9, 1.1), st = stairs(Wd, -3.2, 1.5, .8), tp = toolPlate(Wd, 3.2, 1.5, .8);
+    const rn = redNb(Wd, -1.9, 1.1), tbx = toolbox(Wd, 1.9, 1.1), st = stairs(Wd, -3.2, 1.2, .8), tp = toolPlate(Wd, 3.2, 1.2, .8);
     Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [rn.G, tbx.G, st.g, tp.g];
     Wd.on(t => {
       st.set(t, 0, 1); tp.set(t, .5); tbx.tick(t, .5);
