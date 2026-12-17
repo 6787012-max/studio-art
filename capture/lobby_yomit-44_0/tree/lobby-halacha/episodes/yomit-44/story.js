@@ -191,28 +191,28 @@ window.STORY = function (K) {
   const pulse = (t, a, b, s) => popE(P(a, b, t)) * (1 + .05 * Math.sin(t * 3 + (s || 0)));
 
   // a wall calendar: plate first, wooden frame, rings, two pages (A on top, peeled away by flip(k) to show B); one text plane per word
-  function makeCal2(Wd, p, dayA, dayB) {
-    const g = mkG(Wd, [p[0], p[1], 0]);
-    plate(g, 1.4, 1.1, [0, 0, WZ], 0);
-    const fr = box(1.1, .9, .04, 0x8a5a30); fr.position.set(0, 0, -2.26); g.add(fr);
+  function makeCal2(Wd, p, dayA, dayB, sc) {
+    const g = mkG(Wd, [p[0], p[1], 0]), inr = mkG(g, [0, 0, WZ]); inr.scale.setScalar(sc || 1);
+    plate(inr, 1.4, 1.1, [0, 0, 0], 0);
+    const fr = box(1.1, .9, .04, 0x8a5a30); fr.position.set(0, 0, .025); inr.add(fr);
     const page = (day, z) => {
-      const q = mkG(g, [0, .4, z]);
+      const q = mkG(inr, [0, .4, z]);
       const pg = texPlane(1.0, .8, (c, W2, H) => {
         c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(W2 * .02, H * .02, W2 * .96, H * .96, H * .05); c.fill();
         c.fillStyle = '#c0392b'; c.beginPath(); c.roundRect(W2 * .02, H * .02, W2 * .96, H * .26, H * .05); c.fill(); }, { cw: 256 });
       pg.renderOrder = 5; pg.position.y = -.4; q.add(pg);
       textPl(q, .3, .17, 'אב', '#ffffff', [0, -.13, .01]);
-      textPl(q, .3, .3, day, '#2b2b2b', [.2, -.5, .01]);
-      textPl(q, .4, .3, 'באב', '#2b2b2b', [-.17, -.5, .01]);
+      textPl(q, .56, .26, day, '#2b2b2b', [0, -.35, .01]);              // two separate lines: the day above, the word below (never joined)
+      textPl(q, .56, .26, 'באב', '#2b2b2b', [0, -.58, .01]);
       return q;
     };
-    const Bp = page(dayB, -2.2), A = page(dayA, -2.16);
-    [-.3, .3].forEach(x => { const r = ball(.035, 0x9aa0a8); r.position.set(x, .4, -2.12); g.add(r); });
+    const Bp = page(dayB, .085), A = page(dayA, .125);
+    [-.3, .3].forEach(x => { const r = ball(.035, 0x9aa0a8); r.position.set(x, .4, .165); inr.add(r); });
     return { g, A, flip(k) { A.rotation.x = -PI * .5 * sm(k); A.visible = k < .985; } };
   }
 
   // ================================================================ yomit-44 constants
-  const Y0 = .45, PY = 2.05, BKS = 1.1, TY = 1.1;
+  const Y0 = .45, PY = 2.5, BKS = 1.1, TY = 1.4;
   const C_AMB = 0xd9a21c, C_GOLD = 0xe0a81c;
   const BOOKB = 0x2f5fc0, BOOKB2 = 0x1e3f8f, BOOKG = 0x7a4a26, BOOKG2 = 0x4e2d14;
 
@@ -266,7 +266,7 @@ window.STORY = function (K) {
       slash(k) { sl.visible = k > .01; sl.scale.x = Math.max(.001, k); } };
   }
 
-  const calHalo = (Wd, cx, cy) => { const h = glow(1.9, 1.5, 0xffe27a, 0, [cx, cy, -2.272]); Wd.add(h); return h; };
+  const calHalo = (Wd, cx, cy, sc) => { const h = glow(1.9, 1.5, 0xffe27a, 0, [cx, cy, -2.272]); h.scale.setScalar(sc || 1); Wd.add(h); return h; };
 
   // ---------------------------------------------------------------- three gold flat stars on a night-blue plate (they light right to left)
   function starPts(r) { const a = []; for (let i = 0; i < 10; i++) { const an = PI / 2 + i * PI / 5, rr = i % 2 ? r * .45 : r; a.push([rr * Math.cos(an), rr * Math.sin(an)]); } return a; }
@@ -287,7 +287,7 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- the road map: a winding road from the right edge to a walled city with a gate; three barriers slide off the road; a yellow dot travels in
   const rdAt = u => [1.45 - 2.6 * u, -.12 + .2 * Math.sin(u * PI * 2.2) * (1 - u)];
-  function makeMap(Wd, p) {
+  function makeMap(Wd, p, sc) {
     const g = mkG(Wd, [p[0], p[1], WZ]);
     plate(g, 3.4, 1.3, [0, 0, 0], 0);
     face2(g, 3.3, 1.2, 0x4a3320, [0, 0, .004]); face2(g, 3.2, 1.1, 0xf2e2b8, [0, 0, .008]);
@@ -305,7 +305,7 @@ window.STORY = function (K) {
       face2(b, .56, .22, 0x4a3320, [0, 0, 0]); for (let i = 0; i < 5; i++) face2(b, .1, .17, i % 2 ? 0xffffff : 0xd33b3b, [(i - 2) * .1, 0, .004]);
       return { b, u, y0: q[1] }; });
     const dot = mkG(g, [1.45, rdAt(0)[1], .04]); disc(dot, .08, 0x3a2a18, [0, 0, 0]); disc(dot, .058, 0xffd23a, [0, 0, .004]);
-    return { g, set(k, t, bk, du) { g.visible = k > .01; g.scale.setScalar(Math.max(.001, k));
+    return { g, set(k, t, bk, du) { g.visible = k > .01; g.scale.setScalar(Math.max(.001, k * (sc || 1)));
       bars.forEach((o, i) => { o.b.position.y = o.y0 + .4 * sm(bk[i]); o.b.rotation.z = .1 * sm(bk[i]) * (i % 2 ? -1 : 1); });
       const q = rdAt(Math.min(1, du)); dot.position.set(q[0], q[1] + .03 * Math.abs(Math.sin(t * 7)), .04);
       dot.visible = du > .001 && du < 1; dot.scale.setScalar(du > .94 ? Math.max(.05, 1 - (du - .94) / .06) : 1);
@@ -347,11 +347,11 @@ window.STORY = function (K) {
     face2(g, 2.5, .52, 0x4a3320, [0, 0, .006]); face2(g, 2.4, .4, 0xf3e6c4, [0, 0, .01]);
     const fill = mkG(g, [1.2, 0, .014]); face2(fill, 2.4, .4, C_GOLD, [-1.2, 0, 0]);
     word(g, .9, .3, 'עצים', '#3a2a18', [0, 0, .024]);
-    const pen = mkG(Wd, [p[0] - .5, p[1] + .6, WZ + .02]);
+    const pen = mkG(Wd, [p[0] - .5, p[1] + .55, WZ + .02]);
     const po = flat([[-.5, 0], [.5, .22], [.5, -.22]], 0x4a3320); po.scale.set(1.0, 1.0, 1); pen.add(po);
     const pi2 = flat([[-.42, 0], [.44, .17], [.44, -.17]], C_GOLD); pi2.position.z = .004; pen.add(pi2);
     word(pen, .5, .3, 'די', '#3a2a18', [.12, 0, .01]); pen.visible = false;
-    return { g, pen, set(k, t, pk) { fill.scale.x = Math.max(.001, k); pen.visible = pk > .01; pen.scale.setScalar(Math.max(.001, pk * (1 + .05 * Math.sin(t * 6)))); pen.rotation.z = .04 * Math.sin(t * 3); } };
+    return { g, pen, set(k, t, pk) { fill.scale.x = Math.max(.001, k); pen.visible = pk > .01; pen.scale.setScalar(Math.max(.001, .85 * pk * (1 + .05 * Math.sin(t * 6)))); pen.rotation.z = .04 * Math.sin(t * 3); } };
   }
 
   // ---------------------------------------------------------------- beat 6: a logs icon, an open-book icon, a flat arrow sliding from right to left
@@ -377,20 +377,25 @@ window.STORY = function (K) {
     face2(g, .035, .56, 0x4a3320, [0, -.02, .022]);
     return { g, set(k, t) { I.pn.material.color.copy(lerpC(0xd9ccb0, 0xffd96a, k * (.7 + .3 * Math.abs(Math.sin(t * 4))))); } };
   }
-  function makeArrow(Wd, p, L) {
-    const g = mkG(Wd, [p[0], p[1], WZ + .03]);
-    const sh = mkG(g, [0, 0, 0]); face2(sh, L, .16, 0x4a3320, [-L / 2, 0, 0]); face2(sh, L, .11, C_GOLD, [-L / 2, 0, .004]);
-    const hd = mkG(g, [0, 0, .002]); const ho = flat([[.3, 0], [-.04, .22], [-.04, -.22]], 0x4a3320); ho.position.z = 0; hd.add(ho);
-    const hi = flat([[.25, 0], [.0, .16], [.0, -.16]], C_GOLD); hi.position.z = .004; hd.add(hi);
-    return { g, set(k) { g.visible = k > .01; sh.scale.x = Math.max(.001, k); hd.position.x = -L * k; } };
+  function makeArrow(Wd, p, L) {                                    // one flat arrow on ONE plane: thick shaft, dark outline, big triangular head at the LEFT end (points toward the open book)
+    const g = mkG(Wd, [p[0], p[1], WZ + .03]), AH = .7;
+    const m = texPlane(L, AH, (c, W2, H) => {
+      const hb = W2 * .36, sh = H * .17, cyy = H * .5;
+      c.beginPath(); c.moveTo(W2 * .01, cyy); c.lineTo(hb, H * .04); c.lineTo(hb, cyy - sh); c.lineTo(W2 * .99, cyy - sh);
+      c.lineTo(W2 * .99, cyy + sh); c.lineTo(hb, cyy + sh); c.lineTo(hb, H * .96); c.closePath();
+      c.fillStyle = '#e0a81c'; c.fill(); c.lineJoin = 'round'; c.lineWidth = H * .07; c.strokeStyle = '#4a3320'; c.stroke();
+    }, { cw: 512, ro: 7 });
+    const tx = m.material.map; const root = mkG(g, [L / 2, 0, 0]); root.add(m);   // pivot at the right end (the logs icon)
+    return { g, m, set(k) { g.visible = k > .01; const q = Math.max(.001, k);
+      m.scale.x = q; m.position.x = -L / 2 * q; if (tx) { tx.repeat.x = q; tx.offset.x = 1 - q; } } };
   }
 
   // ================================================================ HOOK 0-14: close-up on the calendar page "ט״ו באב", pull out to the siddur and the gemara; "?"
   function hook(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const cal = makeCal2(Wd, [-3.0, 1.97], 'ט״ו', 'ט״ו'); const halo = calHalo(Wd, -3.0, 1.97);
-    const Q = makeBubble(Wd, [2.3, 2.1, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
-    const sp = sparks(Wd, [-3.0, 1.97, -2.1], .8);
+    const cal = makeCal2(Wd, [-3.0, 2.25], 'ט״ו', 'ט״ו', .9); const halo = calHalo(Wd, -3.0, 2.25, .9);
+    const Q = makeBubble(Wd, [2.3, 2.4, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
+    const sp = sparks(Wd, [-3.0, 2.25, -2.1], .7);
     Wd.on(t => {
       cal.g.rotation.z = .03 * Math.sin(t * 3) * (1 - .6 * P(0, 6, t));
       halo.material.opacity = .4 * (.7 + .3 * Math.sin(t * 3)) * sm(P(.3, 1.5, t));
@@ -403,8 +408,8 @@ window.STORY = function (K) {
     Wd.occ = []; Wd.center = [0, .8]; Wd.noQ = true;
     Wd.mustSee = [{ g: cal.g, name: 'hook-calendar', from: 3.6, to: 14, minW: .12 }];
     Wd.cam = cuts([
-      [1.0, V(pullOut, [-3.0, 1.97, -2.1], 1.0, [2.2, 2.9], [.15, .25], [6, -2], [36, 38], 41)],
-      [2.5, V(orbitShot, [-.8, 1.1, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
+      [1.0, V(pullOut, [-3.0, 2.25, -2.1], 1.0, [2.2, 2.9], [.15, .25], [6, -2], [36, 38], 41)],
+      [2.5, V(orbitShot, [-.8, 1.4, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
       [3.5, V(pushIn, [-.3, TY, -1.5], 3.5, [6.1, 5.8], [.4, .35], [4, -4], [42, 40], 43, [1.8])],
       [3.5, V(orbitShot, [-.2, TY, -1.4], 3.5, [5.8, 5.7], [.35, .5], [-5, 6], [40, 41], 44)],
       [3.5, V(pullOut, [-.2, TY, -1.4], 3.5, [5.7, 6.4], [.5, .45], [-4, 4], [41, 42], 45)]]);
@@ -414,9 +419,9 @@ window.STORY = function (K) {
   // ================================================================ BEAT 1 (14): the siddur's pages flip; the plaque "תחנון" gets a grey slash and slides aside; the calendar page glows
   function s1(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const cal = makeCal2(Wd, [-2.75, 2.0], 'ט״ו', 'ט״ו'); const halo = calHalo(Wd, -2.75, 2.0);
+    const cal = makeCal2(Wd, [-2.75, 2.37], 'ט״ו', 'ט״ו', .8); const halo = calHalo(Wd, -2.75, 2.37, .8);
     const pq = makePlaq(Wd, [.25, PY], [['תחנון', .9, 0]], C_AMB, { w: 1.3 });
-    const sp = sparks(Wd, [-2.75, 2.0, -2.1], .85);
+    const sp = sparks(Wd, [-2.75, 2.37, -2.1], .7);
     const T1 = T2(Wd, .5, 'אין', AMBP, .3), T2b = T2(Wd, .9, 'תחנון', AMBP, .3);
     Wd.on(t => {
       const k = popE(P(.5, 1.2, t)), sl = sm(P(3.4, 5.4, t));
@@ -432,14 +437,14 @@ window.STORY = function (K) {
     Wd.fixed.push(cal.g, pq.g);
     Wd.mustSee = [{ g: pq.g, name: 's1-plaque-tachanun', from: 1.0, to: 14, minW: .1 }, { g: cal.g, name: 's1-calendar', from: 0, to: 14, minW: .12 }];
     Wd.occ = []; Wd.center = [0, .8];
-    Wd.cam = camA(110, [4.5, 4, 3, 2.5], -.2, 1.35, [[5.9, 5.6], [5.6, 5.4], [5.4, 5.5], [5.5, 6.1]]);
+    Wd.cam = camA(110, [4.5, 4, 3, 2.5], -.2, 1.45, [[5.9, 5.6], [5.6, 5.4], [5.4, 5.5], [5.5, 6.1]]);
     return Wd;
   }
 
   // ================================================================ BEAT 2 (14, good): two same-size plaques "ט״ו באב" (right) and "יום הכיפורים" (left), a gold ribbon joins them; green check
   function s2(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const pr = makePlaq(Wd, [1.0, PY], [['ט״ו', .5, .38], ['באב', .6, -.2]], C_AMB, { w: 1.5 });
+    const pr = makePlaq(Wd, [1.0, PY], [['ט״ו', .5, .46], ['באב', .6, -.3]], C_AMB, { w: 1.5 });
     const pl = makePlaq(Wd, [-1.0, PY], [['יום', .45, .42], ['הכיפורים', .8, -.18]], C_AMB, { w: 1.5 });
     const rib = mkG(Wd, [1.6, PY - .46, WZ]);
     face2(rib, 3.26, .14, 0x8a5a10, [-1.6, 0, .018]); face2(rib, 3.2, .1, C_GOLD, [-1.6, 0, .02]);
@@ -466,10 +471,10 @@ window.STORY = function (K) {
   // ================================================================ BEAT 3 (14): a plate with three gold stars lighting one by one, right to left
   function s3(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const st = makeStars(Wd, [0, PY + .05]);
+    const st = makeStars(Wd, [0, 2.38]);
     const T1 = T2(Wd, .7, 'כמה', AMBP, .3), T2b = T2(Wd, .9, 'דברים', AMBP, .3);
     Wd.on(t => {
-      st.g.scale.setScalar(Math.max(.001, popE(P(.4, 1.1, t))));
+      st.g.scale.setScalar(Math.max(.001, .8 * popE(P(.4, 1.1, t))));
       st.set([sm(P(2.0, 2.8, t)), sm(P(5.0, 5.8, t)), sm(P(8.0, 8.8, t))], t);
       sway(Y, t);
       T1.set([2.9, 1.3, -1.4], pulse(t, 1.0, 1.7), 0, 1);
@@ -486,7 +491,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16, good): the road map; three barriers slide off the road; a yellow dot travels into the gate of Jerusalem; green check
   function s4(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [0, 2.3]);
+    const mp = makeMap(Wd, [0, 2.43], .77);
     const CK = noShadow(mark3d(Wd, 'check', .45));
     const T1 = T2(Wd, .8, 'דרכים', GREENP, .3), T2b = T2(Wd, 1.1, 'לירושלים', GREENP, .3);
     Wd.on(t => {
@@ -507,8 +512,8 @@ window.STORY = function (K) {
   // ================================================================ BEAT 5 (14): a row of logs on the counter, an altar icon, a bar "עצים" fills to full, the pennant "די" pops
   function s5(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { sx: -.55, gx: -2.0 });
-    const lg = makeLogs(Wd, 1.15, Y.y0, 6), al = makeAltar(Wd, [1.9, 2.0]), br = makeWoodBar(Wd, [-1.3, 2.0]);
-    const sp = sparks(Wd, [-1.8, 2.6, -2.1], .5);
+    const lg = makeLogs(Wd, 1.15, Y.y0, 6), al = makeAltar(Wd, [1.9, 2.3]), br = makeWoodBar(Wd, [-1.3, 2.3]);
+    const sp = sparks(Wd, [-1.8, 2.9, -2.1], .5);
     const T1 = T2(Wd, .8, 'עצים', AMBP, .3), T2b = T2(Wd, .9, 'למזבח', AMBP, .3);
     Wd.on(t => {
       const cnt = P(1.5, 8.5, t) * 6.6, k = sm(P(1.5, 8.5, t));
@@ -522,22 +527,22 @@ window.STORY = function (K) {
     Wd.fixed.push(al.g, br.g, br.pen);
     Wd.mustSee = [{ g: lg.g, name: 's5-logs-row', from: 1.5, to: 14, minW: .2 }, { g: al.g, name: 's5-altar-icon', from: 0.8, to: 14, minW: .1 }, { g: br.g, name: 's5-wood-bar', from: 0.8, to: 14, minW: .2 }];
     Wd.occ = []; Wd.center = [0, .8];
-    Wd.cam = camA(150, [4, 4, 3.5, 2.5], 0, 1.35);
+    Wd.cam = camA(150, [4, 4, 3.5, 2.5], 0, 1.45);
     return Wd;
   }
 
   // ================================================================ BEAT 6 (14, good): the gemara opens slightly; the open-book plate lights; an arrow slides from the logs icon to the open-book icon; green check
   function s6(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const li = makeLogIcon(Wd, [1.55, 2.25]), bi = makeBookIcon(Wd, [-1.55, 2.25]), ar = makeArrow(Wd, [.85, 2.25], 1.7);
+    const li = makeLogIcon(Wd, [1.55, 2.5]), bi = makeBookIcon(Wd, [-1.55, 2.5]), ar = makeArrow(Wd, [0, 2.5], 1.8);
     const CK = noShadow(mark3d(Wd, 'check', .45));
-    const sp = sparks(Wd, [-1.55, 2.25, -2.1], .8);
+    const sp = sparks(Wd, [-1.55, 2.5, -2.1], .7);
     const T1 = T2(Wd, .8, 'ללמוד', GREENP, .3), T2b = T2(Wd, .7, 'תורה', GREENP, .3);
     Wd.on(t => {
-      li.g.scale.setScalar(Math.max(.001, popE(P(.3, 1.0, t)))); bi.g.scale.setScalar(Math.max(.001, popE(P(.3, 1.0, t))));
-      ar.set(sm(P(1.2, 3.4, t))); bi.set(sm(P(3.4, 4.2, t)), t);
+      li.g.scale.setScalar(Math.max(.001, .85 * popE(P(.3, 1.0, t)))); bi.g.scale.setScalar(Math.max(.001, .85 * popE(P(.3, 1.0, t))));
+      ar.set(sm(P(.6, 2.5, t))); bi.set(sm(P(2.5, 3.3, t)), t);
       sparkUp(sp, t, 3.6);
-      Y.gem.hinge.rotation.y = .55 * sm(P(1.0, 2.6, t)) + .04 * Math.sin(t * 2) * sm(P(2.6, 3.6, t));
+      Y.gem.hinge.rotation.y = 1.0 * sm(P(1.0, 3.0, t)) + .03 * Math.sin(t * 2) * sm(P(3.0, 4.0, t));   // cover swings about 57 degrees toward the camera side, around the spine; the face rides on the cover
       pinMark(Wd, CK, 0, -.04, popE(P(3.8, 4.5, t)));
       sway(Y, t, .6);
       T1.set([2.9, 1.3, -1.4], pulse(t, 1.0, 1.7), 0, 1);
@@ -554,12 +559,12 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20): both books smiling, the calendar "ט״ו באב" with a gold ribbon, the small star plate; no check, no cross
   function answer(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { sx: 2.1, gx: -2.1, y: .75 });
-    const cal = makeCal2(Wd, [-2.65, 2.35], 'ט״ו', 'ט״ו'); const halo = calHalo(Wd, -2.65, 2.35);
-    const rb = mkG(Wd, [-2.65, 2.83, -2.2]); face2(rb, 1.2, .13, 0x8a5a10, [0, 0, 0]); face2(rb, 1.16, .09, C_GOLD, [0, 0, .004]);
+    const cal = makeCal2(Wd, [-2.65, 2.51], 'ט״ו', 'ט״ו', .65); const halo = calHalo(Wd, -2.65, 2.51, .65);
+    const rb = mkG(Wd, [-2.65, 2.82, -2.2]); rb.scale.setScalar(.7); face2(rb, 1.2, .13, 0x8a5a10, [0, 0, 0]); face2(rb, 1.16, .09, C_GOLD, [0, 0, .004]);
     [-1, 1].forEach(sd => { const tl = flat([[0, 0], [.14, 0], [.07, -.22]], C_GOLD); tl.position.set(.42 + sd * .08 - .07, -.05, .004); rb.add(tl); });
     const bw = flat([[-.1, 0], [0, .09], [.1, 0], [0, -.09]], 0x8a5a10); bw.position.set(.42, 0, .008); rb.add(bw);
     const st = makeStars(Wd, [2.55, 2.5], .5); st.set([1, 1, 1], 0);
-    const sp = sparks(Wd, [-2.65, 2.35, -2.1], .8);
+    const sp = sparks(Wd, [-2.65, 2.51, -2.1], .6);
     Wd.on(t => {
       halo.material.opacity = .5 * (.75 + .25 * Math.sin(t * 3)); cal.g.rotation.z = .02 * Math.sin(t * 2.5);
       st.set([1, 1, 1], t); sparkUp(sp, t, 1);
