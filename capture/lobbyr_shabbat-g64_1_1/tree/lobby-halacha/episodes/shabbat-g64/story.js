@@ -185,7 +185,7 @@ window.STORY = function (K) {
     const geo = new THREE.CircleGeometry(1, 20), ps = [];
     for (let i = 0; i < MN; i++) {
       const mk = col => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); g.add(m); return m; };
-      ps.push({ a: mk(0xb59ae6), b: mk(0xffffff), h1: hsh(i, 1), h2: hsh(i, 2), h3: hsh(i, 3) });
+      ps.push({ a: mk(0xffffff), b: mk(0xffffff), h1: hsh(i, 1), h2: hsh(i, 2), h3: hsh(i, 3) });
     }
     // mode 'air': drifts up and to the right into the open air; mode 'up': rises almost straight up
     const upd = (t, k, mode) => {
@@ -194,7 +194,7 @@ window.STORY = function (K) {
         const on = k > .02 && i / MN < k; p.a.visible = on; p.b.visible = on; if (!on) return;
         const u = fr(t * .5 + i / MN), x = ox + sc * (u * dx + (p.h1 - .5) * .2 * u), y = oy + sc * (u * dy + (p.h2 - .5) * .12 * u + .04 * Math.sin(t * 3 + i));
         const r = sc * (.05 + .14 * u * (.7 + .6 * p.h3)), a = Math.min(1, u * 7) * Math.pow(1 - u, .7), z = z0 + i * .0015;
-        p.a.position.set(x, y, z); p.a.scale.setScalar(r); p.a.material.opacity = a * .95;
+        p.a.position.set(x, y, z); p.a.scale.setScalar(r); p.a.material.opacity = a * .55;
         p.b.position.set(x, y, z + .0008); p.b.scale.setScalar(r * .78); p.b.material.opacity = a;
       });
     };
@@ -255,14 +255,13 @@ window.STORY = function (K) {
     upd(0, 0, 0);
     return { g, upd };
   }
-  // plate "ריח": three flat wavy scent lines (dots) rising on a pale lilac panel
+  // plate "ריח": three thick wavy scent lines (dark lilac) rising, with the word beside them
   function mkScent(Wd, x, y, s) {
     const g = wallG(Wd, x, y, s, 2.2, 1.1); card(g, 2.05, .95, 0, 0);
-    part(g, rect(.95, .72), 0x2b2b33, .5, 0, .006); part(g, rect(.91, .68), 0xefe6fb, .5, 0, .008);
-    const cols = [.28, .5, .72].map(cx => { const c = []; for (let j = 0; j < 7; j++) c.push(part(g, circ(.036), 0x8f6fd0, cx, 0, .012)); return { cx, c }; });
+    const NP = 16, cols = [.3, .55, .8].map(cx => ({ cx, c: Array.from({ length: NP }, () => part(g, circ(.045), 0x5b2fa8, cx, 0, .012)) }));
     const tw = texPlane(.72, .32, drawText('ריח', INK), { cw: 256 }); tw.position.set(-.6, 0, .012); g.add(tw);
     const upd = (t, k) => {
-      cols.forEach((o, ci) => o.c.forEach((d, j) => { const u = fr(t * .35 + j / 7 + ci * .13); d.position.set(o.cx + .07 * Math.sin(j * 1.3 + t * 3 + ci * 2), -.3 + u * .6, .012); d.scale.setScalar(Math.min(1, u * 6) * Math.min(1, (1 - u) * 6)); }));
+      cols.forEach((o, ci) => o.c.forEach((d, j) => { const yy = -.38 + j * .05; d.position.set(o.cx + .08 * Math.sin(yy * 11 - t * 3 + ci * 1.7), yy, .012); }));
       g.scale.setScalar(s * (.75 + .25 * k)); g.visible = k > .02;
     };
     upd(0, 0);
@@ -293,17 +292,11 @@ window.STORY = function (K) {
     return { g, upd };
   }
   // beat 5: a flat dotted line of mist (nine opaque lilac discs + flat head) from the nozzle aiming at the shirt icon; it stops short of it
-  function mkLine(Wd, x0, y0, z, ang) {
-    const g = new THREE.Group(); Wd.add(g); const c = Math.cos(ang), sn = Math.sin(ang), dots = [];
-    for (let i = 0; i < 9; i++) { const d = cyl(.052, .052, .03, LIL, { pos: [x0 + c * i * .11, y0 + sn * i * .11, z] }); d.rotation.x = PI / 2; g.add(d); dots.push(d); }
-    const hx = x0 + c * .99, hy = y0 + sn * .99;
-    const hb = new THREE.Mesh(shp(p => { p.moveTo(-.03, -.25); p.lineTo(.56, 0); p.lineTo(-.03, .25); p.lineTo(-.03, -.25); }), flat(0x2b2b33)); hb.position.set(hx, hy, z - .001); hb.rotation.z = ang; g.add(hb);
-    const hd = new THREE.Mesh(shp(p => { p.moveTo(0, -.2); p.lineTo(.5, 0); p.lineTo(0, .2); p.lineTo(0, -.2); }), flat(LIL)); hd.position.set(hx, hy, z + .004); hd.rotation.z = ang; g.add(hd);
-    const pg = new THREE.Group(); g.add(pg); ghost(pg, x0 + c * .5, y0 + sn * .5, z + .05, 1.0, .36);
-    const upd = (t, k) => {
-      dots.forEach((d, i) => { d.visible = k * 10 > i; const w = Math.max(0, Math.sin(t * 5 - i * .7)); d.scale.set(1 + .3 * w, 1, 1 + .3 * w); });
-      const sh = k * 10 > 9.2; hd.visible = sh; hb.visible = sh; hd.position.x = hx + .03 * Math.sin(t * 5) * c; hd.position.y = hy + .03 * Math.sin(t * 5) * sn;
-    };
+  function mkLine(Wd, x0, y0, z, x1, y1) {
+    const g = new THREE.Group(); Wd.add(g); const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), n = 12, dots = [];
+    for (let i = 0; i < n; i++) { const f = i / (n - 1); const d = cyl(.058, .058, .03, 0xffffff, { pos: [x0 + dx * f, y0 + dy * f, z] }); d.rotation.x = PI / 2; g.add(d); dots.push(d); }
+    const pg = new THREE.Group(); g.add(pg); ghost(pg, x0 + dx * .5, y0 + dy * .5, z + .05, len * .8, .36);
+    const upd = (t, k) => { dots.forEach((d, i) => { d.visible = k * (n + 1) > i; const w = Math.max(0, Math.sin(t * 5 - i * .7)); d.scale.set(1 + .3 * w, 1, 1 + .3 * w); }); };
     upd(0, 0);
     return { g, pg, upd };
   }
@@ -413,12 +406,12 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 5. BEAT 72-86 (bad): a flat dotted line of mist aims from the can at the shirt icon and stops; red cross beside it; tags "על" "בגדים"
   function s5(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: .55 }); const SH = mkShirt(Wd, 1.8, PY, PSC), DL = mkLine(Wd, S.nozX + .05, S.nozY + .03, MZ, .31);
+    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: .55 }); const SH = mkShirt(Wd, 1.8, PY, PSC), DL = mkLine(Wd, S.nozX + .08, S.nozY + .04, MZ, .95, 1.72);
     const ck = mark3d(Wd, 'cross', .5), sk = shock(Wd, 0xff5555), tN = tagN(Wd, ['על', 'בגדים'], 'red');
     Wd.on(t => {
       S.press(.5 + .5 * Math.sin(t * 3.1) * (t < 3 ? 1 : .3));
       SH.upd(t, popE(P(.2, 1.1, t)), sm(P(.4, 1.6, t))); DL.upd(t, sm(P(.8, 2.6, t)));
-      const cr = markSet(Wd, ck, [2.45, 1.3, .1], popE(P(2.8, 3.5, t)) * (.75 + .05 * Math.sin(t * 4)), wob(t));
+      const cr = markSet(Wd, ck, [2.8, 1.85, .1], popE(P(2.8, 3.5, t)) * (.75 + .05 * Math.sin(t * 4)), wob(t));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(2.8, 3.5, t), .5);
       tN.set([-.5, 1.75, .1], popE(P(4.2, 5.0, t)) * pulse(t));
       const bad = sm(P(2.7, 3.5, t));
@@ -426,7 +419,7 @@ window.STORY = function (K) {
     });
     Wd.mustSee = [{ g: SH.g, name: 'shirt icon', from: 1.2, to: 14, minW: .12 }];
     finish(Wd, S, tN.gs.concat([ck.g]), [SH.g, DL.pg]);
-    Wd.cam = shots([4.6, 4.7, 4.7], [[.1, 5.6], [.2, 5.3], [.1, 5.0]], 21);
+    Wd.cam = shots([4.6, 4.7, 4.7], [[.4, 5.6], [.5, 5.3], [.4, 5.0]], 21);
     return Wd;
   }
 
@@ -437,9 +430,9 @@ window.STORY = function (K) {
     Wd.on(t => {
       const k = sm(P(.4, 1.6, t)); MI.upd(t, k, 'up'); S.press(puffBtn(t, k));
       AI.upd(t, popE(P(.2, 1.1, t)), sm(P(2.2, 3.4, t))); SH.upd(t, popE(P(.4, 1.3, t)), 1);
-      const cr = markSet(Wd, ck, [.5, 1.7, .1], popE(P(3.6, 4.3, t)) * (.75 + .05 * Math.sin(t * 4)), wob(t));
+      const cr = markSet(Wd, ck, [1.2, 1.45, .1], popE(P(3.6, 4.3, t)) * (.75 + .05 * Math.sin(t * 4)), wob(t));
       sk.set([cr.p[0], cr.p[1], cr.p[2] - .2], P(3.6, 4.3, t), .5);
-      tN.set([.3, 1.7, .1], popE(P(4.8, 5.6, t)) * pulse(t));
+      tN.set([-.2, 1.75, .1], popE(P(4.8, 5.6, t)) * pulse(t));
       const good = sm(P(3.5, 4.3, t));
       S.faces(t, { talk: .7 * talkAmt(t, 63), smile: .3 + .7 * good, look: [-.2, .4] }, { talk: .1 * talkAmt(t, 64), smile: .1 + .6 * good, look: [-.5, .3] });
     });
