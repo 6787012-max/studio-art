@@ -312,9 +312,9 @@ window.STORY = function (K) {
 
   // ================================================================ HOOK 0-14: close-up on the siddur, pull out to both heroes and the map; "?"
   function hook(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [-.9, 2.3], .78);
-    const Q = makeBubble(Wd, [2.3, 2.4, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
+    const Wd = mkWorld({}); const Y = room(Wd, { y: .8 });
+    const mp = makeMap(Wd, [0, 1.6], .38);
+    const Q = makeBubble(Wd, [2.55, 1.75, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
     Wd.on(t => {
       mp.set(.25 + .6 * sm(P(5, 12, t)), (t * .1) % 1, popE(P(3.0, 3.8, t)));
       const k = popE(P(4.5, 5.3, t)); Q.visible = k > .01; Q.scale.setScalar(Math.max(.001, k * (1 + .06 * Math.sin(t * 4))));
@@ -327,10 +327,10 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: mp.g, name: 'hook-map', from: 4.0, to: 14, minW: .1 }];
     Wd.cam = cuts([
       [1.0, V(pullOut, [1.35, 1.3, -1.25], 1.0, [2.2, 2.9], [.15, .25], [6, -2], [36, 38], 41)],
-      [2.5, V(orbitShot, [-.2, 1.3, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
-      [3.5, V(pushIn, [-.2, 1.3, -1.5], 3.5, [6.1, 5.8], [.4, .35], [4, -4], [42, 40], 43, [1.8])],
-      [3.5, V(orbitShot, [-.1, 1.3, -1.4], 3.5, [5.8, 5.7], [.35, .5], [-5, 6], [40, 41], 44)],
-      [3.5, V(pullOut, [-.1, 1.3, -1.4], 3.5, [5.7, 6.4], [.5, .45], [-4, 4], [41, 42], 45)]]);
+      [2.5, V(orbitShot, [-.2, .8, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
+      [3.5, V(pushIn, [-.2, .8, -1.5], 3.5, [6.1, 5.8], [.4, .35], [4, -4], [42, 40], 43, [1.8])],
+      [3.5, V(orbitShot, [-.1, .8, -1.4], 3.5, [5.8, 5.7], [.35, .5], [-5, 6], [40, 41], 44)],
+      [3.5, V(pullOut, [-.1, .8, -1.4], 3.5, [5.7, 6.4], [.5, .45], [-4, 4], [41, 42], 45)]]);
     Wd.heroes = [Y.sid.g, Y.clk.g];
     return Wd;
   }
