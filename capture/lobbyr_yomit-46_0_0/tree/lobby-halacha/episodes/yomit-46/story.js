@@ -96,7 +96,7 @@ window.STORY = function (K) {
     m.position.set(p[0], p[1], p[2]); parent.add(m); return m;
   };
   const WZ = -2.285;                       // wall plates sit 0.015 in front of the wall face (-2.3)
-  const BKS = 1.05, Y0 = .65, TY = 1.65;
+  const BKS = 1.05, Y0 = .65, TY = 1.45;
   const CLR_FLOOR = 0xa9784a, WALLC = 0xeed9b5;
   const GREENP = ['#e4f8e6', '#1f6a2a', '#3f9a4a'];
   const AMBP = ['#fff1d6', '#6a3b12', '#c98a2b'];
@@ -153,9 +153,9 @@ window.STORY = function (K) {
 
   // ================================================================ heroes
   // the SIDDUR: stands upright on its bottom edge; the face is on the front cover (cover hinged at the spine side so it can swing); the word "סידור" is on the cover above the face
-  function siddur(Wd, pos, seed) {
+  function siddur(Wd, pos, seed, bs) {
     const cov = 0x7b4b27, edge = 0x4d2c14;
-    const g = mkG(Wd, pos); g.scale.setScalar(BKS);
+    const g = mkG(Wd, pos); g.scale.setScalar(bs || BKS);
     bx(g, .74, .94, .12, 0xf3ead2, [0, .5, 0]);
     bx(g, .8, 1.0, .04, edge, [0, .5, -.08]);
     bx(g, .07, 1.0, .2, edge, [.385, .5, 0]);
@@ -174,17 +174,18 @@ window.STORY = function (K) {
     return { g, hinge, f, flip(t, k) { lv.forEach((l, i) => { const u = (((t * .6 + i / 3) % 1) + 1) % 1; l.visible = k > .01 && u > .04 && u < .96; l.rotation.y = -PI * .5 * sm(u); }); } };
   }
   // the DIGITAL CLOCK lying low on the counter: a wide box, a lit minutes strip ABOVE the face, the face on its front (+z)
-  function clockHero(Wd, pos, sc, seed) {
+  function clockHero(Wd, pos, sc, seed, tall) {
     const g = mkG(Wd, pos); g.scale.setScalar(sc);
     const BODY = 0x9db8d6, TOP = 0x6f8aab;
-    bx(g, 1.3, .62, .5, BODY, [0, .31, 0]);
-    bx(g, 1.34, .06, .54, TOP, [0, .65, 0]);
-    bx(g, .06, .16, .14, TOP, [.68, .34, 0]); bx(g, .06, .16, .14, TOP, [-.68, .34, 0]);
-    bx(g, 1.08, .24, .012, 0x2c3340, [0, .5, .254]);
-    const strip = bx(g, 1.0, .18, .012, 0x13241a, [0, .5, .262]);
+    const H = tall ? .86 : .62, E = H - .62;
+    bx(g, 1.3, H, .5, BODY, [0, H / 2, 0]);
+    bx(g, 1.34, .06, .54, TOP, [0, H + .03, 0]);
+    bx(g, .06, .16, .14, TOP, [.68, .34 + E / 2, 0]); bx(g, .06, .16, .14, TOP, [-.68, .34 + E / 2, 0]);
+    bx(g, 1.08, .24, .012, 0x2c3340, [0, .5 + E, .254]);
+    const strip = bx(g, 1.0, .18, .012, 0x13241a, [0, .5 + E, .262]);
     const nums = [];
-    for (let m = 0; m <= 24; m++) { const w = word(g, .62, .17, String(m), '#7dffb0', [0, .5, .274]); w.visible = false; nums.push(w); }
-    const f = face(Wd, { w: .42, parent: g, pos: [0, .2, .262], seed });
+    for (let m = 0; m <= 24; m++) { const w = word(g, .62, .17, String(m), '#7dffb0', [0, .5 + E, .274]); w.visible = false; nums.push(w); }
+    const f = face(Wd, { w: .42, parent: g, pos: [0, .2 + E * 1.0, .262], seed });
     let cur = -1;
     return { g, f, setMin(m, warn, off) {
       const i = cl(Math.floor(m), 0, 24);
@@ -196,14 +197,14 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- the room: wall, counter, cloth, the two heroes (siddur right, clock left)
   function room(Wd, o) {
     o = o || {}; const y0 = o.y === undefined ? Y0 : o.y, hy = y0 + .03;
-    const sx = o.sx === undefined ? 1.35 : o.sx, gx = o.gx === undefined ? -1.6 : o.gx, ls = o.ls || 1.25;
+    const sx = o.sx === undefined ? 1.35 : o.sx, gx = o.gx === undefined ? -1.6 : o.gx, ls = o.ls || 1.1, bs = o.bs || .9;
     Wd.on((t, cam) => { Wd.camObj = cam; Wd.slots = []; });
     const back = box(18, 6.4, .2, WALLC); back.position.set(0, 2.5, -2.4); Wd.add(back); WALLMAT = back.material;
     const floor = box(18, .1, 10, CLR_FLOOR); floor.position.set(0, -.05, -1.2); Wd.add(floor);
     const rs = box(9.6, y0, 2.1, 0xb98a5a); rs.position.set(0, y0 / 2, -1.3); Wd.add(rs);
     const cloth = box(8.8, .03, 1.8, 0x3b2f45); cloth.position.set(0, y0 + .015, -1.25); Wd.add(cloth);
-    const sid = siddur(Wd, [sx, hy, -1.25], 31);
-    const clk = clockHero(Wd, [gx, hy, -1.25], ls, 33);
+    const sid = siddur(Wd, [sx, hy, -1.25], 31, bs);
+    const clk = clockHero(Wd, [gx, hy, -1.25], ls, 33, o.tall !== false);
     Wd.heroes = [sid.g, clk.g]; Wd.fixed = [];
     return { sid, clk, hy, y0 };
   }
@@ -301,36 +302,35 @@ window.STORY = function (K) {
       disc(cg, .05, 0xffd54a, [.7, .0, .008]);
       const sp = [];
       [-.45, .45].forEach(x => {
-        disc(cg, .19, 0x4a3320, [x, -.1, .012]); disc(cg, .13, 0xdfe3ea, [x, -.1, .016]);
-        const w = mkG(cg, [x, -.1, .02]); face2(w, .035, .2, 0x4a3320, [0, 0, 0]); face2(w, .2, .035, 0x4a3320, [0, 0, 0]); sp.push(w);
+        disc(cg, .19, 0x4a3320, [x, -.1, .012]); disc(cg, .05, 0xdfe3ea, [x, -.1, .016]);
       });
       const st = [.14, .02, -.08].map(y => face2(cg, .2, .035, 0x6b4a2a, [-.9, y, .008]));
-      upd = t => { sp.forEach(w => { w.rotation.z = -t * 6; }); st.forEach((m, i) => { m.position.x = -.82 - ((t * .8 + i / 3) % 1) * .28; }); };
+      upd = t => { cg.position.y = .3 + .012 * Math.sin(t * 9); st.forEach((m, i) => { m.position.x = -.82 - ((t * .8 + i / 3) % 1) * .28; }); };
     }
     return { g, pq, set(k, t) { g.visible = k > .01; g.scale.setScalar(Math.max(.001, k * sc)); upd(t); } };
   }
 
   // ================================================================ HOOK 0-14: close-up on the siddur, pull out to both heroes and the map; "?"
   function hook(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [-.9, 2.5], .78);
-    const Q = makeBubble(Wd, [2.3, 2.4, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
+    const Wd = mkWorld({}); const Y = room(Wd, { y: .8, bs: 1.05, tall: false });
+    const mp = makeMap(Wd, [0, 1.6], .38);
+    const Q = makeBubble(Wd, [2.55, 1.75, -1.5], .66, .54, ['?'], '#ffffff', '#2f6ad0', -1);
     Wd.on(t => {
       mp.set(.25 + .6 * sm(P(5, 12, t)), (t * .1) % 1, popE(P(3.0, 3.8, t)));
       const k = popE(P(4.5, 5.3, t)); Q.visible = k > .01; Q.scale.setScalar(Math.max(.001, k * (1 + .06 * Math.sin(t * 4))));
-      sway(Y, t); Y.sid.flip(t, sm(P(5, 6, t)));
+      sway(Y, t);
       Y.clk.setMin((t * 1.3) % 19, 0, t < 1.0);
       eyes(Y, t, { smile: -.2, look: [t < 5 ? -.3 : -.8, .3], talk: t > 1 && t < 9 ? .65 * talkAmt(t, 61) : 0 }, { smile: -.3, look: [.8, .3], talk: t > 9 ? .65 * talkAmt(t, 62) : 0 });
     });
     Wd.fixed.push(mp.g, Q);
     Wd.occ = []; Wd.center = [0, .8]; Wd.noQ = true;
-    Wd.mustSee = [{ g: mp.g, name: 'hook-map', from: 4.0, to: 14, minW: .1 }];
+    Wd.mustSee = [{ g: Q, name: 'hook-q', from: 5.5, to: 14, minW: .05 }, { g: mp.g, name: 'hook-map', from: 4.0, to: 14, minW: .1 }];
     Wd.cam = cuts([
       [1.0, V(pullOut, [1.35, 1.3, -1.25], 1.0, [2.2, 2.9], [.15, .25], [6, -2], [36, 38], 41)],
-      [2.5, V(orbitShot, [-.2, 1.5, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
-      [3.5, V(pushIn, [-.2, TY, -1.5], 3.5, [6.1, 5.8], [.4, .35], [4, -4], [42, 40], 43, [1.8])],
-      [3.5, V(orbitShot, [-.1, TY, -1.4], 3.5, [5.8, 5.7], [.35, .5], [-5, 6], [40, 41], 44)],
-      [3.5, V(pullOut, [-.1, TY, -1.4], 3.5, [5.7, 6.4], [.5, .45], [-4, 4], [41, 42], 45)]]);
+      [2.5, V(orbitShot, [-.2, .8, -1.5], 2.5, [5.4, 5.8], [.25, .35], [-5, 4], [40, 42], 42)],
+      [3.5, V(pushIn, [-.2, .8, -1.5], 3.5, [6.1, 5.8], [.4, .35], [4, -4], [42, 40], 43, [1.8])],
+      [3.5, V(orbitShot, [-.1, .8, -1.4], 3.5, [5.8, 5.7], [.35, .5], [-5, 6], [40, 41], 44)],
+      [3.5, V(pullOut, [-.1, .8, -1.4], 3.5, [5.7, 6.4], [.5, .45], [-4, 4], [41, 42], 45)]]);
     Wd.heroes = [Y.sid.g, Y.clk.g];
     return Wd;
   }
@@ -338,7 +338,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 1 (14): the road on the map stretches longer - the synagogue slides left; the clock counts up
   function s1(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [-.1, 2.5], .85);
+    const mp = makeMap(Wd, [-.1, 2.3], .8);
     const T1 = T2(Wd, .7, 'מניין', AMBP, .3), T2b = T2(Wd, .7, 'רחוק', AMBP, .3);
     Wd.on(t => {
       mp.set(.05 + .95 * sm(P(1.5, 8, t)), ((Math.max(0, t - 1.5) * .12) % 1), popE(P(.4, 1.2, t)));
@@ -359,7 +359,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 2 (14): a flat stopwatch dial beside the map; the sweeping hand turns; the clock display counts up
   function s2(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const sw = makeStopwatch(Wd, [-1.8, 2.5], .75), mp = makeMap(Wd, [1.75, 2.5], .65);
+    const sw = makeStopwatch(Wd, [-1.8, 2.42], .65), mp = makeMap(Wd, [1.75, 2.3], .65);
     const T1 = T2(Wd, .6, 'כמה', AMBP, .3), T2b = T2(Wd, .7, 'זמן', AMBP, .3);
     Wd.on(t => {
       const k = popE(P(.4, 1.2, t));
@@ -381,7 +381,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 3 (14, good): the timeline fills (right to left) up to 17, short of the gold "18" tick; the dot reaches the synagogue; green check
   function s3(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [1.75, 2.5], .62), tl = makeTimeline(Wd, [-1.75, 2.5], .62);
+    const mp = makeMap(Wd, [1.75, 2.3], .62), tl = makeTimeline(Wd, [-1.75, 2.3], .62);
     const CK = noShadow(mark3d(Wd, 'check', .45));
     const T1 = T2(Wd, .5, '18', GREENP, .3), T2b = T2(Wd, .7, 'דקות', GREENP, .3);
     Wd.on(t => {
@@ -406,7 +406,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16): two plates the same size - right: dotted walking line "הליכה"; left: flat car "נסיעה". No check, no cross
   function s4(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const wk = makeModePlate(Wd, [1.75, 2.5], .75, 'walk', 'הליכה'), cr = makeModePlate(Wd, [-1.75, 2.5], .75, 'car', 'נסיעה');
+    const wk = makeModePlate(Wd, [1.75, 2.38], .68, 'walk', 'הליכה'), cr = makeModePlate(Wd, [-1.75, 2.38], .68, 'car', 'נסיעה');
     const T1 = T2(Wd, .7, 'הליכה', AMBP, .3), T2b = T2(Wd, .7, 'נסיעה', AMBP, .3);
     Wd.on(t => {
       const k = popE(P(.4, 1.2, t));
@@ -429,7 +429,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 5 (14, good): the timeline fills only to 15, short of the "18" tick; the dot reaches the synagogue; green check
   function s5(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [1.75, 2.5], .62), tl = makeTimeline(Wd, [-1.75, 2.5], .62, '15');
+    const mp = makeMap(Wd, [1.75, 2.3], .62), tl = makeTimeline(Wd, [-1.75, 2.3], .62, '15');
     const CK = noShadow(mark3d(Wd, 'check', .45));
     const T1 = T2(Wd, .7, 'הולכים', GREENP, .3), T2b = T2(Wd, .8, 'למניין', GREENP, .3);
     Wd.on(t => {
@@ -454,7 +454,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 6 (14): the timeline runs past the "18" tick into the grey zone; the plaque "פטור" lights; the dot stays at home
   function s6(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const mp = makeMap(Wd, [1.95, 2.5], .55), tl = makeTimeline(Wd, [-.55, 2.5], .62), pq = makePlaq(Wd, [-2.85, 2.5], [['פטור', .9, 0]], C_AMB, { w: 1.3 });
+    const mp = makeMap(Wd, [1.95, 2.3], .55), tl = makeTimeline(Wd, [-.55, 2.3], .62), pq = makePlaq(Wd, [-2.85, 2.3], [['פטור', .9, 0]], C_AMB, { w: 1.3 });
     const T1 = T2(Wd, .7, 'יותר', AMBP, .3), T2b = T2(Wd, .7, 'פטור', AMBP, .3);
     Wd.on(t => {
       const k = Math.max(.001, popE(P(.4, 1.1, t)));
@@ -476,8 +476,8 @@ window.STORY = function (K) {
 
   // ================================================================ ANSWER (20): both heroes smiling, the map small on the wall; no check, no cross
   function answer(dur) {
-    const Wd = mkWorld({}); const Y = room(Wd, { sx: 2.1, gx: -2.1, y: .75, ls: 1.1 });
-    const mp = makeMap(Wd, [2.25, 2.45], .5);
+    const Wd = mkWorld({}); const Y = room(Wd, { sx: 2.1, gx: -2.1, y: .98, ls: 1.0, bs: 1.0 });
+    const mp = makeMap(Wd, [2.25, 2.65], .5);
     Wd.on(t => {
       mp.set(.65, (t * .12) % 1, 1);
       Y.clk.setMin((t * 1.5) % 18);
