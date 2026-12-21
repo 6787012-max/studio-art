@@ -254,7 +254,9 @@ window.STORY = function (K) {
     const sy = mkG(g, [sxp, roadTop + .31 * SS + .02, .014]); sy.scale.setScalar(SS);
     face2(sy, 1.14, .62, 0x4a3320, [0, 0, 0]); face2(sy, 1.06, .54, 0xdbe6f2, [0, 0, .004]);
     flatAt(sy, [[-.62, .31], [0, .7], [.62, .31]], 0x4a3320, .002); flatAt(sy, [[-.54, .33], [0, .62], [.54, .33]], 0x5a7fb0, .006);
-    [-1, 1].forEach(sd => { face2(sy, .11, .15, 0x4a3320, [sd * .065, .45, .01]); face2(sy, .08, .12, 0xfff3cf, [sd * .065, .45, .013]); });
+    // name board on the gable: "בית הכנסת", one text plane per word (QA 21/12: without a sign it read as a plain house)
+    face2(sy, 1.34, .32, C_GOLD, [0, .38, .014]); face2(sy, 1.26, .25, 0x24406e, [0, .38, .017]);
+    word(sy, .42, .24, 'בית', '#ffffff', [.38, .38, .022]); word(sy, .68, .24, 'הכנסת', '#ffffff', [-.21, .38, .023]);
     face2(sy, .2, .22, 0x4a3320, [0, -.15, .008]); face2(sy, .14, .17, 0x8a5a2a, [0, -.15, .011]);
     const wins = [];
     [.17, .05].forEach(wy => [-.4, -.2, 0, .2, .4].forEach(wx => {
@@ -496,7 +498,7 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20): both heroes smiling, the road plate small on the wall; no check, no cross
   function answer(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { sx: 2.1, gx: -2.05, y: .98, ls: .95, bs: 1.0 });
-    const rd = makeRoad(Wd, [2.1, 2.75], .4, {});
+    const rd = makeRoad(Wd, [2.1, 2.54], .4, {});
     Wd.on(t => {
       rd.set(1, t); rd.lights(0, t); rd.drive(t % 10, 1, 9, false);
       sway(Y, t, 1.6);
