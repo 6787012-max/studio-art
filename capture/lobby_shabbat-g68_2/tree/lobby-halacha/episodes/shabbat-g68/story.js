@@ -120,7 +120,7 @@ window.STORY = function (K) {
 
 
   // ---------------------------------------------------------------- props: heroes = flat-lying CUCUMBER (left) + low wide SALAD BOWL (right), side by side on the counter
-  const CUKE = 0x2f7d32, CUKED = 0x1d4f22, STRIPE = 0xa6d96a, BOWL = 0xf7f7f2, LEAF = 0x4caf50, DARK = 0x2b2b33;
+  const CUKE = 0x2f7d32, CUKED = 0x1d4f22, STRIPE = 0xa6d96a, BOWL = 0xf7f7f2, SEED = 0x8fbf5a, LEAF = 0x4caf50, DARK = 0x2b2b33;
   const PALE = 0xd8f0b0, TOM = 0xe0432f, PEP = 0xf2a31b, OIL = 0xffd21f, GRN2 = 0x55bb3c, SHADE = 0x8d8d8d;
   // layout shared by all beats
   const PYY = 1.98;
@@ -156,8 +156,9 @@ window.STORY = function (K) {
     lf.rotation.z = .18; part(lf, rect(.3, .012), CUKED, 0, 0, .003);
     const ng = new THREE.Group(); BN.add(ng); ghost(ng, 0, .35, .44, .9, .55);             // measuring group: the face of the bowl
     const bnF = face(Wd, { w: .4, parent: BN, pos: [0, .28, .39], seed: 69 });
+    const arc = bnF.g.children[0].children.find(m => m.geometry && m.geometry.type === 'TorusGeometry');
     const S = { sign, BT, BN, tg, ng, btF, bnF };
-    S.faces = (t, a, b) => { btF.set(t, a); bnF.set(t, b); };
+    S.faces = (t, a, b) => { btF.set(t, a); bnF.set(t, b); if (!o.keepMouth) arc.position.y -= .4 * .075; };
     S.idle = t => { BT.rotation.z = .025 * Math.sin(t * 1.7); BN.rotation.z = .012 * Math.sin(t * 1.3 + 1); };
     return S;
   }
@@ -173,14 +174,25 @@ window.STORY = function (K) {
     return { g: p, c, x, y };
   }
   const BIGC = [GRN2, TOM, GRN2, PEP, GRN2, TOM, PEP, GRN2];
-  // whole flat cucumber (side profile)
-  function cukeIcon(par, x, y, w) {
-    const g = new THREE.Group(); g.position.set(x, y, .02); par.add(g);
-    part(g, rr(w + .05, .33, .16), DARK, 0, 0, 0); part(g, rr(w, .28, .14), CUKE, 0, 0, .003);
-    for (const yy of [.06, -.06]) part(g, rect(w - .22, .022), STRIPE, 0, yy, .006);
-    return g;
+  // a flat cucumber being cut (lengthwise view: dark rim, pale inside, seeds); 3 dashed lines in FRONT of it, then 4 round slices with gaps
+  function cutCuke(par, x, y) {
+    const W = .76, H = .27, g = new THREE.Group(); g.position.set(x, y, .02); par.add(g);
+    const whole = new THREE.Group(); g.add(whole);
+    part(whole, rr(W + .04, H + .04, (H + .04) / 2), DARK, 0, 0, 0); part(whole, rr(W, H, H / 2), CUKE, 0, 0, .003); part(whole, rr(W - .08, H - .09, (H - .09) / 2), PALE, 0, 0, .006);
+    for (let i = 0; i < 9; i++) part(whole, circ(.017), SEED, -.24 + i * .06, i % 2 ? .035 : -.035, .009);
+    const slices = [0, 1, 2, 3].map(i => { const q = new THREE.Group(); g.add(q); part(q, circ(.108), DARK, 0, 0, .012); part(q, circ(.095), CUKE, 0, 0, .015); part(q, circ(.068), PALE, 0, 0, .018);
+      for (let k = 0; k < 3; k++) part(q, circ(.015), SEED, .03 * Math.cos(k * 2.1 + i), .03 * Math.sin(k * 2.1 + i), .021); return q; });
+    // each line is 1.3 x the cucumber height: 15% out at the top and at the bottom
+    const lines = [-.19, 0, .19].map(dx => Array.from({ length: 5 }, (_, k) => { const m = part(g, rect(.022, .05), 0x111111, dx, .15 - k * .075, .03); m.material.transparent = true; return m; }));
+    // draw: 0..1 the lines are drawn; split: 0..1 the slices part and the lines fade
+    const upd = (t, draw, split) => {
+      whole.visible = split <= 0;
+      slices.forEach((q, i) => { q.visible = split > 0; q.position.set((i - 1.5) * lerp(.19, .235, split), .012 * Math.sin(t * 3 + i * 1.6) * split, 0); });
+      lines.forEach((ln, j) => ln.forEach((m, k) => { m.visible = draw * 15 > j * 5 + k && split < .98; m.material.opacity = 1 - split; }));
+    };
+    upd(0, 0, 0);
+    return { g, upd };
   }
-  const dashes = (par, x, y, n) => Array.from({ length: n }, (_, i) => part(par, rect(.028, .07), 0x111111, x, y + .22 - i * .11, .05));
   // flat salt bag (white, folded top) and flat oil can (yellow, spout + handle)
   function saltIcon(par, x, y, w) {
     const g = new THREE.Group(); g.position.set(x, y, .02); par.add(g);
@@ -201,11 +213,11 @@ window.STORY = function (K) {
   // beat 1: one topic = icon above + plaque below
   function mkTopic(Wd, x, y, s, kind, text) {
     const g = wallG(Wd, x, y, s, .95, 1.15);
-    if (kind === 'cut') { cukeIcon(g, 0, .2, .68); const d = dashes(g, .02, .2, 5); g.userData.d = d; }
+    const cc = kind === 'cut' ? cutCuke(g, 0, .2) : null;
     if (kind === 'salt') saltIcon(g, 0, .17, false);
     if (kind === 'oil') oilIcon(g, 0, .17, false);
     plq(g, text, 0, -.39, .72);
-    const upd = (t, k) => { if (g.userData.d) g.userData.d.forEach((m, i) => { m.visible = (t * 2.5) % 7 > i; }); g.rotation.z = .02 * Math.sin(t * 1.8 + x * 3); fin(g, s, k, .5 * Math.max(0, Math.sin(t * 2 + x * 2))); };
+    const upd = (t, k) => { if (cc) cc.upd(t, P(1.6, 3.2, t), sm(P(4.0, 5.0, t))); g.rotation.z = .02 * Math.sin(t * 1.8 + x * 3); fin(g, s, k, .5 * Math.max(0, Math.sin(t * 2 + x * 2))); };
     upd(0, 0);
     return { g, upd };
   }
@@ -217,13 +229,11 @@ window.STORY = function (K) {
     for (let i = 0; i < 5; i++) part(g, rect(.035, .2), DARK, 1.2 - i * .36, -.27, .012);
     part(g, rr(.66, .72, .08), DARK, -1.13, -.04, .008); part(g, rr(.6, .66, .06), 0xfff0b0, -1.13, -.04, .012); word(g, 'סעודה', INK, .54, .3, -1.13, -.04, .022);
     const veg = new THREE.Group(); g.add(veg);
-    ghost(veg, 0, 0, .03, .75, .36); const whole = cukeIcon(veg, 0, 0, .7), d = dashes(veg, 0, 0, 5);
-    const cuts4 = [0, 1, 2, 3].map(i => piece(veg, -.27 + i * .18, 0, .17, GRN2));
+    ghost(veg, 0, 0, .03, .75, .36); const cc = cutCuke(veg, 0, 0);
     const upd = (t, k) => {
       const m = sm(P(1.0, 2.8, t)), c = sm(P(4.0, 5.0, t));
+      cc.upd(t, P(2.9, 3.8, t), c);
       veg.position.set(lerp(.95, -.34, m), .02, .02);
-      whole.visible = t < 4.0; d.forEach((q, i) => { q.visible = t > 2.9 + i * .18 && t < 4.0; });
-      cuts4.forEach((q, i) => { q.g.visible = t >= 4.0; q.g.position.x = q.x + (i - 1.5) * .06 * c; q.g.position.y = .025 * Math.sin(t * 3 + i) * c; });
       fin(g, s, k, 0);
     };
     upd(0, 0);
@@ -233,8 +243,8 @@ window.STORY = function (K) {
   function mkRows(Wd, x, y, s, big) {
     const g = wallG(Wd, x, y, s, 1.6, 1.15);
     part(g, rr(1.54, 1.1, .1), DARK, 0, 0, .002); part(g, rr(1.48, 1.04, .08), big ? 0xf4ffe9 : 0xd6d6d6, 0, 0, .005);
-    const n = big ? 4 : 8, a = big ? .22 : .1, lines = big ? 2 : 3, ps = [];
-    for (let j = 0; j < lines; j++) for (let i = 0; i < n; i++) ps.push(piece(g, (i - (n - 1) / 2) * (big ? .32 : .16), (big ? .34 : .36) - j * (big ? .3 : .17), a, big ? BIGC[(i + j * 3) % 8] : SHADE));
+    const n = big ? 4 : 6, a = big ? .3 : .165, lines = big ? 1 : 2, ps = [];
+    for (let j = 0; j < lines; j++) for (let i = 0; i < n; i++) ps.push(piece(g, (i - (n - 1) / 2) * (big ? .35 : .22), (big ? .17 : .29) - j * .22, a, big ? BIGC[i] : SHADE));
     if (!big) ps.forEach(q => q.g.children[2].material.color.setHex(0xbbbbbb));
     if (big) { plq(g, 'גדול', .34, -.32, .6); plq(g, 'יותר', -.34, -.32, .6); } else plq(g, 'רגיל', 0, -.32, .66);
     const upd = (t, k, lit) => {
@@ -430,7 +440,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- ANSWER 100-120: both heroes smiling, the big pieces small on the wall; no cross
   function answerBg(dur) {
     const LIFT = 1.3;
-    const Wd = kWf(); const S = mkBase(Wd, LIFT, { hs: .8, bx: -1.7, nx: 1.8, sx: -1.7, sy: LIFT + 1.0 });
+    const Wd = kWf(); const S = mkBase(Wd, LIFT, { keepMouth: true, hs: .8, bx: -1.7, nx: 1.8, sx: -1.7, sy: LIFT + 1.0 });
     const PC = mkPieces(Wd, 2.0, 2.75, .55);
     Wd.on(t => {
       S.idle(t);
