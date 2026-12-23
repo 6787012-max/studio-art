@@ -326,7 +326,7 @@ window.STORY = function (K) {
     const hg = new THREE.Group(); hg.position.set(hx, -.05, .06); q.add(hg);
     const heart = heartPlane(.92, .74); hg.add(heart);
     const eg = new THREE.Group(); eg.position.set(hx + .92, .18, .05); eg.add(flatBubble(0xffffff, .44)); const blank = texPlane(.36, .22, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); }, { cw: 128, ro: 3 }); blank.position.set(0, .06, .05); eg.add(blank); eg.visible = false; q.add(eg);
-    const am = plaque(.7, .25, 'אמת', 0x8d8d96, '#ffffff'); am.position.set(hx, -.5, .06); am.visible = false; q.add(am);
+    const am = plaque(1.05, .42, 'אמת', 0x8d8d96, '#ffffff'); am.position.set(heartOnly ? hx : .1, heartOnly ? -.5 : .36, .06); am.visible = false; q.add(am);
     let trav = null;
     const dots = [];
     if (!heartOnly) {
@@ -365,6 +365,7 @@ window.STORY = function (K) {
   }
 
   // ---------------------------------------------------------------- the open-book plate "תורה": two pages with text lines, spine, a flipping page, a glow behind
+  const noShadow = m => { m.g.traverse(o => { o.castShadow = false; }); return m; };   // the cross shadow on the wall read as a finger (23/12)
   function bookPlate(Wd, x, y, title, k) {
     const ic = icon(Wd, x, y, 2.6 * k, 1.88 * k), q = new THREE.Group(); q.scale.setScalar(k); q.position.y = -.1 * k; ic.p.add(q);
     const glow = box(2.2, 1.3, .02, LITW); glow.position.set(0, .0, -.06); glow.visible = false; q.add(glow);
@@ -374,7 +375,7 @@ window.STORY = function (K) {
     const sp = box(.05, .95, .06, 0x5a2a10); sp.position.set(0, 0, .04); q.add(sp);
     const flip = new THREE.Group(); q.add(flip);
     const fpg = box(.78, .9, .02, 0xf0ead8); fpg.position.set(.4, 0, .09); flip.add(fpg);
-    const ttl = plaque(1.05, .34, title, 0x5a3a1c, '#ffffff'); ttl.position.set(0, .8, .03); q.add(ttl);
+    const ttl = plaque(1.6, .52, title, 0x5a3a1c, '#ffffff'); ttl.position.set(0, .72, .1); q.add(ttl);
     return { g: ic.g, p: ic.p, set(t, lit) {
       glow.visible = lit > .02; glow.scale.setScalar(.94 + .06 * lit + .02 * Math.sin(t * 5)); ttl.scale.setScalar(1 + .05 * lit * Math.sin(t * 3));
       const fa = (t * .5) % 1.4, fp = sm(clamp01(fa / .5)); flip.scale.x = Math.cos(fp * PI); fpg.visible = fa < .5; flip.scale.x = Math.abs(flip.scale.x) < .02 ? .02 : flip.scale.x; } };
@@ -440,7 +441,7 @@ window.STORY = function (K) {
   function beat2(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const bk = bookPlate(Wd, .25, 1.89, 'תורה', .68), wp = wordPlate(Wd, -1.65, 1.85, 'לקבל', 0x6a4a2a);
-    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.4, .42, 'אסור', ...TAG_BAD);
     Wd.mustSee = [
       { g: bk.g, name: 'book plate', from: .8, to: 13.9, minW: .12 },
@@ -480,7 +481,7 @@ window.STORY = function (K) {
   function beat4(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, -1.2, DY - .16, 'heart'), fp = friendPlate(Wd, 1.15, 1.85, 1);
-    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.4, .4, 'יתבזה', ...TAG_BAD), tB = tag(Wd, 1.6, .4, 'בעינינו', ...TAG_BAD);
     Wd.mustSee = [
       { g: fp.g, name: 'friend plaque', from: .8, to: 15.9, minW: .12 },
@@ -504,7 +505,7 @@ window.STORY = function (K) {
   function beat5(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, .55, DY);
-    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.0, .4, 'גם', ...TAG_BAD), tB = tag(Wd, 1.7, .4, 'בשתיקה', ...TAG_BAD);
     Wd.mustSee = [
       { g: dg.heartG, name: 'heart', from: .8, to: 13.9, minW: .07 },
@@ -527,7 +528,7 @@ window.STORY = function (K) {
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const br = barsPlate(Wd, .75, 1.8), nm = numPlate(Wd, -1.8, 1.8, 2, .7), sg = scrib(S.gr.g);
-    const ck = mark3d(Wd, 'cross', .6), sk = shock(Wd, 0xff7a7a);
+    const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
     Wd.mustSee = [
       { g: br.a, name: 'bar mekabel', from: .8, to: 13.9, minW: .07 },
       { g: br.b, name: 'bar mesaper', from: .8, to: 13.9, minW: .07 },
