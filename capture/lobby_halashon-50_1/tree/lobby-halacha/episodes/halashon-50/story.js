@@ -292,16 +292,15 @@ window.STORY = function (K) {
   }
 
 
-  // ---------------------------------------------------------------- the flat receiver dish: a crescent bowl with a short feed rod, on a flat neck and base; angle 0 = open to the right (toward the arcs), PI = turned away
+  // ---------------------------------------------------------------- the flat receiver dish: a crescent bowl with a short feed rod, sitting directly on a wide low flat base (no neck); angle 0 = open to the right (toward the arcs), PI = turned away
   function dishIcon() {
     const g = new THREE.Group(), R = .46;
-    const neck = box(.1, .5, .02, DKG); neck.position.set(0, -.2, .01); g.add(neck);
-    const base = box(.66, .11, .04, DKG); base.position.set(0, -.47, .02); g.add(base);
+    const base = box(.7, .14, .04, DKG); base.position.set(0, -.44, .02); g.add(base);
     const head = new THREE.Group(); head.position.set(0, .08, .04); g.add(head);
     const s = new THREE.Shape(); s.moveTo(0, R); s.absarc(0, 0, R, PI / 2, 3 * PI / 2, false); s.quadraticCurveTo(-R * .9, 0, 0, R);
-    const bowl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: false }), matOf(0x5f7ea8)); bowl.position.set(R * .6, 0, 0); head.add(bowl);
-    const rod = box(.4, .045, .02, DARK); rod.position.set(R * .6 - .24, 0, .05); head.add(rod);
-    const tip = box(.11, .11, .03, DARK); tip.position.set(R * .6 - .02, 0, .06); head.add(tip);
+    const bowl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: false }), matOf(0x5f7ea8)); bowl.position.set(0, 0, 0); head.add(bowl);
+    const rod = box(.4, .045, .02, DARK); rod.position.set(-.24, 0, .05); head.add(rod);
+    const tip = box(.11, .11, .03, DARK); tip.position.set(-.02, 0, .06); head.add(tip);
     return { g, head };
   }
   // three flat sound arcs (convex toward the left, the way they travel)
@@ -454,7 +453,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       dg.set(t, { go: sm(P(.3, 2.2, t)), ang: (PI / 2) * (1 - sm(P(.3, 1.8, t))), lit: .8 });
       bk.set(t, sm(P(3.0, 4.2, t)));
-      crossAt(t, ck, sk, dg.dishG, -.98, -.08, 2.4);
+      crossAt(t, ck, sk, dg.dishG, .72, -.54, 2.4);
       tA.set([3.9, 2.8, -2.4], popE(P(3.2, 3.9, t)));
       tB.set([3.9, 2.2, -2.4], popE(P(4.0, 4.7, t)));
       const sur = sm(P(2.4, 3.0, t)) * (1 - sm(P(8, 9, t)));
@@ -479,7 +478,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       dg.set(t, { ang: 0, lit: .8 });
       wp.set(t, popE(P(.6, 1.4, t))); wp.g.visible = t > .55;
-      crossAt(t, ck, sk, dg.dishG, -.98, -.08, 2.6);
+      crossAt(t, ck, sk, dg.dishG, .72, -.54, 2.6);
       tA.set([3.8, 2.75, -2.4], popE(P(3.2, 3.9, t)));
       tB.set([3.8, 2.15, -2.4], popE(P(4.0, 4.7, t)));
       S.gr.f.set(t, { smile: -.4, talk: talkAmt(t, 15) * .6, look: [-1, .3] });
@@ -500,7 +499,7 @@ window.STORY = function (K) {
     Wd.on(t => {
       const turn = sm(P(1.2, 7.5, t));
       dg.set(t, { ang: 2.5 * (1 - turn), lit: .1 + .9 * turn, mt: popE(P(3.0, 3.8, t)) });
-      crossAt(t, ck, sk, dg.dishG, -1.14, .02, 4.2);
+      crossAt(t, ck, sk, dg.dishG, .86, -.65, 4.2);
       tA.set([3.8, 2.8, -2.4], popE(P(4.8, 5.5, t)));
       tB.set([-3.8, 2.8, -2.4], popE(P(5.6, 6.3, t)));
       const sur = sm(P(4.2, 4.8, t)) * (1 - sm(P(10, 11, t)));
