@@ -207,21 +207,21 @@ window.STORY = function (K) {
     m.userData.setP(0); return m;
   }
 
-  // ---------------------------------------------------------------- camera shots (centre x, target y)
-  const WIDE = (cx, cy, d, sd) => HH(truck([cx, cy, 0], { dur: d, dist0: 6.2, dist1: 5.9, h0: 1.7, h1: 1.9, a0: -6, a1: 6, fov0: 42, fov1: 42 }), sd);
-  const MED = (cx, cy, d, sd, pt) => { const s = insert([cx, cy, 0], { dur: d, dist0: 5.7, dist1: 5.4, h0: 1.4, h1: 1.5, a0: 6, a1: -6, fov0: 42, fov1: 42 }); return HH(pt === undefined ? s : punch(s, [pt]), sd); };
-  const CLO = (cx, cy, d, sd, pt) => { const s = insert([cx, cy, 0], { dur: d, dist0: 5.55, dist1: 5.3, h0: 1.5, h1: 1.6, a0: -7, a1: 5, fov0: 42, fov1: 41 }); return HH(pt === undefined ? s : punch(s, [pt]), sd); };
-  const CRN = (cx, cy, d, sd) => HH(crane([cx, cy, 0], { dur: d, dist0: 6.0, dist1: 5.6, h0: 1.4, h1: 1.7, a0: 6, a1: -6, fov0: 42, fov1: 41 }), sd);
+  // ---------------------------------------------------------------- camera shots: low and nearly level (faces above the caption band, door below the top)
+  const CY = 1.9, TILT = .105, FOV = 34;
+  const shot = (x, d, D0, D1, a0, a1, sd, pt) => { const f = t => { const u = sm(clamp01(t / d)), D = mix(D0, D1, u), a = mix(a0, a1, u) * PI / 180;
+      return { pos: [x + Math.sin(a) * D, CY, Math.cos(a) * D], look: [x, CY - TILT * D, 0], fov: FOV }; };
+    return HH(pt === undefined ? f : punch(f, [pt]), sd); };
   const cover = (cx, cy, sd, durs, pt) => cuts([
-    [durs[0], WIDE(cx, cy, durs[0], sd)],
-    [durs[1], MED(cx - .15, cy + .05, durs[1], sd + 1, pt)],
-    [durs[2], CLO(cx + .15, cy + .14, durs[2], sd + 2)],
-    [durs[3], CRN(cx, cy + .05, durs[3], sd + 3)]]);
+    [durs[0], shot(0, durs[0], 6.0, 5.8, -5, 5, sd)],
+    [durs[1], shot(-.1, durs[1], 5.55, 5.35, 5, -4, sd + 1, pt)],
+    [durs[2], shot(.1, durs[2], 5.4, 5.25, -5, 4, sd + 2)],
+    [durs[3], shot(0, durs[3], 5.9, 5.6, 5, -5, sd + 3)]]);
   const D14 = [3.5, 3.5, 3.5, 3.5], D16 = [4, 4, 4, 4];
 
 
   // ---------------------------------------------------------------- the two heroes: the grey speech bubble (the story, right) and the low wide red heart-box (the heart, left), side by side
-  const BS = 1.3, HY = 1.42, HZ = .4, GX = 1.15, BXX = -1.15;
+  const BS = 1.3, HY = 1.42, HZ = .4, GX = 1.4, BXX = -1.4;
   const GREYBODY = 0xb4b4bc, BOXRED = 0xc8323c, EMBLEM = 0xffdede;
   function bub(Wd, x, col, seed) {
     const g = new THREE.Group(); g.position.set(x, HY, HZ); g.scale.setScalar(BS); Wd.add(g);
@@ -317,8 +317,9 @@ window.STORY = function (K) {
   const noShadow = m => { m.g.traverse(o => { o.castShadow = false; }); return m; };   // the cross shadow on the wall read as a finger (23/12)
   const AMBER = 0xe0962a, AMBER0 = new THREE.Color(0xb9b2a2), AMBER1 = new THREE.Color(AMBER);
   const GRN0 = new THREE.Color(0x9aab9c), GRN1 = new THREE.Color(0x2f8a3e), GR0 = new THREE.Color(0xb4b4bc), GR1 = new THREE.Color(0x5e5e68);
-  const HX = -1.66, DX = -.55, GTX = .4, SX = 1.65;
-  const A0 = 1.05, AGATE = .6, ADISH = -.35;      // arcs: start by the bubble icon, stop at the closed gate, or inside the dish
+  const HX = -2.35, DX = -1.25, GTX = 0, SX = 1.5;
+  const DW = 1.15, DH = 1.25, DYC = -.2;          // the door: width, height, centre (diagram units)
+  const A0 = 1.02, AGATE = .7, ADISH = -1.0;      // arcs: start by the bubble icon, stop at the closed door, or inside the dish
   const DY = 1.95;                                // the wall diagrams: icon y (+IOFF)
   const WZ = -2.55;                               // marks stand just in front of the wall plates, beside the thing they judge
 
@@ -328,29 +329,51 @@ window.STORY = function (K) {
     if (w) board(Wd, w, h, [0, 0, .004], '#f6e7c6', false, g);
     return g;
   }
+  // a flat sliding door: dark-brown frame, a red-brown panel that rises into the lintel, a bright opening behind it, a word plaque under it
+  function doorIcon(parent) {
+    const d = new THREE.Group(); d.position.z = .03; parent.add(d);
+    const FR = 0x4a2712, IW = DW - .2, IH = DH - .2;
+    const slab = (w, h, x, y, z, col, to, dp) => { const m = box(w, h, dp || .02, col); m.position.set(x, y, z); to.add(m); return m; };
+    const light = slab(IW, IH, 0, 0, .0, 0xc8f53a, d);
+    for (const sx of [-1, 1]) slab(.1, DH, sx * (DW - .1) / 2, 0, .06, FR, d, .08);
+    slab(DW, .1, 0, (DH - .1) / 2, .07, FR, d, .09); slab(DW, .1, 0, -(DH - .1) / 2, .07, FR, d, .09);
+    const pn = new THREE.Group(); pn.position.y = IH / 2; d.add(pn);        // hangs from the lintel, so scale.y slides it up into it
+    slab(IW, IH, 0, -IH / 2, .035, 0x9c3f28, pn);
+    for (const yy of [-.27, -.74]) { slab(IW * .74, IH * .34, 0, IH * yy, .055, 0x5e2014, pn); slab(IW * .62, IH * .24, 0, IH * yy, .07, 0xb0523a, pn); }
+    const bolt = new THREE.Group(); bolt.position.set(-IW * .28, -IH * .505, .09); pn.add(bolt);
+    slab(.3, .08, 0, 0, 0, GOLDM, bolt); slab(.07, .13, .06, 0, .02, 0xb07c14, bolt);
+    const shut = plaque(.85, .4, 'סגור', 0x8e4a4a, '#ffffff'), open = plaque(.85, .4, 'פתוח', 0x2f8a3e, '#ffffff');
+    for (const p of [shut, open]) { p.position.set(0, -DH / 2 - .25, .06); d.add(p); }
+    return { set(t, op) {
+      const c = clamp01(op); pn.visible = c < .97; pn.scale.y = Math.max(.03, 1 - c);
+      light.visible = true;
+      shut.visible = c < .5; open.visible = c >= .5;
+      const pulse = 1 + .04 * Math.sin(t * 4); shut.scale.setScalar(pulse); open.scale.setScalar(pulse);
+      bolt.position.x = -IW * .28 + .025 * Math.sin(t * 3);
+    } };
+  }
   function diagram(Wd, x, y, k, o0) {
     const o = Object.assign({ heart: true, dish: true, gate: true }, o0);
-    const ic = icon(Wd, x, y, 4.55 * k, 1.5 * k), q = new THREE.Group(); q.scale.setScalar(k); ic.p.add(q);
-    let heartG = null, heart = null, dishG = null, dish = null, gateG = null, blocks = null;
+    const ic = icon(Wd, x - .36 * k, y + .12 * k, 4.8 * k, .62 * k), q = new THREE.Group(); q.scale.setScalar(k); q.position.set(.36 * k, -.12 * k, 0); ic.p.add(q);
+    let heartG = null, heart = null, dishG = null, dish = null, gateG = null, door = null;
     if (o.heart) { heartG = part(Wd, q, HX, .05); heartG.position.z = .06; heart = heartPlane(.92, .76); heartG.add(heart); }
-    if (o.dish) { dishG = part(Wd, q, DX, .14, 1.0, 1.0); dish = dishIcon(); dish.g.position.set(.1, 0, .02); dishG.add(dish.g); }
-    if (o.gate) { gateG = part(Wd, q, GTX, 0); board(Wd, .9, .56, [0, -.07, .004], '#f6e7c6', false, gateG); blocks = new THREE.Group(); blocks.position.z = .05; gateG.add(blocks);
-      for (let i = 0; i < 5; i++) { const b = box(.22, .132, .07, i % 2 ? WHITE : RED); b.position.set(0, -.264 + i * .132, 0); blocks.add(b); } }
-    const bubG = part(Wd, q, SX, 0, 1.1, 1.1);
-    const sb = flatBubble(GREYBODY, .82); sb.position.z = .02; bubG.add(sb);
-    const own = zig(.55, .3, .16, 5, 2); own.position.set(0, .08, .08); bubG.add(own);
-    const arcs = arcSet(); arcs.g.position.set(gateG ? -GTX : 0, 0, .11); (gateG || q).add(arcs.g);   // the arcs belong to the gate they pass
+    if (o.dish) { dishG = part(Wd, q, DX, -.05, 1.0, .9); dish = dishIcon(); dish.g.position.set(.1, 0, .02); dishG.add(dish.g); }
+    if (o.gate) { gateG = part(Wd, q, GTX, DYC); board(Wd, DW, DH, [0, 0, .004], '#f6e7c6', false, gateG); door = doorIcon(gateG); }
+    const bubG = part(Wd, q, SX, .19, .9, .45);
+    const sb = flatBubble(GREYBODY, .68); sb.position.z = .02; bubG.add(sb);
+    const own = zig(.55, .3, .16, 5, 2); own.position.set(0, .07, .08); bubG.add(own);
+    const arcs = arcSet(); arcs.g.position.set(gateG ? -GTX : 0, gateG ? -DYC : 0, .2); (gateG || q).add(arcs.g);   // the arcs belong to the gate they pass
     return { g: ic.g, p: ic.p, q, heartG, dishG, gateG, bubG, set(t, s) {
       s = s || {};
       const zp = s.zig === undefined ? 1 : s.zig;
       own.userData.setP(zp); own.scale.setScalar(Math.max(.05, Math.min(1, zp * 1.6))); own.position.x = .03 * Math.sin(t * 15);
-      bubG.children[1].scale.set(.82 * (1 + .025 * Math.sin(t * 5)), .82 * (1 + .025 * Math.sin(t * 5)), 1);
+      bubG.children[1].scale.set(.68 * (1 + .025 * Math.sin(t * 5)), .68 * (1 + .025 * Math.sin(t * 5)), 1);
       if (heart) { heart.userData.set(0, s.col || '#ffffff'); heartG.scale.setScalar(1 + .035 * Math.sin(t * 3.4)); }
       if (dish) dish.head.rotation.z = .07 * Math.sin(t * 2.3);
-      if (blocks) { const op = s.open || 0; blocks.position.y = -.75 * op; blocks.position.x = (1 - op) * .012 * Math.sin(t * 6); }
+      if (door) door.set(t, s.open || 0);
       const go = s.go === undefined ? 1 : s.go;
       if (s.back) arcs.set(t, s.stop === undefined ? AGATE : s.stop, A0, go, s.lit === undefined ? .2 : s.lit);
-      else arcs.set(t, A0, s.stop === undefined ? AGATE : s.stop, go, s.lit === undefined ? .7 : s.lit);
+      else arcs.set(t, s.from === undefined ? A0 : s.from, s.stop === undefined ? AGATE : s.stop, go, s.lit === undefined ? .7 : s.lit);
     } };
   }
   // a word plaque on its own measuring plate, placed inside a diagram
@@ -367,7 +390,7 @@ window.STORY = function (K) {
     sk.set([p[0], p[1], p[2] - .1], P(t0, t0 + .7, t), 1.2);
   }
 
-  // ================================================================ HOOK (14 s): close-up on the heart emblem, pull out to both heroes and the plate; the gate is closed, the zig-zag trembles
+  // ================================================================ HOOK (14 s): close-up on the heart emblem, pull out to both heroes and the plate; the door is closed, the zig-zag trembles
   function hook(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, 0, DY, 1);
@@ -383,24 +406,24 @@ window.STORY = function (K) {
     });
     Wd.cam = cuts([
       [4, HH(pullOut([BXX + .3, 1.45 + LIFT, HZ], { dur: 4, dist0: 3.6, dist1: 5.4, h0: .1, h1: .6, a0: -3, a1: 3, fov0: 36, fov1: 42 }), 51)],
-      [3.5, HH(truck([0, 2.15, 0], { dur: 3.5, dist0: 6.2, dist1: 5.9, h0: 1.7, h1: 1.9, a0: -4, a1: 4, fov0: 44, fov1: 44 }), 52)],
-      [3.5, HH(insert([0, 2.2, 0], { dur: 3.5, dist0: 5.7, dist1: 5.4, h0: 1.4, h1: 1.5, a0: 4, a1: -4, fov0: 44, fov1: 44 }), 53)],
-      [3, HH(crane([0, 2.15, 0], { dur: 3, dist0: 6.0, dist1: 5.7, h0: 1.4, h1: 1.8, a0: 4, a1: -4, fov0: 44, fov1: 43 }), 54)]]);
+      [3.5, shot(0, 3.5, 6.0, 5.8, -4, 4, 52)],
+      [3.5, shot(-.1, 3.5, 5.55, 5.35, 4, -4, 53)],
+      [3, shot(.1, 3, 5.8, 5.6, 4, -4, 54)]]);
     return Wd;
   }
 
-  // ================================================================ BEAT 1 (14): the bubble talks, the zig-zag appears on the bubble icon; arcs leave it and stop at the closed gate; tags "דברי" "גנות"
+  // ================================================================ BEAT 1 (14): the bubble talks, the zig-zag appears on the bubble icon; arcs leave it and stop at the closed door; tags "דברי" "גנות"
   function beat1(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, 0, DY, 1), sg = scrib(S.gr.g);
-    const tA = tag(Wd, 1.3, .42, 'דברי', ...TAG_NEU), tB = tag(Wd, 1.3, .42, 'גנות', ...TAG_NEU);
-    Wd.mustSee = [{ g: dg.g, name: 'wall plate', from: .8, to: 13.9, minW: .2 }];
+    const tA = tag(Wd, .8, .3, 'דברי', ...TAG_NEU), tB = tag(Wd, .8, .3, 'גנות', ...TAG_NEU);
+    Wd.mustSee = [{ g: dg.g, name: 'wall plate', from: .8, to: 13.9, minW: .2 }, { g: dg.gateG, name: 'closed door', from: .8, to: 13.9, minW: .12 }];
     Wd.center = [0, 1.7]; Wd.fixed = [dg.g];
     Wd.on(t => {
       dg.set(t, { zig: sm(P(1.2, 3.8, t)), go: sm(P(2.5, 6, t)) });
       sg.userData.setP(P(.8, 3.5, t));
-      tA.set([3.0, 2.5, .2], popE(P(1.0, 1.7, t)));
-      tB.set([-3.0, 2.5, .2], popE(P(1.8, 2.5, t)));
+      tA.set([-4.6, 3.3, -2.4], popE(P(.3, .9, t)));
+      tB.set([-4.6, 2.5, -2.4], popE(P(.7, 1.3, t)));
       S.gr.f.set(t, { smile: 0, talk: talkAmt(t, 15), look: [-1, .1] });
       S.bx.f.set(t, { smile: 0, talk: 0, look: [1, .15] });
     });
@@ -408,14 +431,14 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  // ================================================================ BEAT 2 (14, good): the heart-box asks: two question plaques slide in at the closed gate; green check on the plaques; tags "קודם" "שואלים"
+  // ================================================================ BEAT 2 (14, good): the heart-box asks: two question plaques slide in at the closed door; green check on the plaques; tags "קודם" "שואלים"
   function beat2(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, 0, DY, 1, { heart: false, dish: false });
-    const qa = wordPart(Wd, dg.q, -1.15, .31, 1.95, .56, 1.8, .5, 'נוגע לי?', 0x2f6fd6);
-    const qb = wordPart(Wd, dg.q, -1.15, -.31, 1.95, .56, 1.8, .5, 'אוכל לתקן?', 0x2f6fd6);
+    const qa = wordPart(Wd, dg.q, -1.47, .15, 1.75, .52, 1.65, .47, 'נוגע לי?', 0x2f6fd6);
+    const qb = wordPart(Wd, dg.q, -1.47, -.37, 1.75, .52, 1.65, .47, 'אוכל לתקן?', 0x2f6fd6);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
-    const tA = tag(Wd, 1.2, .42, 'קודם', ...TAG_GREEN), tB = tag(Wd, 1.4, .42, 'שואלים', ...TAG_GREEN);
+    const tA = tag(Wd, .85, .3, 'קודם', ...TAG_GREEN), tB = tag(Wd, .85, .3, 'שואלים', ...TAG_GREEN);
     Wd.mustSee = [
       { g: qa.g, name: 'plaque noge', from: 2.2, to: 13.9, minW: .14 },
       { g: qb.g, name: 'plaque letaken', from: 4.4, to: 13.9, minW: .14 }];
@@ -423,9 +446,9 @@ window.STORY = function (K) {
     Wd.on(t => {
       dg.set(t, {});
       const a = sm(P(.6, 1.8, t)), b = sm(P(2.8, 4.0, t));
-      qa.g.visible = a > .01; qa.g.position.x = -1.15 - 1.2 * (1 - a); qa.pq.scale.setScalar(1 + .03 * Math.sin(t * 4));
-      qb.g.visible = b > .01; qb.g.position.x = -1.15 - 1.2 * (1 - b); qb.pq.scale.setScalar(1 + .03 * Math.sin(t * 4 + 2));
-      markAt(t, ck, sk, qa.g, -1.45, -.31, 4.2);
+      qa.g.visible = a > .01; qa.g.position.x = -1.47 - 1.2 * (1 - a); qa.pq.scale.setScalar(1 + .03 * Math.sin(t * 4));
+      qb.g.visible = b > .01; qb.g.position.x = -1.47 - 1.2 * (1 - b); qb.pq.scale.setScalar(1 + .03 * Math.sin(t * 4 + 2));
+      markAt(t, ck, sk, qa.g, -1.25, -.31, 4.2);
       tA.set([3.4, 2.7, -2.4], popE(P(4.6, 5.3, t)));
       tB.set([3.4, 2.0, -2.4], popE(P(5.4, 6.1, t)));
       S.gr.f.set(t, { smile: 0, talk: 0, look: [-1, .2] });
@@ -435,19 +458,19 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  // ================================================================ BEAT 3 (14, good): plaque "כן" lights at the gate, the gate slides aside, the arcs reach the dish; green check on the dish; tags "מותר" "לשמוע"
+  // ================================================================ BEAT 3 (14, good): plaque "כן" lights at the gate, the door slides aside, the arcs reach the dish; green check on the dish; tags "מותר" "לשמוע"
   function beat3(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, 0, DY, 1);
-    const yes = wordPart(Wd, dg.q, GTX, .5, 0, 0, .7, .42, 'כן', 0x2f8a3e);
+    const yes = wordPart(Wd, dg.q, HX, -.56, 0, 0, .8, .42, 'כן', 0x2f8a3e);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
-    const tA = tag(Wd, 1.2, .42, 'מותר', ...TAG_GREEN), tB = tag(Wd, 1.3, .42, 'לשמוע', ...TAG_GREEN);
+    const tA = tag(Wd, .85, .3, 'מותר', ...TAG_GREEN), tB = tag(Wd, .85, .3, 'לשמוע', ...TAG_GREEN);
     Wd.mustSee = [
       { g: dg.dishG, name: 'dish', from: .8, to: 13.9, minW: .07 },
-      { g: dg.gateG, name: 'open gate', from: .8, to: 13.9, minW: .06 }];
+      { g: dg.gateG, name: 'door', from: .8, to: 13.9, minW: .12 }];
     Wd.center = [0, 1.7]; Wd.fixed = [dg.g];
     Wd.on(t => {
-      const lit = sm(P(.6, 1.4, t)), op = sm(P(1.6, 3.2, t)), pass = sm(P(2.6, 4.6, t));
+      const lit = sm(P(.6, 1.4, t)), op = sm(P(1.5, 3.0, t)), pass = sm(P(2.6, 4.6, t));
       dg.set(t, { open: op, stop: mix(AGATE, ADISH, pass), lit: .7 + .3 * pass });
       yes.g.visible = lit > .01; yes.g.scale.setScalar(Math.max(.001, popE(P(.6, 1.4, t))) * (1 + .04 * Math.sin(t * 4)));
       tint(yes.pq.children[0], GRN0, GRN1, lit);
@@ -464,9 +487,9 @@ window.STORY = function (K) {
   // ================================================================ BEAT 4 (16): the arcs reach the dish but stop before the heart, which stays clean with an amber ring; "חוששים" lights, "מאמינים" grey and struck through; tags "לא" "מאמינים"
   function beat4(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, 0, DY, 1);
-    const sus = wordPart(Wd, dg.q, HX - .04, -.68, 1.1, .5, 1.0, .42, 'חוששים', AMBER);
-    const bel = wordPart(Wd, dg.q, DX + .04, -.68, 1.1, .5, 1.0, .42, 'מאמינים', 0x8d8d96);
+    const dg = diagram(Wd, 0, DY, 1, { gate: false });
+    const sus = wordPart(Wd, dg.q, .05, .17, 1.1, .5, 1.0, .42, 'חוששים', AMBER);
+    const bel = wordPart(Wd, dg.q, .05, -.39, 1.1, .5, 1.0, .42, 'מאמינים', 0x8d8d96);
     const line = box(.92, .035, .02, DARK); line.position.set(0, .03, .08); bel.pq.add(line);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.5, .57, 40), matOf(AMBER)); ring.position.z = .03; dg.heartG.add(ring);
     const tA = tag(Wd, .9, .42, 'לא', ...TAG_NEU), tB = tag(Wd, 1.6, .42, 'מאמינים', ...TAG_NEU);
@@ -476,7 +499,7 @@ window.STORY = function (K) {
       { g: bel.g, name: 'plaque maaminim', from: .8, to: 15.9, minW: .08 }];
     Wd.center = [0, 1.7]; Wd.fixed = [dg.g];
     Wd.on(t => {
-      dg.set(t, { open: 1, stop: ADISH, lit: .9 });
+      dg.set(t, { from: -.74, stop: ADISH, lit: .9 });
       const r = popE(P(2.4, 3.3, t)); ring.visible = r > .01; ring.scale.setScalar(Math.max(.001, r) * (1 + .05 * Math.sin(t * 4)));
       const lit = sm(P(3.6, 4.6, t));
       tint(sus.pq.children[0], AMBER0, AMBER1, lit); sus.pq.scale.setScalar(1 + .05 * lit * Math.sin(t * 4));
@@ -490,31 +513,31 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  // ================================================================ BEAT 5 (14, bad): "אין תועלת" lights, the gate slides closed, the arcs bounce and fade; red cross on the bubble icon, on its far side; tags "אסור" "לשמוע"
+  // ================================================================ BEAT 5 (14, bad): "אין תועלת" lights, the door slides closed, the arcs bounce and fade; red cross on the bubble icon, on its far side; tags "אסור" "לשמוע"
   function beat5(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, 0, DY, 1), sg = scrib(S.gr.g);
-    const no = wordPart(Wd, dg.q, GTX, .5, 0, 0, 1.3, .42, 'אין תועלת', 0x7a7a84);
+    const dg = diagram(Wd, 0, DY, 1, { heart: false, dish: false }), sg = scrib(S.gr.g);
+    const no = wordPart(Wd, dg.q, -1.55, .1, 0, 0, 1.3, .42, 'אין תועלת', 0x7a7a84);
     const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
-    const tA = tag(Wd, 1.2, .42, 'אסור', ...TAG_BAD), tB = tag(Wd, 1.3, .42, 'לשמוע', ...TAG_BAD);
+    const tA = tag(Wd, 1.2, .42, 'אסור', ...TAG_BAD), tB = tag(Wd, .85, .3, 'לשמוע', ...TAG_BAD);
     Wd.mustSee = [
-      { g: dg.gateG, name: 'closed gate', from: .8, to: 13.9, minW: .06 },
+      { g: dg.gateG, name: 'door', from: .8, to: 13.9, minW: .12 },
       { g: dg.bubG, name: 'bubble icon', from: .8, to: 13.9, minW: .07 }];
     Wd.center = [0, 1.7]; Wd.fixed = [dg.g];
     Wd.on(t => {
-      const lit = sm(P(.5, 1.3, t)), op = 1 - sm(P(1.6, 3.0, t)), back = t > 3.0;
-      dg.set(t, { open: op, back, stop: back ? AGATE : mix(ADISH, AGATE, 1 - op), lit: back ? .5 * (1 - sm(P(3, 8, t))) : .7, go: back ? 1 - .4 * sm(P(5, 9, t)) : 1 });
+      const lit = sm(P(.5, 1.3, t)), op = 1 - sm(P(1.0, 2.2, t)), back = t > 2.2;
+      dg.set(t, { open: op, back, stop: back ? AGATE : mix(-.3, AGATE, 1 - op), lit: back ? .5 * (1 - sm(P(2.5, 8, t))) : .7, go: back ? 1 - .4 * sm(P(5, 9, t)) : 1 });
       no.g.scale.setScalar(Math.max(.001, popE(P(.5, 1.3, t))) * (1 + .04 * Math.sin(t * 4)));
       tint(no.pq.children[0], GR0, GR1, lit);
-      markAt(t, ck, sk, dg.bubG, .92, 0, 3.2);
+      markAt(t, ck, sk, dg.bubG, .92, -.3, 1.2);
       sg.userData.setP(P(.2, 1.4, t));
       tA.set([-3.4, 2.7, -2.4], popE(P(3.8, 4.5, t)));
       tB.set([-3.4, 2.0, -2.4], popE(P(4.6, 5.3, t)));
-      const sur = sm(P(3.2, 3.8, t)) * (1 - sm(P(9, 10, t)));
+      const sur = sm(P(1.4, 2.0, t)) * (1 - sm(P(9, 10, t)));
       S.gr.f.set(t, { smile: -.6, talk: talkAmt(t, 15) * (t < 3 ? 1 : .2), surprise: sur, look: [-1, .3] });
       S.bx.f.set(t, { smile: -.5, talk: 0, surprise: .6 * sur, look: [.6, .6] });
     });
-    Wd.cam = cover(0, 2.15, 71, D14, 3.3);
+    Wd.cam = cover(0, 2.15, 71, D14, 1.6);
     return Wd;
   }
 
@@ -522,7 +545,7 @@ window.STORY = function (K) {
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const dg = diagram(Wd, 0, DY, 1, { heart: false, dish: false, gate: false }), sg = scrib(S.gr.g);
-    const wb = part(Wd, dg.q, -.85, 0, 2.2, 1.55);
+    const wb = part(Wd, dg.q, -.85, -.24, 2.2, 1.3);
     const shape = flatBubble(WHITE, 1.75); shape.position.set(0, -.22, .02); wb.add(shape);
     [['אין', .66, .48], ['רצוני', .08, .62], ['לשמוע', -.62, .66]].forEach(([w, x, pw]) => { const p = plaque(pw, .44, w, 0x2f8a3e, '#ffffff'); p.position.set(x, .02, .1); wb.add(p); });
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
@@ -547,7 +570,7 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): the gate closed, the arcs fade before it, the heart clean warm red; both heroes smiling; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, -1.25, 1.4, 1);
+    const dg = diagram(Wd, -.45, 1.4, 1);
     Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [dg.g];
     Wd.mustSee = [{ g: dg.heartG, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
     Wd.on(t => {
