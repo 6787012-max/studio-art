@@ -330,11 +330,21 @@ window.STORY = function (K) {
     return g;
   }
   // a flat sliding door: dark-brown frame, a red-brown panel that rises into the lintel, a bright opening behind it, a word plaque under it
-  function doorIcon(parent) {
+  function doorIcon(parent, ajar) {   // ajar: open = the leaf stands at the right jamb, warm light inside and on the plate below
     const d = new THREE.Group(); d.position.z = .03; parent.add(d);
     const FR = 0x4a2712, IW = DW - .2, IH = DH - .2;
     const slab = (w, h, x, y, z, col, to, dp) => { const m = box(w, h, dp || .02, col); m.position.set(x, y, z); to.add(m); return m; };
     const light = slab(IW, IH, 0, 0, .0, 0xc8f53a, d);
+    let spill = null, edge = null;
+    if (ajar) {
+      const flat = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+      light.material = flat(0xfff0ae);
+      spill = new THREE.Group(); d.add(spill);
+      const y0 = -DH / 2, y1 = y0 - .5, sh = new THREE.Shape();   // the light trapezoid falling out of the doorway
+      sh.moveTo(-IW / 2, y0); sh.lineTo(IW * .16, y0); sh.lineTo(IW * .3, y1); sh.lineTo(-IW * .8, y1); sh.closePath();
+      const tr = new THREE.Mesh(new THREE.ShapeGeometry(sh), flat(0xffd85a)); tr.position.z = .0; spill.add(tr);
+      slab(DW + .34, .035, 0, y0 - .005, .12, 0x4a2712, spill);    // the floor line
+    }
     for (const sx of [-1, 1]) slab(.1, DH, sx * (DW - .1) / 2, 0, .06, FR, d, .08);
     slab(DW, .1, 0, (DH - .1) / 2, .07, FR, d, .09); slab(DW, .1, 0, -(DH - .1) / 2, .07, FR, d, .09);
     const pn = new THREE.Group(); pn.position.y = IH / 2; d.add(pn);        // hangs from the lintel, so scale.y slides it up into it
@@ -347,6 +357,9 @@ window.STORY = function (K) {
     return { set(t, op) {
       const c = clamp01(op); pn.visible = c < .97; pn.scale.y = Math.max(.03, 1 - c);
       light.visible = true;
+      if (ajar) {   // the leaf swings to the right jamb: about a third of its width, full height
+        const w = 1 - .66 * c; pn.visible = true; pn.scale.set(w, 1, 1); pn.position.x = IW * (1 - w) / 2; spill.visible = c > .5;
+      }
       shut.visible = c < .5; open.visible = c >= .5;
       const pulse = 1 + .04 * Math.sin(t * 4); shut.scale.setScalar(pulse); open.scale.setScalar(pulse);
       bolt.position.x = -IW * .28 + .025 * Math.sin(t * 3);
@@ -358,7 +371,7 @@ window.STORY = function (K) {
     let heartG = null, heart = null, dishG = null, dish = null, gateG = null, door = null;
     if (o.heart) { heartG = part(Wd, q, HX, .05); heartG.position.z = .06; heart = heartPlane(.92, .76); heartG.add(heart); }
     if (o.dish) { dishG = part(Wd, q, DX, -.05, 1.0, .9); dish = dishIcon(); dish.g.position.set(.1, 0, .02); dishG.add(dish.g); }
-    if (o.gate) { gateG = part(Wd, q, GTX, DYC); board(Wd, DW, DH, [0, 0, .004], '#f6e7c6', false, gateG); door = doorIcon(gateG); }
+    if (o.gate) { gateG = part(Wd, q, GTX, DYC); board(Wd, DW, DH, [0, 0, .004], '#f6e7c6', false, gateG); door = doorIcon(gateG, o.ajar); }
     const bubG = part(Wd, q, SX, .19, .9, .45);
     const sb = flatBubble(GREYBODY, .68); sb.position.z = .02; bubG.add(sb);
     const own = zig(.55, .3, .16, 5, 2); own.position.set(0, .07, .08); bubG.add(own);
@@ -383,10 +396,10 @@ window.STORY = function (K) {
   }
   const _w = new THREE.Vector3();
   // a mark takes its position from the group of the thing it judges
-  function markAt(t, ck, sk, target, dx, dy, t0) {
+  function markAt(t, ck, sk, target, dx, dy, t0, size, front) {
     target.updateWorldMatrix(true, false); target.getWorldPosition(_w);
-    const p = [_w.x + dx, _w.y + dy, WZ];
-    ck.set(p, popE(P(t0, t0 + .7, t)) * .95, wobble(t, t0 + 1.1));
+    const p = [_w.x + dx, _w.y + dy, WZ + (front || 0)];   // front: stands before the passing arcs
+    ck.set(p, popE(P(t0, t0 + .7, t)) * (size || .95), wobble(t, t0 + 1.1));
     sk.set([p[0], p[1], p[2] - .1], P(t0, t0 + .7, t), 1.2);
   }
 
@@ -461,20 +474,24 @@ window.STORY = function (K) {
   // ================================================================ BEAT 3 (14, good): plaque "כן" lights at the gate, the door slides aside, the arcs reach the dish; green check on the dish; tags "מותר" "לשמוע"
   function beat3(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, 0, DY, 1);
+    const dg = diagram(Wd, 0, DY, 1, { ajar: true });
     const yes = wordPart(Wd, dg.q, HX, -.56, 0, 0, .8, .42, 'כן', 0x2f8a3e);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
+    // an unseen measuring plane the size of the check, so mark_check guards that the whole check stays in frame and uncovered
+    const probe = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); ck.g.children[0].add(probe);
     const tA = tag(Wd, .85, .3, 'מותר', ...TAG_GREEN), tB = tag(Wd, .85, .3, 'לשמוע', ...TAG_GREEN);
     Wd.mustSee = [
       { g: dg.dishG, name: 'dish', from: .8, to: 13.9, minW: .07 },
-      { g: dg.gateG, name: 'door', from: .8, to: 13.9, minW: .12 }];
+      { g: dg.gateG, name: 'door', from: .8, to: 13.9, minW: .12 },
+      { g: ck.g, name: 'check at the dish', from: 5.0, to: 13.9, minW: .03 }];
     Wd.center = [0, 1.7]; Wd.fixed = [dg.g];
     Wd.on(t => {
       const lit = sm(P(.6, 1.4, t)), op = sm(P(1.5, 3.0, t)), pass = sm(P(2.6, 4.6, t));
-      dg.set(t, { open: op, stop: mix(AGATE, ADISH, pass), lit: .7 + .3 * pass });
+      // while the leaf moves the arcs wait; once open they start left of the leaf, pass through the opening and reach the dish
+      dg.set(t, { open: op, from: op < .5 ? A0 : 0, stop: op < .5 ? AGATE : mix(-.3, ADISH, pass), go: op > .03 && op < .97 ? 0 : 1, lit: .7 + .3 * pass });
       yes.g.visible = lit > .01; yes.g.scale.setScalar(Math.max(.001, popE(P(.6, 1.4, t))) * (1 + .04 * Math.sin(t * 4)));
       tint(yes.pq.children[0], GRN0, GRN1, lit);
-      markAt(t, ck, sk, dg.dishG, -.1, -.82, 4.2);
+      markAt(t, ck, sk, dg.dishG, .43, .13, 4.2, .76, .2);
       tA.set([3.4, 2.7, -2.4], popE(P(4.6, 5.3, t)));
       tB.set([-3.4, 2.7, -2.4], popE(P(5.4, 6.1, t)));
       S.gr.f.set(t, { smile: .5 * op, talk: talkAmt(t, 15) * (t > 4 ? .8 : .2), look: [-1, .2] });
@@ -516,7 +533,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 5 (14, bad): "אין תועלת" lights, the door slides closed, the arcs bounce and fade; red cross on the bubble icon, on its far side; tags "אסור" "לשמוע"
   function beat5(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, 0, DY, 1, { heart: false, dish: false }), sg = scrib(S.gr.g);
+    const dg = diagram(Wd, 0, DY, 1, { heart: false, dish: false, ajar: true }), sg = scrib(S.gr.g);
     const no = wordPart(Wd, dg.q, -1.55, .1, 0, 0, 1.3, .42, 'אין תועלת', 0x7a7a84);
     const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
     const tA = tag(Wd, 1.2, .42, 'אסור', ...TAG_BAD), tB = tag(Wd, .85, .3, 'לשמוע', ...TAG_BAD);
@@ -526,10 +543,10 @@ window.STORY = function (K) {
     Wd.center = [0, 1.7]; Wd.fixed = [dg.g];
     Wd.on(t => {
       const lit = sm(P(.5, 1.3, t)), op = 1 - sm(P(1.0, 2.2, t)), back = t > 2.2;
-      dg.set(t, { open: op, back, stop: back ? AGATE : mix(-.3, AGATE, 1 - op), lit: back ? .5 * (1 - sm(P(2.5, 8, t))) : .7, go: back ? 1 - .4 * sm(P(5, 9, t)) : 1 });
+      dg.set(t, { open: op, back, from: back ? undefined : 0, stop: back ? AGATE : -.6, lit: back ? .5 * (1 - sm(P(2.5, 8, t))) : .7, go: back ? 1 - .4 * sm(P(5, 9, t)) : op > .97 ? 1 : 0 });
       no.g.scale.setScalar(Math.max(.001, popE(P(.5, 1.3, t))) * (1 + .04 * Math.sin(t * 4)));
       tint(no.pq.children[0], GR0, GR1, lit);
-      markAt(t, ck, sk, dg.bubG, .92, -.3, 1.2);
+      markAt(t, ck, sk, dg.bubG, 1.1, -.06, 1.2, .48);
       sg.userData.setP(P(.2, 1.4, t));
       tA.set([-3.4, 2.7, -2.4], popE(P(3.8, 4.5, t)));
       tB.set([-3.4, 2.0, -2.4], popE(P(4.6, 5.3, t)));
