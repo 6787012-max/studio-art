@@ -164,10 +164,10 @@ window.STORY = function (K) {
   }
   // ---------------------------------------------------------------- flat wall icons
   const fin = (g, s, k, L2) => { g.scale.setScalar(Math.max(.001, s * (.75 + .25 * k) * (1 + .03 * (L2 || 0)))); g.visible = k > .02; };
-  const plq = (g, text, x, y, w) => { part(g, rr(w + .05, .49, .09), DARK, x, y, .008); part(g, rr(w, .44, .07), 0xfff0b0, x, y, .012); return word(g, text, INK, w - .06, .36, x, y, .022); };
+  const plq = (g, text, x, y, w, h = .49) => { part(g, rr(w + .05, h, .09), DARK, x, y, .008).name = 'plq ' + text; part(g, rr(w, h - .05, .07), 0xfff0b0, x, y, .012); return word(g, text, INK, w - .06, Math.min(.36, h - .08), x, y, .022); };
   const sub = (par, x, y, z) => { const g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); par.add(g); return g; };
   // a plaque as its own group, so it can pop in
-  const plqG = (par, text, x, y, w) => { const g = sub(par, x, y, .03); plq(g, text, 0, 0, w); return g; };
+  const plqG = (par, text, x, y, w, h) => { const g = sub(par, x, y, .03); plq(g, text, 0, 0, w, h); return g; };
   const popG = (g, t, t0, amp) => { const k = popE(P(t0, t0 + .7, t)); g.visible = k > .02; g.scale.setScalar(Math.max(.001, k) * (1 + (amp || 0) * Math.sin(t * 3))); };
   // flat heart outline; fill(k) raises warm red from the bottom
   function heartIc(par, x, y, w) {
@@ -197,10 +197,10 @@ window.STORY = function (K) {
     const next = tile(NX, .3, 0xffffff);
     return { g, days, gold, next, halo, x: i => i < 9 ? DX(i) : GX };
   }
-  // irregular flat dark smudge
+  // irregular flat dark-brown smudge covering about 65% of a tile of side s (beat 2)
   const smudge = (par, seed, s) => {
-    const sh = shp(p => { for (let k = 0; k <= 11; k++) { const a = (k % 11) / 11 * 2 * PI, r = s * (.65 + .35 * Math.abs(Math.sin(k % 11 * 2.3 + seed))); const x = r * Math.cos(a) * 1.25, y = r * Math.sin(a) * .75; k ? p.lineTo(x, y) : p.moveTo(x, y); } });
-    const m = tr(part(par, sh, 0x3a3440, .012 * Math.sin(seed), .012 * Math.cos(seed), .008)); m.rotation.z = seed; return m;
+    const sh = shp(p => { for (let k = 0; k <= 14; k++) { const j = k % 14, a = j / 14 * 2 * PI, r = s * (.455 + .05 * Math.sin(j * 2.6 + seed) + .025 * Math.sin(j * 5.1 + seed * 2)); const x = r * Math.cos(a), y = r * Math.sin(a); k ? p.lineTo(x, y) : p.moveTo(x, y); } });
+    const m = tr(part(par, sh, 0x4a2610, 0, 0, .008)); m.name = 'smudge'; return m;
   };
   const PLY = 2.12;   // wall plate height: clear above the hero heads
   // camera: three shots (wide truck, medium push, close insert) summing to the beat
@@ -268,26 +268,34 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- 2. BEAT 28-42 (good): smudges on the month tiles; a warm light runs from the gold tile rightwards and cleans them; check at the gold tile
   function s2(dur) {
     const Wd = kWf(); const S = mkBase(Wd, LC, {});
-    const W = wallG(Wd, 0, PLY, 1, 3.6, 1.2), M = monthStrip(W, .1);
-    const sm_ = M.days.map((d, i) => smudge(d.g, 1.3 + i * 1.7, i === 9 ? .11 : .075));
-    const beam = tr(part(M.g, rr(.34, .5, .14), 0xffb020, GX, 0, .02));
+    const W = wallG(Wd, 0, 2.3, 1, 6.3, 1.0);
+    // large month strip of this beat: nine day tiles right to left, the gold tenth, a gap, the next month tile
+    const TS = .49, GS = .57, X = i => i < 9 ? 2.8 - i * .535 : -2.07;
+    const M = sub(W, 0, 0, .02); ghost(M, 0, 0, .05, 6.0, .58);
+    const tile = (x, z, col, nm) => { const g = sub(M, x, 0, 0); part(g, rr(z + .04, z + .04, .05), DARK, 0, 0, 0); part(g, rr(z, z, .04), col, 0, 0, .002).name = nm; return g; };
+    const days = []; for (let i = 0; i < 9; i++) days.push(tile(X(i), TS, DAY, 'day'));
+    const gold = tile(X(9), GS, GOLDT, 'gold'); days.push(gold);
+    tile(-2.73, TS, 0xffffff, 'next');
+    const sms = days.map((d, i) => smudge(d, 1.3 + i * 1.7, i === 9 ? GS : TS));
+    const beam = tr(part(M, rr(.34, .62, .14), 0xffb020, X(9), 0, .02));
     const ck = mk3(Wd, 'check'), sk = shock(Wd, 0x66ff88), tN = tagN(Wd, ['כל', 'החודש'], 'green');
-    M.gold.g.add(ck.g);
+    gold.add(ck.g);
+    const T0 = 2.6, T1 = 8.0;
     Wd.on(t => {
       S.idle(t); fin(W, 1, popE(P(.2, 1.0, t)), 0);
-      const r = P(2.0, 5.2, t), bx = lerp(GX, DX(0), r);
-      beam.position.x = bx; beam.visible = t > 1.6 && t < 5.6; beam.material.opacity = .55 * sm(P(1.6, 2.0, t)) * (1 - sm(P(5.2, 5.6, t)));
-      sm_.forEach((m, i) => { const x = M.x(i), at = 2.0 + 3.2 * (x - GX) / (DX(0) - GX); const k = sm(P(at, at + .5, t)); m.visible = k < .98; m.material.opacity = 1 - k; });
-      M.days.forEach((d, i) => { if (i < 9) d.g.scale.setScalar(1 + .07 * Math.sin(t * 3 - i * .7) * sm(P(5.4, 6, t))); });
-      M.gold.g.scale.setScalar(1 + .05 * Math.sin(t * 3.4));
-      stamp(ck, sk, t, 3.4, M.gold.g, [0, -.43, .2]);
+      const r = P(T0, T1, t);
+      beam.position.x = lerp(X(9), X(0), r); beam.visible = t > T0 - .3 && t < T1 + .4; beam.material.opacity = .45 * sm(P(T0 - .3, T0, t)) * (1 - sm(P(T1, T1 + .4, t)));
+      sms.forEach((m, i) => { const at = T0 + (T1 - T0) * (X(i) - X(9)) / (X(0) - X(9)); const k = sm(P(at, at + .7, t)); m.visible = k < .98; m.material.opacity = 1 - k; });
+      days.forEach((d, i) => { if (i < 9) d.scale.setScalar(1 + .05 * Math.sin(t * 3 - i * .7) * sm(P(8.4, 9, t))); });
+      gold.scale.setScalar(1 + .05 * Math.sin(t * 3.4));
+      stamp(ck, sk, t, 3.6, gold, [0, -.54, .2]);
       tN.set([0, 1.05, .1], popE(P(6.0, 6.8, t)) * pulse(t));
-      const good = sm(P(3.4, 4.4, t));
-      S.faces(t, { talk: .8 * talkAmt(t, 31), smile: .1 + .9 * good, look: [t < 5.4 ? lerp(-.7, .1, r) : -.4, .6] }, { talk: .2 * talkAmt(t, 71), smile: .1 + .8 * good, look: [.5, .6] });
+      const good = sm(P(3.6, 4.6, t));
+      S.faces(t, { talk: .8 * talkAmt(t, 31), smile: .1 + .9 * good, look: [t < T1 ? lerp(-.7, .5, r) : -.4, .6] }, { talk: .2 * talkAmt(t, 71), smile: .1 + .8 * good, look: [.5, .6] });
     });
-    Wd.mustSee = [{ g: M.g, name: 'month strip', from: 1.2, to: 14, minW: .3 }];
+    Wd.mustSee = [{ g: M, name: 'month strip', from: 1.2, to: 14, minW: .3 }];
     finish(Wd, S, tN.gs.concat([ck.g]), [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 9, 1.27);
+    Wd.cam = shots([4.6, 4.7, 4.7], [[-.05, 4.85], [0, 4.75], [0, 4.65]], 9, 1.35);
     return Wd;
   }
 
@@ -395,38 +403,38 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- 6. BEAT 86-100: a wide cream page: "י״ג" "מידות" with gold ticks, "בטעמים" lights; grey Aramaic block with a dotted jump arc over it
   function s6(dur) {
     const Wd = kWf(); const S = mkBase(Wd, LC, {});
-    const W = wallG(Wd, 0, PLY, 1, 3.4, 1.26), PG = sub(W, 0, -.06, .02); ghost(PG, 0, 0, .012, 3.1, 1.08);
-    part(PG, rr(3.22, 1.2, .08), DARK, 0, 0, 0); part(PG, rr(3.14, 1.12, .06), CREAM, 0, 0, .003);
+    const W = wallG(Wd, 0, 2.05, 1, 3.4, 1.44), PG = sub(W, 0, 0, .02); ghost(PG, 0, 0, .012, 3.1, 1.08);
+    part(PG, rr(3.22, 1.42, .08), DARK, 0, 0, 0); part(PG, rr(3.14, 1.34, .06), CREAM, 0, 0, .003);
     part(PG, rect(.02, .92), 0xc9b98a, -.02, 0, .006);
-    plq(PG, 'י״ג', 1.17, .08, .52); plq(PG, 'מידות', .46, .08, .76);
+    plq(PG, 'י״ג', 1.26, .16, .52, .47); plq(PG, 'מידות', .44, .16, .76, .47);
     const ticks = [];
-    [1.32, 1.17, 1.02, .72, .57, .42, .27].forEach((x, i) => {
-      const g = sub(PG, x, .43, .03);
-      const a = part(g, rr(.045, .13, .02), 0xd08a00, 0, 0, 0); a.rotation.z = i % 2 ? .5 : -.35;
-      if (i % 3 !== 0) { const b = part(g, rr(.08, .04, .018), 0xd08a00, i % 2 ? .02 : -.025, i % 2 ? -.05 : .055, .001); b.rotation.z = i % 2 ? -.3 : .25; }
-      ticks.push(g);
+    [1.41, 1.26, 1.11, .72, .55, .38, .21].forEach((x, i) => {
+      const g = sub(PG, x, .55, .03);
+      if (i % 2) { const m = part(g, rr(.038, .13, .018), 0xd08a00, 0, 0, 0); m.rotation.z = i % 4 === 1 ? -.6 : .6; }
+      else part(g, new THREE.RingGeometry(.032, .064, 20, 1, i % 4 ? -.2 * PI : .1 * PI, 1.25 * PI), 0xd08a00, 0, 0, 0);
+      g.name = 'tick'; ticks.push(g);
     });
-    const lit = tr(part(PG, rr(1.2, .6, .14), 0xffa800, .8, -.3, .005));
-    const taam = plqG(PG, 'בטעמים', .8, -.3, 1.0);
+    const lit = tr(part(PG, rr(1.13, .53, .14), 0xffa800, .82, -.44, .005));
+    const taam = plqG(PG, 'בטעמים', .82, -.44, 1.0, .47);
     const AR = sub(PG, -.82, 0, .01);
-    part(AR, rr(1.26, .42, .05), 0xd2d2d6, 0, .08, 0);
-    for (let i = 0; i < 3; i++) part(AR, rr(1.06 - i * .12, .045, .02), 0x77777f, .0 + i * .06, .2 - i * .12, .004);
-    const aram = plqG(PG, 'ארמית', -.82, -.33, .86);
-    const dots = []; for (let i = 0; i < 9; i++) { const u = i / 8; const m = part(PG, circ(.034), 0x2f6ad0, lerp(-.14, -1.45, u), .24 + .26 * Math.sin(PI * u), .03); dots.push(m); }
+    part(AR, rr(1.26, .42, .05), 0xd2d2d6, 0, .15, 0).name = 'grey block';
+    for (let i = 0; i < 3; i++) part(AR, rr(1.06 - i * .12, .045, .02), 0x77777f, .0 + i * .06, .27 - i * .12, .004);
+    const aram = plqG(PG, 'ארמית', -.82, -.44, .86, .47);
+    const dots = []; for (let i = 0; i < 9; i++) { const u = i / 8; const m = part(PG, circ(.034), 0x2f6ad0, lerp(-.2, -1.45, u), .46 + .11 * Math.sin(PI * u), .03); m.name = 'dot'; dots.push(m); }
     const tN = tagN(Wd, ['רק', 'בטעמים'], 'blue');
     Wd.on(t => {
       S.idle(t); fin(W, 1, popE(P(.2, 1.0, t)), 0);
-      ticks.forEach((g, i) => { popG(g, t, 1.2 + i * .3, 0); g.position.y = .43 + .015 * Math.sin(t * 4 - i); });
+      ticks.forEach((g, i) => { popG(g, t, 1.2 + i * .3, 0); g.position.y = .55 + .01 * Math.sin(t * 4 - i); });
       popG(taam, t, 3.2, .02);
       const k = sm(P(3.6, 4.2, t)); lit.visible = k > .02; lit.material.opacity = k * (.6 + .35 * Math.sin(t * 3.4));
       popG(aram, t, 3.8, .015);
-      dots.forEach((m, i) => { const at = 4.2 + i * .18; m.visible = t > at; const hop = Math.max(0, Math.sin(t * 4 - i * .6)) * sm(P(6, 6.5, t)); m.scale.setScalar(1 + .5 * hop); });
+      dots.forEach((m, i) => { const at = 4.2 + i * .18; m.visible = t > at; const hop = Math.max(0, Math.sin(t * 4 - i * .6)) * sm(P(6, 6.5, t)); m.scale.setScalar(1 + .25 * hop); });
       tN.set([0, 1.05, .1], popE(P(6.2, 7.0, t)) * pulse(t));
       S.faces(t, { talk: .9 * talkAmt(t, 31), smile: .4, look: [t < 4 ? .2 : -.5, .6] }, { talk: .2 * talkAmt(t, 71), smile: .3, look: [t < 4 ? .7 : .2, .6] });
     });
     Wd.mustSee = [{ g: PG, name: 'page 13 middot', from: 1.2, to: 14, minW: .24 }, { g: taam, name: 'plaque betaamim', from: 4.0, to: 14, minW: .07 }, { g: aram, name: 'plaque aramit', from: 4.6, to: 14, minW: .07 }];
     finish(Wd, S, tN.gs, [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 25, 1.27);
+    Wd.cam = shots([4.6, 4.7, 4.7], SP, 25, 1.35);
     return Wd;
   }
 
