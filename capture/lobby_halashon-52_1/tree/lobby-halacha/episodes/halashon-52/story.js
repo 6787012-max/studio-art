@@ -164,7 +164,7 @@ window.STORY = function (K) {
 
   // a flat plaque: coloured slab with one text plane per word, right to left
   function plaque(w, h, text, col, fg) {
-    const g = new THREE.Group(); g.add(box(w, h, .08, col));
+    const g = new THREE.Group(); g.userData.box = 'plaque ' + text; g.add(box(w, h, .08, col));
     const ws = text.split(' '), lens = ws.map(s => s.length + .8), tot = lens.reduce((a, b) => a + b, 0), use = w * .88;
     let x = use / 2;
     ws.forEach((word, i) => {
@@ -221,7 +221,7 @@ window.STORY = function (K) {
 
 
   // ---------------------------------------------------------------- the two heroes: the grey speech bubble (the story, right) and the low wide red heart-box (the heart, left), side by side
-  const BS = 1.3, HY = 1.42, HZ = .4, GX = 1.4, BXX = -1.4;
+  const BS = 1.3, HY = 1.42, HZ = .4, GX = 1.52, BXX = -1.5;
   const GREYBODY = 0xb4b4bc, BOXRED = 0xc8323c, EMBLEM = 0xffdede;
   function bub(Wd, x, col, seed) {
     const g = new THREE.Group(); g.position.set(x, HY, HZ); g.scale.setScalar(BS); Wd.add(g);
@@ -288,7 +288,7 @@ window.STORY = function (K) {
   function flatBubble(fill, k) {
     const g = new THREE.Group();
     const slab = (p, d, c, z) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(bubbleShape(p), { depth: d, bevelEnabled: false }), matOf(c)); m.position.z = z; g.add(m); };
-    slab(.06, .02, DARK, 0); slab(0, .03, fill, .005); g.scale.set(k, k, 1); return g;
+    slab(.06, .02, DARK, 0); slab(0, .03, fill, .005); g.userData.box = 'bubbleicon'; g.scale.set(k, k, 1); return g;
   }
 
 
@@ -331,7 +331,7 @@ window.STORY = function (K) {
   }
   // a flat sliding door: dark-brown frame, a red-brown panel that rises into the lintel, a bright opening behind it, a word plaque under it
   function doorIcon(parent, ajar) {   // ajar: open = the leaf stands at the right jamb, warm light inside and on the plate below
-    const d = new THREE.Group(); d.position.z = .03; parent.add(d);
+    const d = new THREE.Group(); d.userData.box = 'door'; d.position.z = .03; parent.add(d);
     const FR = 0x4a2712, IW = DW - .2, IH = DH - .2;
     const slab = (w, h, x, y, z, col, to, dp) => { const m = box(w, h, dp || .02, col); m.position.set(x, y, z); to.add(m); return m; };
     const light = slab(IW, IH, 0, 0, .0, 0xc8f53a, d);
@@ -358,7 +358,7 @@ window.STORY = function (K) {
       const c = clamp01(op); pn.visible = c < .97; pn.scale.y = Math.max(.03, 1 - c);
       light.visible = true;
       if (ajar) {   // the leaf swings to the right jamb: about a third of its width, full height
-        const w = 1 - .66 * c; pn.visible = true; pn.scale.set(w, 1, 1); pn.position.x = IW * (1 - w) / 2; spill.visible = c > .25;
+        const w = 1 - .66 * c; pn.visible = true; pn.scale.set(w, 1, 1); pn.position.x = IW * (1 - w) / 2; spill.visible = false;
       }
       shut.visible = c < .5; open.visible = c >= .5;
       const pulse = 1 + .04 * Math.sin(t * 4); shut.scale.setScalar(pulse); open.scale.setScalar(pulse);
@@ -371,8 +371,8 @@ window.STORY = function (K) {
     return { g: ic.g, q };
   }
   // a word plaque on its own measuring plate, placed inside a diagram
-  function wordPart(Wd, parent, x, y, pw, ph, w, h, text, col) {
-    const g = part(Wd, parent, x, y, pw, ph), pq = plaque(w, h, text, col, '#ffffff'); pq.position.z = .08; g.add(pq);
+  function wordPart(Wd, parent, x, y, pw, ph, w, h, text, col, fg) {
+    const g = part(Wd, parent, x, y, pw, ph), pq = plaque(w, h, text, col, fg || '#ffffff'); pq.position.z = .08; g.add(pq);
     return { g, pq };
   }
   const _w = new THREE.Vector3();
@@ -386,22 +386,18 @@ window.STORY = function (K) {
   // the parts of the story diagram
   function doorPart(Wd, q) {
     const g = part(Wd, q, GTX, DYC); board(Wd, DW, DH, [0, 0, .004], '#f6e7c6', false, g);
-    const d = doorIcon(g, true); return { g, set: d.set };
-  }
-  function dishPart(Wd, q) {
-    const g = part(Wd, q, DX, -.05, 1.0, .9), d = dishIcon(); d.g.position.set(.1, 0, .02); g.add(d.g);
-    return { g, set(t) { d.head.rotation.z = .07 * Math.sin(t * 2.3); } };
+    const d = doorIcon(g, true); g.position.y = -.05; g.scale.set(1, .8, 1); return { g, set: d.set };   // a little shorter, above the tags
   }
   function heartPart(Wd, q) {
-    const g = part(Wd, q, HX, .05), h = heartPlane(.92, .76); g.position.z = .06; g.add(h);
-    return { g, set(t, col) { h.userData.set(0, col || '#ffffff'); g.scale.setScalar(1 + .035 * Math.sin(t * 3.4)); } };
+    const g = part(Wd, q, HX, .2), h = heartPlane(.62, .52); g.position.z = .06; g.add(h);
+    g.userData.box = 'heart'; return { g, set(t, col) { h.userData.set(0, col || '#ffffff'); g.scale.setScalar(1 + .035 * Math.sin(t * 3.4)); } };
   }
-  function arcsIn(q, y) { const a = arcSet(); a.g.position.set(0, y, .2); q.add(a.g); return a; }
+  function arcsIn(q, y) { const a = arcSet(); a.g.userData.box = 'arcs'; a.g.position.set(0, y, .2); q.add(a.g); return a; }
 
   // two tags as ONE screen group between the heroes: the first word on top, the second under it (fixed reading order)
-  const TW = .30, TH = .16, TY = [-.048, -.246];
+  const TW = .30, TH = .16, TY = [-.062, -.26];
   function tagPair(Wd, a, b, pal, bx) {
-    const gs = [a, b].map(word => { const g = new THREE.Group(); const m = texPlane(TW * 16 / 9, TH, mkDraw(word, ...pal), { cw: 512, ro: 9 }); g.add(m); g.visible = false; g.userData.name = 'tag ' + word; Wd.add(g); return g; });
+    const gs = [a, b].map(word => { const g = new THREE.Group(); const m = texPlane(TW * 16 / 9, TH, mkDraw(word, ...pal), { cw: 512, ro: 9 }); g.add(m); g.visible = false; g.userData.name = 'tag ' + word; g.userData.box = 'tag ' + word; Wd.add(g); return g; });
     return { set(sa, sb) {
       const cam = Wd.camObj; if (!cam) return;
       const tn = Math.tan(cam.fov * PI / 360), dd = 3.2;
@@ -410,20 +406,21 @@ window.STORY = function (K) {
         g.position.copy(_v); g.quaternion.copy(cam.quaternion); g.scale.setScalar(dd * tn * Math.min(1.06, v)); });
     } };
   }
-  // a shallow closed bowl seen from the side (filled lens, thick rim, darker inside), tilted toward the arcs, on a wide low base
-  function bowlPart(Wd, q, x) {
-    const g = part(Wd, q, x, -.05, 1.0, .9), base = box(.72, .14, .04, DKG); base.position.set(0, -.3, .03); g.add(base);
-    const head = new THREE.Group(); head.position.set(0, .02, .07); g.add(head);
-    const lens = (w, up, down) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.quadraticCurveTo(0, up * 2, w, 0); s.quadraticCurveTo(0, -down * 2, -w, 0); return s; };
-    const add = (shape, col, z) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .02, bevelEnabled: false }), matOf(col)); m.position.z = z; head.add(m); };
-    add(lens(.47, .17, .33), DARK, 0); add(lens(.41, .12, .28), 0x6f93c4, .012); add(lens(.36, .09, .07), 0x2c3f63, .024);
-    return { g, set(t) { head.rotation.z = -.32 + .06 * Math.sin(t * 2.3); } };
+  // the listening plaque: a flat cream plaque with one word; a gold rim lights up when the arcs arrive
+  function listenPart(Wd, q, x, y) {
+    const g = part(Wd, q, x, y, .96, .6); g.userData.box = 'listen';
+    const rim = new THREE.Mesh(new THREE.PlaneGeometry(1.02, .66), new THREE.MeshBasicMaterial({ color: 0xffc62a, transparent: true, opacity: 0, depthWrite: false })); rim.position.z = .02; g.add(rim);
+    const pq = plaque(.9, .54, 'שמיעה', 0xfff3d2, '#3a2a10'); pq.position.z = .08; g.add(pq);
+    return { g, set(t, lit) { const l = clamp01(lit); rim.visible = l > .1; rim.material.opacity = l * (.85 + .15 * Math.sin(t * 4)); rim.scale.setScalar(1 + .035 * l * Math.sin(t * 4)); g.scale.setScalar(1 + .015 * Math.sin(t * 3)); } };
   }
+  // calm cameras: straight ahead with a slow dolly, so the free column between the heroes stays where it is
+  const calm = (sd, durs, pt) => cuts([[6.05, 5.9, -1.2, 1.2], [5.85, 5.7, 1.2, -1], [5.75, 5.65, -1, 1.2], [6.0, 5.8, 1.2, -1.2]].map(([d0, d1, a0, a1], i) =>
+    [durs[i], shot(0, durs[i], d0, d1, a0, a1, sd + i, i === 1 ? pt : undefined)]));
   // one jigsaw piece (width w, height h): a round tab on the right side and a notch on the left, with a dark outline
   function jigsaw(w, h, notch, tab, col) {
     const x = w / 2, y = h / 2, s = new THREE.Shape();
-    const bump = (bx, up) => { const d = up ? 1 : -1; s.lineTo(bx, -d * .09);
-      s.bezierCurveTo(bx + .07, -d * .02, bx + .17, -d * .17, bx + .17, 0); s.bezierCurveTo(bx + .17, d * .17, bx + .07, d * .02, bx, d * .09); };
+    const bump = (bx, up) => { const d = up ? 1 : -1; s.lineTo(bx, -d * .135);
+      s.bezierCurveTo(bx + .105, -d * .03, bx + .255, -d * .255, bx + .255, 0); s.bezierCurveTo(bx + .255, d * .255, bx + .105, d * .03, bx, d * .135); };
     s.moveTo(-x, -y); s.lineTo(x, -y); if (tab) bump(x, true); s.lineTo(x, y); s.lineTo(-x, y); if (notch) bump(-x, false); s.lineTo(-x, -y);
     const g = new THREE.Group(), m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .03, bevelEnabled: false }), matOf(col)); g.add(m);
     const pts = s.getPoints(8);
@@ -434,24 +431,24 @@ window.STORY = function (K) {
 
   // ================================================================ HOOK (14 s): close-up on the heart emblem, pull out to both heroes and the plate; the door is half open and moves a little; the zig-zag trembles
   function hook(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd), sg = scrib(S.gr.g);
-    const W = wallq(Wd, 0, DY), door = doorPart(Wd, W.q), heart = heartPart(Wd, W.q), dish = bowlPart(Wd, W.q, DX);
-    const qq = tag(Wd, .8, .8, '?', ...TAG_GOLD);
+    const Wd = mkWorld({}); const S = stage(Wd);
+    const W = wallq(Wd, 0, DY), door = doorPart(Wd, W.q), heart = heartPart(Wd, W.q);
+    const qq = tagPair(Wd, '?', ' ', TAG_GOLD);
+    heart.g.position.x = -2.5; door.g.position.x = .15;
     Wd.noQ = true; Wd.center = [0, 1.7]; Wd.fixed = [W.g];
     Wd.mustSee = [{ g: W.g, name: 'wall diagram', from: 4.2, to: 13.9, minW: .2 }, { g: door.g, name: 'half open door', from: 4.2, to: 13.9, minW: .1 }];
     Wd.on(t => {
-      door.set(t, .5 + .14 * Math.sin(t * 2.2)); heart.set(t); dish.set(t);
+      door.set(t, .5 + .14 * Math.sin(t * 2.2)); heart.set(t);
       S.gr.set(1 + .02 * Math.sin(t * 5)); S.gr.g.rotation.z = Math.sin(t * 5) * .035;
-      sg.userData.setP(1); sg.position.x = .025 * Math.sin(t * 16);
       S.gr.f.set(t, { smile: -.1, talk: talkAmt(t, 15), look: [-1, .2] });
       S.bx.f.set(t, { smile: -.1, talk: 0, look: [1, .3] });
-      qq.set([3.0, 2.6 + .05 * Math.sin(t * 1.7), .2], popE(P(4.2, 4.9, t)));
+      qq.set(popE(P(4.2, 4.9, t)), 0); W.g.visible = t > 3.9;
     });
     Wd.cam = cuts([
       [4, HH(pullOut([BXX + .3, 1.45 + LIFT, HZ], { dur: 4, dist0: 3.6, dist1: 5.4, h0: .1, h1: .6, a0: -3, a1: 3, fov0: 36, fov1: 42 }), 51)],
-      [3.5, shot(0, 3.5, 6.0, 5.8, -4, 4, 52)],
-      [3.5, shot(-.1, 3.5, 5.55, 5.35, 4, -4, 53)],
-      [3, shot(.1, 3, 5.8, 5.6, 4, -4, 54)]]);
+      [3.5, shot(0, 3.5, 6.0, 5.85, -1.2, 1.2, 52)],
+      [3.5, shot(0, 3.5, 5.75, 5.6, 1.2, -1, 53)],
+      [3, shot(0, 3, 5.95, 5.8, 1, -1, 54)]]);
     return Wd;
   }
 
@@ -459,50 +456,49 @@ window.STORY = function (K) {
   function beat1(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const W = wallq(Wd, 0, DY - .1), door = doorPart(Wd, W.q);
-    const no = wordPart(Wd, W.q, -1.55, .12, 1.0, .44, 1.0, .44, 'אסור', 0x7a7a84);
-    const yes = wordPart(Wd, W.q, 1.4, .28, 1.15, .44, 1.15, .44, 'לפעמים', 0x8d8d96);
+    const no = wordPart(Wd, W.q, -2.45, .2, 1.0, .44, 1.0, .44, 'אסור', 0x7a7a84);
+    const yes = wordPart(Wd, W.q, .612, .12, .86, .44, .76, .44, 'לפעמים', 0x8d8d96);
     const line = new THREE.Mesh(new THREE.PlaneGeometry(.07, DH - .2), new THREE.MeshBasicMaterial({ color: 0xffc62a })); line.position.set(-(DW - .2) / 2 + .05, 0, .15); door.g.add(line);
     const tags = tagPair(Wd, 'לפעמים', 'מצווה', TAG_GOLD);
     Wd.mustSee = [{ g: door.g, name: 'door', from: .8, to: 13.9, minW: .12 }, { g: no.g, name: 'plaque asur', from: .8, to: 13.9, minW: .08 }, { g: yes.g, name: 'plaque lifamim', from: 3.8, to: 13.9, minW: .09 }];
-    Wd.center = [0, 1.7]; Wd.fixed = [W.g];
+    Wd.center = [0, 1.7]; Wd.fixed = [W.g]; door.g.position.x = -.455;
     Wd.on(t => {
       const op = sm(P(2.4, 3.8, t)) * (.55 + .05 * Math.sin(t * 2.5)), l = sm(P(1.4, 2.4, t)), lit = sm(P(3.0, 3.9, t));
-      door.g.scale.setScalar(1.02); door.set(t, op);
+      door.set(t, op);
       line.visible = l > .01; line.scale.set(1 + op * 2.2 + .25 * Math.sin(t * 6), Math.max(.01, l), 1);
       no.g.scale.setScalar(popE(P(.2, .8, t)) || .001);
-      yes.g.visible = lit > .01; yes.g.scale.setScalar(Math.max(.001, popE(P(3.0, 3.9, t))) * (1 + .05 * Math.sin(t * 4)));
+      yes.g.visible = lit > .01; yes.g.scale.setScalar(Math.max(.001, sm(P(3.0, 3.9, t))) * (1 + .05 * Math.sin(t * 4)));
       tint(yes.pq.children[0], GR0, CGOLD, lit);
       tags.set(popE(P(4.2, 4.9, t)), popE(P(5.0, 5.7, t)));
       S.gr.f.set(t, { smile: .4 * lit, talk: talkAmt(t, 15), look: [-1, .2] });
       S.bx.f.set(t, { smile: .6 * lit, talk: 0, look: [.8, .5] });
     });
-    Wd.cam = cover(0, 2.15, 31, D14, 3.2);
+    Wd.cam = calm(31, D14, 3.2);
     return Wd;
   }
 
   // ================================================================ BEAT 2 (14, good): the door is open, the arcs reach the dish; a puzzle of 4 pieces fills, its zig-zag straightens into a clean line; "לא היה כך"; check on the puzzle
   function beat2(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const W = wallq(Wd, 0, DY - .1), door = doorPart(Wd, W.q), dish = bowlPart(Wd, W.q, -2.05), arcs = arcsIn(W.q, -.02);
-    door.g.position.x = -3.15;
-    const pz = part(Wd, W.q, -.35, .08, 2.12, .62); pz.position.z = .09;
+    const W = wallq(Wd, 0, DY - .1), ear = listenPart(Wd, W.q, -2.45, .2), arcs = arcsIn(W.q, .2);
+    const pz = part(Wd, W.q, 0, .14, 2.12, .62); pz.position.z = .09; pz.userData.box = 'puzzle';
     const COLS = [0xf6c85f, 0xee9a5a, 0xf2b880, 0xe57d62];
-    const FROM = [[.9, 0], [0, .42], [0, -.75], [-.9, 0]];
+    const FROM = [[0, .22], [0, -.6], [0, .22], [0, -.6]];
     const pieces = [0, 1, 2, 3].map(k => { const x = .75 - .5 * k, g = jigsaw(.5, .56, k < 3, k > 0, COLS[k]); pz.add(g);   // right to left
       return { g, x }; });
     // one thick zig-zag across all four pieces (two segments on each)
-    const segs = [...Array(8)].map((_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .085, .02), new THREE.MeshBasicMaterial({ color: 0x1a1a22 })); pieces[Math.floor(i / 2)].g.add(m); m.position.z = .06; return m; });
-    const DK = new THREE.Color(0x1a1a22), LG = new THREE.Color(0x22963a);
-    const pq = wordPart(Wd, W.q, -.35, -.55, 1.45, .44, 1.45, .44, 'לא היה כך', 0x2f8a3e);
+    const segs = [...Array(8)].map((_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .085, .02), new THREE.MeshBasicMaterial({ color: 0x3a1c0e })); pieces[Math.floor(i / 2)].g.add(m); m.position.z = .06; return m; });
+    const DK = new THREE.Color(0x3a1c0e), LG = new THREE.Color(0x22963a);
+    const pq = wordPart(Wd, W.q, -.3, -.55, 1.45, .44, 1.45, .44, 'לא היה כך', 0x2f8a3e);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     const tags = tagPair(Wd, 'שומעים', 'הכול', TAG_GREEN);
     Wd.mustSee = [{ g: pz, name: 'puzzle', from: .8, to: 13.9, minW: .2 }, { g: pq.g, name: 'plaque lo haya', from: 5.4, to: 13.9, minW: .12 }];
     Wd.center = [0, 1.7]; Wd.fixed = [W.g];
     Wd.on(t => {
-      door.set(t, 1); dish.set(t);
-      arcs.set(t, mix(-1.55, -1.75, sm(P(.3, 1.6, t))), -1.45, 1, .9);
-      const st = sm(P(3.6, 5.6, t)), a = .15 * (1 - st);
-      pieces.forEach((p, k) => { const t0 = .5 + k * .8, u = sm(P(t0, t0 + .6, t));
+      ear.set(t, sm(P(1.4, 2.0, t)));
+      arcs.set(t, mix(-1.45, -1.7, sm(P(.3, 1.6, t))), -1.2, 1, .9);
+      const st = sm(P(5.2, 7.2, t)), a = .15 * (1 - st);   // dark until all four pieces have landed
+      pieces.forEach((p, k) => { const t0 = .5 + k * 1.0, u = sm(P(t0, t0 + .6, t));
         p.g.visible = u > .01; p.g.position.set(p.x + FROM[k][0] * (1 - u), FROM[k][1] * (1 - u), .03 + .004 * k); p.g.scale.setScalar(.6 + .4 * u); });
       segs.forEach((m, i) => {   // vertex i of the whole line: x from right to left, height +-a
         const vx = i2 => 1 - .25 * i2, vy = i2 => (i2 % 2 ? a : -a), px = pieces[Math.floor(i / 2)].x;
@@ -511,12 +507,12 @@ window.STORY = function (K) {
         m.scale.set(Math.hypot(x1 - x0, y1 - y0) + .035, 1 + .25 * st, 1); m.material.color.copy(DK).lerp(LG, st); });
       pz.scale.setScalar(1 + .012 * Math.sin(t * 3));
       pq.g.visible = t > 4.8; pq.g.scale.setScalar(Math.max(.001, popE(P(4.8, 5.4, t))) * (1 + .03 * Math.sin(t * 4)));
-      markAt(t, ck, sk, pz, 1.5, .13, 5.6, .6, .1);
+      markAt(t, ck, sk, pz, .82, -.67, 7.0, .5, .1);
       tags.set(popE(P(5.8, 6.5, t)), popE(P(6.6, 7.3, t)));
       S.gr.f.set(t, { smile: .3 * st, talk: talkAmt(t, 15) * (t < 5 ? 1 : .3), look: [-1, .2] });
       S.bx.f.set(t, { smile: mix(.2, .9, st), talk: talkAmt(t, 24) * (t > 5 && t < 11 ? .8 : 0), look: [.2, .7] });
     });
-    Wd.cam = cover(0, 2.15, 41, D14, 4.7);
+    Wd.cam = calm(41, D14, 4.7);
     return Wd;
   }
 
@@ -524,14 +520,14 @@ window.STORY = function (K) {
   function beat3(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const W = wallq(Wd, 0, DY - .1);
-    const sc = part(Wd, W.q, -.56, .03, 0, 0); sc.position.z = .06;
+    const sc = part(Wd, W.q, 0, .03, 0, 0); sc.position.z = .06; sc.userData.box = 'scale'; sc.scale.setScalar(.87);
     board(Wd, 2.2, 1.0, [0, -.14, .004], '#f6e7c6', false, sc);
     const slab = (w, h, x, y, col, to, z) => { const m = box(w, h, .03, col); m.position.set(x, y, z || 0); to.add(m); return m; };
     slab(.1, .9, 0, -.16, 0x6a4420, sc, 0); slab(.7, .12, 0, -.64, 0x6a4420, sc, .02);
     const beam = new THREE.Group(); beam.position.set(0, .29, .04); sc.add(beam); slab(1.7, .08, 0, 0, 0x8a5a2a, beam);
     const pans = [1, -1].map(sx => { const g = new THREE.Group(); g.position.z = .05; sc.add(g);
       slab(.04, .46, -.32, -.23, DKG, g); slab(.04, .46, .32, -.23, DKG, g); const tray = slab(.7, .1, 0, -.49, 0xc9a050, g); return { g, sx, tray }; });
-    const zc = wordPart(Wd, sc, 0, 0, .62, .42, .62, .42, 'זכות', 0x8d8d96);
+    const zc = wordPart(Wd, sc, 0, 0, .74, .42, .62, .42, 'זכות', 0x8d8d96);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     const tags = tagPair(Wd, 'ללמד', 'זכות', TAG_GREEN);
     Wd.mustSee = [{ g: sc, name: 'balance scale', from: .8, to: 13.9, minW: .18 }, { g: zc.g, name: 'plaque zchut', from: 3.0, to: 13.9, minW: .06 }];
@@ -541,7 +537,7 @@ window.STORY = function (K) {
       beam.rotation.z = ang;
       for (const p of pans) p.g.position.set(p.sx * .8 * Math.cos(ang), .29 + p.sx * .8 * Math.sin(ang), .05);
       const r = pans[0].g.position;
-      zc.g.visible = t > .9; zc.g.position.set(mix(1.95, r.x, inn), mix(.25, r.y - .23, inn), .14);
+      zc.g.visible = t > .9; zc.g.position.set(mix(0, r.x, inn), mix(.3, r.y - .23, inn), .14);
       tint(zc.pq.children[0], GR0, CGOLD, down); zc.g.scale.setScalar(1 + .04 * down * Math.sin(t * 4));
       tint(pans[0].tray, new THREE.Color(0xc9a050), new THREE.Color(0xffd23a), down * (.75 + .25 * Math.sin(t * 4)));
       markAt(t, ck, sk, pans[0].g, -.1, -.8, 4.4, .7, .15);
@@ -549,19 +545,19 @@ window.STORY = function (K) {
       S.gr.f.set(t, { smile: .6 * down, talk: talkAmt(t, 15) * (t < 4 ? .8 : .2), look: [-1, .3] });
       S.bx.f.set(t, { smile: .8, talk: talkAmt(t, 24) * (t > 3 && t < 11 ? 1 : .2), look: [.8, .5] });
     });
-    Wd.cam = cover(0, 2.15, 51, D14, 4.5);
+    Wd.cam = calm(51, D14, 4.5);
     return Wd;
   }
 
   // ================================================================ BEAT 4 (16, good): the bubble is upset; the anger bar is full and red; the heart-box listens quietly, the bar shrinks to soft blue and the bubble calms; check on the bar
   function beat4(dur) {
-    const Wd = mkWorld({}); const S = stage(Wd), sg = scrib(S.gr.g);
-    const W = wallq(Wd, 0, DY - .1), arcs = arcsIn(W.q, -.55);
-    const bar = part(Wd, W.q, 0, .2, 2.3, .42); bar.position.z = .06;
+    const Wd = mkWorld({}); const S = stage(Wd);
+    const W = wallq(Wd, 0, DY - .1), arcs = arcsIn(W.q, -.79);
+    const bar = part(Wd, W.q, 0, .2, 2.3, .42); bar.position.z = .06; bar.userData.box = 'bar'; bar.scale.setScalar(.87); bar.position.y = .27;
     bar.add(box(2.2, .34, .02, DARK));
     const bg = box(2.1, .25, .02, 0xffffff); bg.position.z = .02; bar.add(bg);
     const fill = box(2.06, .22, .02, 0xd6283c); fill.position.z = .045; bar.add(fill);
-    const anger = wordPart(Wd, W.q, 0, -.24, 0, 0, .8, .42, 'כעס', 0xc0283a);
+    const anger = wordPart(Wd, W.q, 0, -.19, 0, 0, .8, .42, 'כעס', 0xc0283a);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     const tags = tagPair(Wd, 'להשקיט', 'הכעס', TAG_GREEN);
     Wd.mustSee = [{ g: bar, name: 'anger bar', from: .8, to: 15.9, minW: .2 }, { g: anger.g, name: 'plaque kaas', from: .8, to: 15.9, minW: .06 }];
@@ -572,16 +568,15 @@ window.STORY = function (K) {
       fill.scale.x = w; fill.position.x = 1.03 * (1 - w);   // the right end stays, the bar empties from the left
       if (calm < .5) fill.material.color.copy(CRED).lerp(AMB, calm * 2); else fill.material.color.copy(AMB).lerp(SOFT, calm * 2 - 1);
       tint(anger.pq.children[0], new THREE.Color(0xc0283a), new THREE.Color(0x4f8fd8), calm);
-      arcs.set(t, -1.5, .75, sm(P(1.5, 3.5, t)), .8);
+      arcs.set(t, -.75, .85, sm(P(1.5, 3.5, t)), .8);
       const shake = (1 - calm) * Math.sin(t * 22);
       S.gr.g.rotation.z = .06 * shake; S.gr.g.position.x = GX + .03 * shake;
-      sg.userData.setP(1 - calm); sg.visible = calm < .97;
-      markAt(t, ck, sk, bar, -1.45, -.45, 4.6, .7, .1);
+      markAt(t, ck, sk, bar, -.83, -.46, 4.6, .55, .1);
       tags.set(popE(P(5.2, 5.9, t)), popE(P(6.0, 6.7, t)));
       S.gr.f.set(t, { smile: mix(-.6, .6, calm), talk: talkAmt(t, 15) * (1 - calm), look: [-1, .1] });
       S.bx.f.set(t, { smile: .6, talk: 0, look: [1, .2] });
     });
-    Wd.cam = cover(0, 2.15, 61, D16, 4.7);
+    Wd.cam = calm(61, D16, 4.7);
     return Wd;
   }
 
@@ -589,42 +584,43 @@ window.STORY = function (K) {
   function beat5(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const W = wallq(Wd, 0, DY - .1);
-    const one = part(Wd, W.q, -.08, .08, .94, .8), sb = flatBubble(GREYBODY, .82); sb.position.z = .06; one.add(sb);
-    const three = part(Wd, W.q, -2.33, .1, 2.44, .7); three.position.z = .02;
-    const small = [.82, 0, -.82].map(x => { const b = flatBubble(WHITE, .68); b.position.set(x, 0, .06); three.add(b); return b; });
-    const band = new THREE.Mesh(new THREE.PlaneGeometry(.09, .82), new THREE.MeshBasicMaterial({ color: 0x4fc06a, transparent: true, opacity: .42 })); band.position.set(-1.03, .1, .12); W.q.add(band);
-    const sh = wordPart(Wd, W.q, -.25, -.58, 1.15, .46, 1.15, .46, 'שלום', 0x4fae6a);
-    const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.21, .29, 24, 1, PI - .8, 1.6), new THREE.MeshBasicMaterial({ color: 0x3a4460, transparent: true })); W.q.add(m); return m; });
+    const one = part(Wd, W.q, .42, .165, .945, .78), sb = flatBubble(GREYBODY, .815); sb.position.z = .06; one.add(sb);
+    const three = part(Wd, W.q, -2.45, .205, 2.44, .7); three.position.z = .02;
+    const small = [.82, 0, -.82].map(x => { const b = flatBubble(WHITE, .68); b.position.set(x, .06, .06); three.add(b); return b; });
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(.1, .8), new THREE.MeshBasicMaterial({ color: 0x4fc06a, transparent: true, opacity: .42 })); band.position.set(-1.1, .2, .12); W.q.add(band);
+    const arcG = new THREE.Group(); arcG.userData.box = 'arcs'; W.q.add(arcG);
+    const sh = wordPart(Wd, W.q, -.2, -.58, 1.15, .46, 1.15, .46, 'שלום', 0x4fae6a);
+    const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.34, .46, 24, 1, PI - .7, 1.4), new THREE.MeshBasicMaterial({ color: 0x3a4460, transparent: true })); arcG.add(m); return m; });
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
-    const tags = tagPair(Wd, 'יתרבה', 'השלום', TAG_GREEN, .05);
+    const tags = tagPair(Wd, 'יתרבה', 'השלום', TAG_GREEN);
     Wd.mustSee = [{ g: three, name: 'three white bubbles', from: .8, to: 13.9, minW: .24 }, { g: sh.g, name: 'plaque shalom', from: 3.4, to: 13.9, minW: .1 }, { g: one, name: 'bubble icon', from: .8, to: 13.9, minW: .1 }];
     Wd.center = [0, 1.7]; Wd.fixed = [W.g];
     Wd.on(t => {
-      rings.forEach((m, i) => { const u = (t * .45 + i / 3) % 1; m.position.set(mix(-.31, -.67, u), .1, .2); m.material.opacity = Math.min(1, 2 * (1 - u)) * sm(P(.4, 1.2, t)); });
+      rings.forEach((m, i) => { const u = (t * .45 + i / 3) % 1; m.position.set(mix(.34, -.55, u), .2, .2); m.scale.setScalar(1 - .6 * sm(P(.5, 1, u))); m.material.opacity = (1 - sm(P(.55, 1, u))) * sm(P(.4, 1.2, t)); });
       band.material.opacity = .4 + .08 * Math.sin(t * 3);
       small.forEach((b, i) => { const k = .68 * (popE(P(.3 + i * .25, .9 + i * .25, t)) || .001) * (1 + .02 * Math.sin(t * 3 + i * 2)); b.scale.set(k, k, 1); });
-      sb.scale.set(.82 * (1 + .02 * Math.sin(t * 5)), .82 * (1 + .02 * Math.sin(t * 5)), 1);
+      sb.scale.set(.815 * (1 + .02 * Math.sin(t * 5)), .815 * (1 + .02 * Math.sin(t * 5)), 1);
       const op = sm(P(2.4, 3.4, t));
       sh.g.visible = op > .01; sh.g.scale.set(Math.max(.001, op) * (1 + .035 * Math.sin(t * 3.5)), 1 + .035 * Math.sin(t * 3.5), 1);
-      markAt(t, ck, sk, sh.g, .9, 0, 4.0, .55, .25);
+      markAt(t, ck, sk, sh.g, .85, 0, 4.0, .55, .25);
       tags.set(popE(P(4.6, 5.3, t)), popE(P(5.4, 6.1, t)));
       S.gr.f.set(t, { smile: .7, talk: talkAmt(t, 15) * (t < 3 ? .6 : 0), look: [-1, .3] });
       S.bx.f.set(t, { smile: mix(.3, .9, op), talk: talkAmt(t, 24) * (t > 4 && t < 11 ? .9 : 0), look: [.8, .5] });
     });
-    Wd.cam = cuts([[0, -.2], [1, -.25], [2, -.18], [3, -.2]].map(([i, x]) => [3.5, shot(x, 3.5, [6.0, 5.6, 5.5, 5.9][i], [5.8, 5.45, 5.4, 5.65][i], [-4, 4, -4, 4][i], [4, -3, 3, -4][i], 71 + i, i === 1 ? .6 : undefined)]));
+    Wd.cam = calm(71, D14, 4.1);
     return Wd;
   }
 
   // ================================================================ BEAT 6 (14): the arcs reach the dish but stop before the heart, which stays clean with an amber ring; "חוששים" lights, "מאמינים" grey and struck through
   function beat6(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const W = wallq(Wd, 0, DY - .1), dish = bowlPart(Wd, W.q, DX), heart = heartPart(Wd, W.q), arcs = arcsIn(W.q, -.05);
-    const one = part(Wd, W.q, -.04, .34, .62, .42), sb = flatBubble(GREYBODY, .42); sb.position.z = .02; one.add(sb);
+    const W = wallq(Wd, 0, DY - .1), heart = heartPart(Wd, W.q), arcs = arcsIn(W.q, .2), ear = listenPart(Wd, W.q, -1.55, .2);
+    heart.g.position.x = -2.6;
+    const one = part(Wd, W.q, .1, .3, .62, .42), sb = flatBubble(GREYBODY, .42); sb.position.z = .02; one.add(sb);
     const own = zig(.38, .2, .16, 5, 2); own.position.set(0, .045, .08); one.add(own);
-    const sus = wordPart(Wd, W.q, 0, -.14, 1.1, .46, 1.0, .42, 'חוששים', AMBER);
-    const bel = wordPart(Wd, W.q, 0, -.62, 1.1, .46, 1.0, .42, 'מאמינים', 0x8d8d96);
-    const line = box(.92, .016, .02, DARK); line.position.set(0, 0, .08); bel.pq.add(line);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.5, .57, 40), matOf(AMBER)); ring.position.z = .03; heart.g.add(ring);
+    const sus = wordPart(Wd, W.q, .52, -.45, .96, .46, .93, .42, 'חוששים', AMBER);
+    const bel = wordPart(Wd, W.q, -.52, -.45, .96, .46, .93, .42, 'מאמינים', 0xd4d4da, '#1c1c24');
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.31, .35, 40), matOf(AMBER)); ring.position.z = .03; heart.g.add(ring);
     const tags = tagPair(Wd, 'לא', 'מאמינים', TAG_NEU);
     Wd.mustSee = [
       { g: heart.g, name: 'heart', from: .8, to: 13.9, minW: .06 },
@@ -632,28 +628,27 @@ window.STORY = function (K) {
       { g: bel.g, name: 'plaque maaminim', from: .8, to: 13.9, minW: .08 }];
     Wd.center = [0, 1.7]; Wd.fixed = [W.g];
     Wd.on(t => {
-      heart.set(t); dish.set(t); own.userData.setP(1); own.position.x = .02 * Math.sin(t * 15);
-      arcs.set(t, ADISH, -.74, 1, .9);
+      heart.set(t); own.userData.setP(1); own.position.x = .02 * Math.sin(t * 15);
+      arcs.set(t, -.8, -.45, 1, .9); ear.set(t, sm(P(1.0, 1.8, t)));
       const r = popE(P(1.8, 2.7, t)); ring.visible = r > .01; ring.scale.setScalar(Math.max(.001, r) * (1 + .05 * Math.sin(t * 4)));
       const lit = sm(P(2.8, 3.8, t));
       tint(sus.pq.children[0], AMBER0, AMBER1, lit); sus.pq.scale.setScalar(1 + .05 * lit * Math.sin(t * 4));
-      const cut = sm(P(4.2, 5.4, t)); line.visible = cut > .01; line.scale.x = Math.max(.001, cut);
       tags.set(popE(P(5.4, 6.1, t)), popE(P(6.2, 6.9, t)));
       S.gr.f.set(t, { smile: -.1, talk: talkAmt(t, 15) * .7, look: [-1, .3] });
       S.bx.f.set(t, { smile: 0, talk: talkAmt(t, 24) * (t > 8 ? .6 : 0), look: [-.5, .8] });
     });
-    Wd.cam = cover(0, 2.15, 81, D14, 3.6);
+    Wd.cam = calm(81, D14, 3.6);
     return Wd;
   }
 
   // ================================================================ ANSWER (20 s): the door open with warm light, the heart clean warm red; both heroes smiling; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const W = wallq(Wd, -.45, 1.4), door = doorPart(Wd, W.q), heart = heartPart(Wd, W.q), dish = bowlPart(Wd, W.q, DX);
-    Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [W.g];
+    const W = wallq(Wd, 0, 1.415), door = doorPart(Wd, W.q), heart = heartPart(Wd, W.q);
+    Wd.center = [0, 1.6]; heart.g.position.x = -2.5; door.g.position.x = 0; Wd.ansD = 6.4; Wd.fixed = [W.g];
     Wd.mustSee = [{ g: heart.g, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
     Wd.on(t => {
-      door.set(t, .95 + .05 * Math.sin(t * 2)); heart.set(t, '#d23a4a'); dish.set(t); W.g.visible = t > 1.2;
+      door.set(t, .95 + .05 * Math.sin(t * 2)); heart.set(t, '#d23a4a'); W.g.visible = t > 1.2;
       S.gr.set(1 + .015 * Math.sin(t * 2)); S.bx.set(1 + .015 * Math.sin(t * 2 + 1));
       S.gr.f.set(t, { smile: .9, talk: 0, look: [-.5, 0] });
       S.bx.f.set(t, { smile: .9, talk: 0, look: [.5, 0] });
