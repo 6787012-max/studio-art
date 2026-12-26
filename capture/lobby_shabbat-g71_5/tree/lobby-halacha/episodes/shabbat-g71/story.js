@@ -71,10 +71,10 @@ window.STORY = function (K) {
     const m = texPlane(w, h, draw, { cw: cw || 512, ro: 9 }), g = new THREE.Group(), inner = new THREE.Group(); inner.add(m); g.add(inner); g.visible = false; Wd.add(g); bill(Wd, g);
     return { g, m, set(pos, s, rz, a) { g.visible = s > .01 && (a === undefined || a > .01); if (!g.visible) return; g.position.set(pos[0], pos[1], pos[2]); inner.scale.setScalar(s); inner.rotation.z = rz || 0; m.material.opacity = a === undefined ? 1 : a; } };
   }
-  const drawTag = (text, st) => (c, W, H) => {
+  const drawTag = (text, st, ref) => (c, W, H) => {
     c.fillStyle = st[0]; c.beginPath(); c.roundRect(W * .03, H * .06, W * .94, H * .88, H * .3); c.fill(); c.lineWidth = H * .07; c.strokeStyle = st[2]; c.stroke();
-    c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = fitText(c, text, { maxW: W * .86, maxLines: 1, max: H * .62, min: H * .2, lh: 1.1 });
-    c.font = `700 ${f.size}px ${FONT}`; c.fillStyle = st[1]; c.fillText(f.lines[0] || '', W / 2, H * .54);
+    c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = fitText(c, ref || text, { maxW: W * .86, maxLines: 1, max: H * .62, min: H * .2, lh: 1.1 });
+    c.font = `700 ${f.size}px ${FONT}`; c.fillStyle = st[1]; c.fillText(ref ? text : (f.lines[0] || ''), W / 2, H * .54);
   };
   const drawText = (text, col) => (c, W, H) => {
     c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = fitText(c, text, { maxW: W * .9, maxLines: 1, max: H * .66, min: H * .2, lh: 1.1 });
@@ -88,14 +88,14 @@ window.STORY = function (K) {
     };
     return o;
   };
-  // N words = N text planes (one canvas per word), placed as one block, right-to-left (the first word on the right)
+  // N words = N text planes (one canvas per word) stacked in a column (first word on top), same letter height, placed between the heroes
   const tagN = (Wd, words, style) => {
-    const ww = .5, hh = .36, gp = .03, n = words.length, W = ww * n + gp * (n - 1);
-    const os = words.map(w1 => bb(Wd, ww, hh, drawTag(w1, ST[style]), 360));
+    const ww = .66, hh = .36, gp = .04, n = words.length, H = hh * n + gp * (n - 1), ref = words.slice().sort((a, b) => b.length - a.length)[0];
+    const os = words.map(w1 => bb(Wd, ww, hh, drawTag(w1, ST[style], ref), 360)); os.forEach(o => { o.g.userData.tg = 1; });
     return { gs: os.map(o => o.g), set(pos, sc) {
       if (!Wd.camObj || sc <= .01) { os.forEach(o => o.set(pos, 0)); return; }
-      const r = placeFit(Wd, pos, W, hh, sc, .3 * n, .3, 0), rt = new THREE.Vector3(1, 0, 0).applyQuaternion(Wd.camObj.quaternion);
-      os.forEach((o, i) => { const off = ((n - 1) / 2 - i) * (ww + gp) * r.s; o.set([r.p[0] + rt.x * off, r.p[1] + rt.y * off, r.p[2] + rt.z * off], r.s); });
+      const r = placeFit(Wd, pos, ww, H, sc, .6, .9, 0), up = new THREE.Vector3(0, 1, 0).applyQuaternion(Wd.camObj.quaternion);
+      os.forEach((o, i) => { const off = ((n - 1) / 2 - i) * (hh + gp) * r.s; o.set([r.p[0] + up.x * off, r.p[1] + up.y * off, r.p[2] + up.z * off], r.s); });
     } };
   };
   // ---------------------------------------------------------------- flat helpers
@@ -116,6 +116,8 @@ window.STORY = function (K) {
     ghost(g, 0, 0, .03, pw - .05, ph - .05);   // first plane of the group = what the checks measure
     return g;
   }
+  const SH = {"BODY":[[-0.3,0],[0.3,0],[0.3371,0.0059],[0.3705,0.0229],[0.3971,0.0495],[0.4141,0.0829],[0.42,0.12],[0.355,0.66],[0.373,0.7087],[0.3947,0.755],[0.4199,0.7987],[0.4487,0.84],[0.4812,0.8788],[0.5172,0.915],[0.5568,0.9487],[0.6,0.98],[0.33,0.9],[-0.33,0.9],[-0.405,0.12],[-0.42,0.12],[-0.4141,0.0829],[-0.3971,0.0495],[-0.3705,0.0229],[-0.3371,0.0059]],"HANDLE":[[-0.3,0.86],[-0.64,0.86],[-0.7011,0.8544],[-0.7511,0.8378],[-0.79,0.81],[-0.8178,0.7711],[-0.8344,0.7211],[-0.84,0.66],[-0.84,0.34],[-0.8344,0.2819],[-0.8178,0.2344],[-0.79,0.1975],[-0.7511,0.1711],[-0.7011,0.1553],[-0.64,0.15],[-0.32,0.15]],"HOLE":[[-0.36,0.73],[-0.64,0.73],[-0.675,0.7238],[-0.7,0.705],[-0.715,0.6737],[-0.72,0.63],[-0.72,0.39],[-0.7144,0.3463],[-0.6975,0.315],[-0.6694,0.2963],[-0.63,0.29],[-0.36,0.29]],"LID":[[-0.33,0.945],[-0.3276,0.9295],[-0.3205,0.9156],[-0.3094,0.9045],[-0.2955,0.8974],[-0.28,0.895],[0.28,0.895],[0.2955,0.8974],[0.3094,0.9045],[0.3205,0.9156],[0.3276,0.9295],[0.33,0.945],[0.33,0.97],[0.3276,0.9855],[0.3205,0.9994],[0.3094,1.0105],[0.2955,1.0176],[0.28,1.02],[-0.28,1.02],[-0.2955,1.0176],[-0.3094,1.0105],[-0.3205,0.9994],[-0.3276,0.9855],[-0.33,0.97]],"THIC":[[2829107,[[-0.2743,0.885],[-0.6411,0.885],[-0.7063,0.8791],[-0.7626,0.8603],[-0.8079,0.8279],[-0.8403,0.7826],[-0.8591,0.7263],[-0.865,0.6611],[-0.865,0.3388],[-0.859,0.2765],[-0.8401,0.2225],[-0.8075,0.1791],[-0.7621,0.1484],[-0.706,0.1306],[-0.6411,0.125],[-0.2957,0.125]],[[-0.385,0.705],[-0.6378,0.705],[-0.6648,0.7002],[-0.6801,0.6887],[-0.6906,0.6667],[-0.695,0.6286],[-0.695,0.3916],[-0.6902,0.354],[-0.6785,0.3324],[-0.6601,0.3201],[-0.628,0.315],[-0.385,0.315]]],[13621474,[[-0.3,0.86],[-0.64,0.86],[-0.7011,0.8544],[-0.7511,0.8378],[-0.79,0.81],[-0.8178,0.7711],[-0.8344,0.7211],[-0.84,0.66],[-0.84,0.34],[-0.8344,0.2819],[-0.8178,0.2344],[-0.79,0.1975],[-0.7511,0.1711],[-0.7011,0.1553],[-0.64,0.15],[-0.32,0.15]],[[-0.36,0.73],[-0.64,0.73],[-0.675,0.7238],[-0.7,0.705],[-0.715,0.6737],[-0.72,0.63],[-0.72,0.39],[-0.7144,0.3463],[-0.6975,0.315],[-0.6694,0.2963],[-0.63,0.29],[-0.36,0.29]]],[2829107,[[-0.3024,-0.03],[0.3024,-0.03],[0.3465,-0.023],[0.3884,-0.0017],[0.4217,0.0316],[0.443,0.0735],[0.4503,0.1194],[0.3857,0.6564],[0.4007,0.6972],[0.4213,0.7411],[0.4453,0.7826],[0.4726,0.8217],[0.5034,0.8585],[0.5376,0.893],[0.5753,0.9251],[0.6201,0.9899],[0.3256,0.93],[-0.3573,0.93],[-0.4323,0.15],[-0.4551,0.15],[-0.443,0.0735],[-0.4217,0.0316],[-0.3884,-0.0017],[-0.3465,-0.023]]],[13621474,[[-0.2991,0.012],[0.2991,0.012],[0.3333,0.0174],[0.3634,0.0327],[0.3873,0.0566],[0.4026,0.0867],[0.4079,0.1202],[0.3427,0.6614],[0.362,0.7134],[0.384,0.7606],[0.4098,0.8052],[0.4392,0.8473],[0.4723,0.8868],[0.509,0.9238],[0.5494,0.9582],[0.5919,0.976],[0.3317,0.888],[-0.3191,0.888],[-0.3941,0.108],[-0.4059,0.108],[-0.4026,0.0867],[-0.3873,0.0566],[-0.3634,0.0327],[-0.3333,0.0174]]],[2829107,[[-0.2962,0.048],[0.2962,0.048],[0.3221,0.0521],[0.342,0.0622],[0.3578,0.078],[0.3679,0.0979],[0.3715,0.1209],[0.306,0.6658],[0.3287,0.7273],[0.3521,0.7772],[0.3794,0.8245],[0.4106,0.8692],[0.4457,0.9111],[0.4845,0.9502],[0.5271,0.9865],[0.5678,0.9642],[0.337,0.852],[-0.2864,0.852],[-0.3614,0.072],[-0.3638,0.072],[-0.3679,0.0979],[-0.3578,0.078],[-0.342,0.0622],[-0.3221,0.0521]]],[16054523,[[-0.2939,0.078],[0.2939,0.078],[0.3127,0.081],[0.3241,0.0868],[0.3332,0.0959],[0.339,0.1073],[0.3413,0.1215],[0.2753,0.6694],[0.301,0.7389],[0.3255,0.7911],[0.354,0.8407],[0.3868,0.8875],[0.4235,0.9314],[0.4641,0.9723],[0.5086,1.0101],[0.5477,0.9543],[0.3413,0.822],[-0.2591,0.822],[-0.3341,0.042],[-0.3287,0.042],[-0.339,0.1073],[-0.3332,0.0959],[-0.3241,0.0868],[-0.3127,0.081]]]],"THLID":[[2829107,[[-0.355,0.943],[-0.3516,0.9217],[-0.3409,0.9007],[-0.3243,0.8841],[-0.3033,0.8734],[-0.282,0.87],[0.282,0.87],[0.3033,0.8734],[0.3243,0.8841],[0.3409,0.9007],[0.3516,0.9217],[0.355,0.943],[0.355,0.972],[0.3516,0.9933],[0.3409,1.0143],[0.3243,1.0309],[0.3033,1.0416],[0.282,1.045],[-0.282,1.045],[-0.3033,1.0416],[-0.3243,1.0309],[-0.3409,1.0143],[-0.3516,0.9933],[-0.355,0.972]]],[9213606,[[-0.33,0.945],[-0.3276,0.9295],[-0.3205,0.9156],[-0.3094,0.9045],[-0.2955,0.8974],[-0.28,0.895],[0.28,0.895],[0.2955,0.8974],[0.3094,0.9045],[0.3205,0.9156],[0.3276,0.9295],[0.33,0.945],[0.33,0.97],[0.3276,0.9855],[0.3205,0.9994],[0.3094,1.0105],[0.2955,1.0176],[0.28,1.02],[-0.28,1.02],[-0.2955,1.0176],[-0.3094,1.0105],[-0.3205,0.9994],[-0.3276,0.9855],[-0.33,0.97]]]],"POTIC":[[2829107,[[-0.802,0.3533],[-0.799,0.3342],[-0.7894,0.3155],[-0.7745,0.3006],[-0.7558,0.291],[-0.7367,0.288],[-0.5433,0.288],[-0.5242,0.291],[-0.5055,0.3006],[-0.4906,0.3155],[-0.481,0.3342],[-0.478,0.3533],[-0.478,0.3667],[-0.481,0.3858],[-0.4906,0.4045],[-0.5055,0.4194],[-0.5242,0.429],[-0.5433,0.432],[-0.7367,0.432],[-0.7558,0.429],[-0.7745,0.4194],[-0.7894,0.4045],[-0.799,0.3858],[-0.802,0.3667]]],[2829107,[[0.478,0.3533],[0.481,0.3342],[0.4906,0.3155],[0.5055,0.3006],[0.5242,0.291],[0.5433,0.288],[0.7367,0.288],[0.7558,0.291],[0.7745,0.3006],[0.7894,0.3155],[0.799,0.3342],[0.802,0.3533],[0.802,0.3667],[0.799,0.3858],[0.7894,0.4045],[0.7745,0.4194],[0.7558,0.429],[0.7367,0.432],[0.5433,0.432],[0.5242,0.429],[0.5055,0.4194],[0.4906,0.4045],[0.481,0.3858],[0.478,0.3667]]],[9213606,[[-0.78,0.355],[-0.7778,0.3411],[-0.7714,0.3285],[-0.7615,0.3186],[-0.7489,0.3122],[-0.735,0.31],[-0.545,0.31],[-0.5311,0.3122],[-0.5185,0.3186],[-0.5086,0.3285],[-0.5022,0.3411],[-0.5,0.355],[-0.5,0.365],[-0.5022,0.3789],[-0.5086,0.3915],[-0.5185,0.4014],[-0.5311,0.4078],[-0.545,0.41],[-0.735,0.41],[-0.7489,0.4078],[-0.7615,0.4014],[-0.7714,0.3915],[-0.7778,0.3789],[-0.78,0.365]]],[9213606,[[0.5,0.355],[0.5022,0.3411],[0.5086,0.3285],[0.5185,0.3186],[0.5311,0.3122],[0.545,0.31],[0.735,0.31],[0.7489,0.3122],[0.7615,0.3186],[0.7714,0.3285],[0.7778,0.3411],[0.78,0.355],[0.78,0.365],[0.7778,0.3789],[0.7714,0.3915],[0.7615,0.4014],[0.7489,0.4078],[0.735,0.41],[0.545,0.41],[0.5311,0.4078],[0.5185,0.4014],[0.5086,0.3915],[0.5022,0.3789],[0.5,0.365]]],[2829107,[[-0.56,0.545],[-0.56,0.179],[-0.5543,0.1054],[-0.5367,0.0407],[-0.5065,-0.0137],[-0.4637,-0.0565],[-0.4093,-0.0867],[-0.3446,-0.1043],[-0.271,-0.11],[0.271,-0.11],[0.3446,-0.1043],[0.4093,-0.0867],[0.4637,-0.0565],[0.5065,-0.0137],[0.5367,0.0407],[0.5543,0.1054],[0.56,0.179],[0.56,0.545]]],[9085112,[[-0.535,0.52],[-0.535,0.18],[-0.5296,0.1097],[-0.5134,0.0502],[-0.4863,0.0015],[-0.4485,-0.0363],[-0.3998,-0.0634],[-0.3403,-0.0796],[-0.27,-0.085],[0.27,-0.085],[0.3403,-0.0796],[0.3998,-0.0634],[0.4485,-0.0363],[0.4863,0.0015],[0.5134,0.0502],[0.5296,0.1097],[0.535,0.18],[0.535,0.52]]],[2829107,[[-0.472,0.542],[-0.472,0.1792],[-0.4681,0.1285],[-0.4558,0.0835],[-0.4347,0.0454],[-0.4046,0.0153],[-0.3665,-0.0058],[-0.3215,-0.0181],[-0.2708,-0.022],[0.2708,-0.022],[0.3215,-0.0181],[0.3665,-0.0058],[0.4046,0.0153],[0.4347,0.0454],[0.4558,0.0835],[0.4681,0.1285],[0.472,0.1792],[0.472,0.542]]],[16054523,[[-0.45,0.52],[-0.45,0.18],[-0.4463,0.1322],[-0.4353,0.0918],[-0.4169,0.0588],[-0.3912,0.0331],[-0.3582,0.0147],[-0.3178,0.0037],[-0.27,0.0],[0.27,0],[0.3178,0.0037],[0.3582,0.0147],[0.3912,0.0331],[0.4169,0.0588],[0.4353,0.0918],[0.4463,0.1322],[0.45,0.18],[0.45,0.52]]]],"RIM":[[2829107,[[-0.612,0.5133],[-0.6095,0.4973],[-0.6013,0.4813],[-0.5887,0.4687],[-0.5727,0.4605],[-0.5567,0.458],[-0.4533,0.458],[-0.4373,0.4605],[-0.4213,0.4687],[-0.4087,0.4813],[-0.4005,0.4973],[-0.398,0.5133],[-0.398,0.5367],[-0.4005,0.5527],[-0.4087,0.5687],[-0.4213,0.5813],[-0.4373,0.5895],[-0.4533,0.592],[-0.5567,0.592],[-0.5727,0.5895],[-0.5887,0.5813],[-0.6013,0.5687],[-0.6095,0.5527],[-0.612,0.5367]]],[2829107,[[0.398,0.5133],[0.4005,0.4973],[0.4087,0.4813],[0.4213,0.4687],[0.4373,0.4605],[0.4533,0.458],[0.5567,0.458],[0.5727,0.4605],[0.5887,0.4687],[0.6013,0.4813],[0.6095,0.4973],[0.612,0.5133],[0.612,0.5367],[0.6095,0.5527],[0.6013,0.5687],[0.5887,0.5813],[0.5727,0.5895],[0.5567,0.592],[0.4533,0.592],[0.4373,0.5895],[0.4213,0.5813],[0.4087,0.5687],[0.4005,0.5527],[0.398,0.5367]]],[11187910,[[-0.59,0.515],[-0.5883,0.5042],[-0.5833,0.4944],[-0.5756,0.4867],[-0.5658,0.4817],[-0.555,0.48],[-0.455,0.48],[-0.4442,0.4817],[-0.4344,0.4867],[-0.4267,0.4944],[-0.4217,0.5042],[-0.42,0.515],[-0.42,0.535],[-0.4217,0.5458],[-0.4267,0.5556],[-0.4344,0.5633],[-0.4442,0.5683],[-0.455,0.57],[-0.555,0.57],[-0.5658,0.5683],[-0.5756,0.5633],[-0.5833,0.5556],[-0.5883,0.5458],[-0.59,0.535]]],[11187910,[[0.42,0.515],[0.4217,0.5042],[0.4267,0.4944],[0.4344,0.4867],[0.4442,0.4817],[0.455,0.48],[0.555,0.48],[0.5658,0.4817],[0.5756,0.4867],[0.5833,0.4944],[0.5883,0.5042],[0.59,0.515],[0.59,0.535],[0.5883,0.5458],[0.5833,0.5556],[0.5756,0.5633],[0.5658,0.5683],[0.555,0.57],[0.455,0.57],[0.4442,0.5683],[0.4344,0.5633],[0.4267,0.5556],[0.4217,0.5458],[0.42,0.535]]]],"CUPIC":[[2829107,[[-0.3139,-0.028],[0.3139,-0.028],[0.4428,0.788],[-0.4428,0.788]]],[12376298,[[-0.29,0],[0.29,0],[0.41,0.76],[-0.41,0.76]]],[2829107,[[-0.2301,0.092],[0.2301,0.092],[0.3515,0.778],[-0.3515,0.778]]],[16054523,[[-0.215,0.11],[0.215,0.11],[0.33,0.76],[-0.33,0.76]]]],"PLUG":[[2829107,[[-0.1909,-0.0375],[-0.2536,-0.036],[-0.3052,-0.0401],[-0.3467,-0.0491],[-0.3781,-0.0623],[-0.4002,-0.0786],[-0.4149,-0.098],[-0.4239,-0.1224],[-0.4271,-0.1539],[-0.4232,-0.1926],[-0.4137,-0.2219],[-0.3995,-0.246],[-0.3807,-0.2654],[-0.3563,-0.281],[-0.3251,-0.2929],[-0.2865,-0.3006],[-0.2403,-0.3034],[-0.1868,-0.3009],[-0.1248,-0.2928],[-0.1152,-0.3672],[-0.1801,-0.3756],[-0.2407,-0.3784],[-0.2958,-0.375],[-0.3455,-0.3651],[-0.3899,-0.3481],[-0.4281,-0.3235],[-0.4593,-0.2913],[-0.4821,-0.2524],[-0.4968,-0.2074],[-0.5021,-0.1543],[-0.4971,-0.1058],[-0.4807,-0.062],[-0.4527,-0.0251],[-0.4148,0.0031],[-0.3689,0.0225],[-0.3158,0.0342],[-0.2555,0.039],[-0.1891,0.0375]]],[2829107,[[-0.2,-0.1],[-0.08,-0.1],[0.02,-0.23],[0.2,-0.23],[0.2,0.23],[0.02,0.23],[-0.08,0.1],[-0.2,0.1]]],[2829107,[[0.19,0.105],[0.1917,0.0942],[0.1967,0.0844],[0.2044,0.0767],[0.2142,0.0717],[0.225,0.07],[0.445,0.07],[0.4558,0.0717],[0.4656,0.0767],[0.4733,0.0844],[0.4783,0.0942],[0.48,0.105],[0.48,0.115],[0.4783,0.1258],[0.4733,0.1356],[0.4656,0.1433],[0.4558,0.1483],[0.445,0.15],[0.225,0.15],[0.2142,0.1483],[0.2044,0.1433],[0.1967,0.1356],[0.1917,0.1258],[0.19,0.115]]],[2829107,[[0.19,-0.115],[0.1917,-0.1258],[0.1967,-0.1356],[0.2044,-0.1433],[0.2142,-0.1483],[0.225,-0.15],[0.445,-0.15],[0.4558,-0.1483],[0.4656,-0.1433],[0.4733,-0.1356],[0.4783,-0.1258],[0.48,-0.115],[0.48,-0.105],[0.4783,-0.0942],[0.4733,-0.0844],[0.4656,-0.0767],[0.4558,-0.0717],[0.445,-0.07],[0.225,-0.07],[0.2142,-0.0717],[0.2044,-0.0767],[0.1967,-0.0844],[0.1917,-0.0942],[0.19,-0.105]]]],"IN":{"thermos":[0.325,0.25,0.08,0.82],"pot":[0.45,0.45,0,0.52],"cup":[0.215,0.33,0.11,0.76]}};
+  Object.assign(SH, {"POTU":[[-0.535,0.52],[-0.535,0.18],[-0.5296,0.1097],[-0.5134,0.0502],[-0.4863,0.0015],[-0.4485,-0.0363],[-0.3998,-0.0634],[-0.3403,-0.0796],[-0.27,-0.085],[0.27,-0.085],[0.3403,-0.0796],[0.3998,-0.0634],[0.4485,-0.0363],[0.4863,0.0015],[0.5134,0.0502],[0.5296,0.1097],[0.535,0.18],[0.535,0.52],[0.45,0.52],[0.45,0.18],[0.4463,0.1322],[0.4353,0.0918],[0.4169,0.0588],[0.3912,0.0331],[0.3582,0.0147],[0.3178,0.0037],[0.27,0],[-0.27,0.0],[-0.3178,0.0037],[-0.3582,0.0147],[-0.3912,0.0331],[-0.4169,0.0588],[-0.4353,0.0918],[-0.4463,0.1322],[-0.45,0.18],[-0.45,0.52]],"TILTW":[[-0.45,0.5],[-0.45,0.18],[-0.4463,0.1322],[-0.4353,0.0918],[-0.4169,0.0588],[-0.3912,0.0331],[-0.3582,0.0147],[-0.3178,0.0037],[-0.27,0.0],[0.1459,0.0]]});
   const POTG = 0xaab2bf, ORG = 0xf07818, DARK = 0x2b2b33;
   function potIcon(par, x, y, sc, col, inv) {
     const g = new THREE.Group(); g.position.set(x, y, .008); g.scale.setScalar(sc); par.add(g);
@@ -133,22 +135,21 @@ window.STORY = function (K) {
     return g;
   }
   // ---------------------------------------------------------------- heroes: low wide steel POT (right) + stocky blue THERMOS jug (left), both on the counter itself
-  const BO = { bx: -1.2, nx: 1.15 };
+  const BO = { bx: -1.5, nx: 1.4 };
+  const TY = 1.25, EL = .5;   // camera target height and extra camera elevation (lifts the wall diagrams clear of the heroes on screen)
   const noShadow = m => { m.g.traverse(o => { o.castShadow = false; }); return m; };
   const mk3 = (Wd, k) => noShadow(mark3d(Wd, k, .5));
   const word = (g, text, col, w, h, x, y, z) => { const m = texPlane(w, h, drawText(text, col), { cw: 256 }); m.position.set(x, y, z || .03); g.add(m); return m; };
-  // a rounded square slab (the jug body / cap), toon material borrowed from box()
-  function rbox(par, w, h, d, r, col, x, y, z) {
-    const sh = new THREE.Shape(), a = -w / 2, b = -h / 2, bv = .03;
-    sh.moveTo(a + r, b); sh.lineTo(a + w - r, b); sh.quadraticCurveTo(a + w, b, a + w, b + r); sh.lineTo(a + w, b + h - r); sh.quadraticCurveTo(a + w, b + h, a + w - r, b + h);
-    sh.lineTo(a + r, b + h); sh.quadraticCurveTo(a, b + h, a, b + h - r); sh.lineTo(a, b + r); sh.quadraticCurveTo(a, b, a + r, b);
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: d - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: .012, bevelSegments: 2 });
-    geo.translate(0, 0, -(d - bv * 2) / 2);
-    const m = new THREE.Mesh(geo, box(.1, .1, .1, col).material); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; par.add(m); return m;
+  const shapeOf = (pts, hole) => { const sh = new THREE.Shape(); pts.forEach((q, i) => i ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); if (hole) { const h = new THREE.Path(); hole.forEach((q, i) => i ? h.lineTo(q[0], q[1]) : h.moveTo(q[0], q[1])); sh.holes.push(h); } return sh; };
+  // extruded side profile, toon material borrowed from box()
+  function ext(par, pts, hole, depth, col) {
+    const bv = .018, geo = new THREE.ExtrudeGeometry(shapeOf(pts, hole), { depth: depth - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: .008, bevelSegments: 2 });
+    geo.translate(0, 0, -(depth - bv * 2) / 2);
+    const m = new THREE.Mesh(geo, box(.1, .1, .1, col).material); m.castShadow = true; par.add(m); return m;
   }
   function mkBase(Wd, L, o) {
     o = o || {};
-    const hs = o.hs || 1, bx = o.bx === undefined ? BO.bx : o.bx, nx = o.nx === undefined ? BO.nx : o.nx;
+    const hs = o.hs || .82, bx = o.bx === undefined ? BO.bx : o.bx, nx = o.nx === undefined ? BO.nx : o.nx;
     const sx = o.sx === undefined ? -3.0 : o.sx, sy = o.sy === undefined ? 1.95 : o.sy;
     const add = (m, p) => { m.position.set(p[0], p[1], p[2]); Wd.add(m); return m; };
     add(box(14, 6, .3, WALLC), [0, 3, -2.05]);
@@ -157,23 +158,22 @@ window.STORY = function (K) {
     add(box(14, .12, 6, 0xcfc6b8), [0, -.06, .5]);
     add(box(7.6, L, 2.25, 0xb98a5e), [0, L / 2, -.775]);
     const sign = texPlane(.62, .3, drawTag('שבת', ST.gold), { cw: 360 }); sign.position.set(sx, sy, WZ + .03); Wd.add(sign);
-    // hero 1: THERMOS, a square rounded jug, cap exactly as wide as the body and flush, flat handle plate, grey band
+    // hero 1: THERMOS carafe: tapered body with beak spout, open D handle, flat low lid, steel band
     const TH = new THREE.Group(); TH.position.set(bx, L, HZ0); TH.scale.setScalar(hs); Wd.add(TH);
-    rbox(TH, .84, .9, .52, .1, 0x2f74c8, 0, .45, 0);
-    rbox(TH, .84, .16, .52, .05, 0x9aa1ad, 0, .98, 0);
-    TH.add(box(.855, .1, .535, 0xb9bec8, { pos: [0, .13, 0] }));
-    TH.add(box(.13, .56, .12, 0x1f4f8a, { pos: [-.485, .5, 0] }));
-    TH.add(box(.045, .36, .012, 0x12233f, { pos: [-.49, .5, .065], ink: false }));
-    const tg = new THREE.Group(); TH.add(tg); ghost(tg, 0, .62, .28, .84, .62);
-    const thF = face(Wd, { w: .56, parent: TH, pos: [0, .53, .275], seed: 71 });
+    ext(TH, SH.BODY, null, .5, 0x2f74c8);
+    ext(TH, SH.HANDLE, SH.HOLE, .14, 0x1f4f8a);
+    ext(TH, SH.LID, null, .52, 0x9aa1ad);
+    TH.add(box(.83, .1, .515, 0xc4cad4, { pos: [.003, .15, 0] }));
+    const tg = new THREE.Group(); TH.add(tg); ghost(tg, 0, .62, .28, .72, .5);
+    const thF = face(Wd, { w: .52, parent: TH, pos: [0, .52, .275], seed: 71 });
     // hero 2: low wide steel POT, open rim, two flat side lugs, no lid knob
     const PT = new THREE.Group(); PT.position.set(nx, L, HZ0); PT.scale.setScalar(hs); Wd.add(PT);
     PT.add(cyl(.52, .5, .56, POTG, { pos: [0, .28, 0] }));
     PT.add(cyl(.55, .55, .055, 0xc9cdd4, { pos: [0, .57, 0] }));
     PT.add(cyl(.47, .47, .012, 0x2f3238, { pos: [0, .6, 0], ink: false }));
     for (const s of [-1, 1]) PT.add(box(.16, .09, .2, BLK, { pos: [s * .59, .42, 0] }));
-    const pg = new THREE.Group(); PT.add(pg); ghost(pg, 0, .46, .54, 1.0, .26);
-    const ptF = face(Wd, { w: .48, parent: PT, pos: [0, .29, .525], seed: 31 });
+    const pg = new THREE.Group(); PT.add(pg); ghost(pg, 0, .55, .54, 1.0, .22);
+    const ptF = face(Wd, { w: .48, parent: PT, pos: [0, .35, .525], seed: 31 });
     const S = { sign, TH, PT, tg, pg, thF, ptF };
     // a = the thermos, b = the pot
     S.faces = (t, a, b) => { thF.set(t, a); ptF.set(t, b); };
@@ -193,29 +193,39 @@ window.STORY = function (K) {
     ms.push(part(g, rect(wb * 2 + th * 2, th), col, 0, y0 - th / 2, z));
     return { ms, xat };
   }
-  // kind: 'pot' | 'cup' | 'thermos'. returns { g, walls(k) hot share climbing from the bottom, pulse(t), water(k level, colour) }
+  const icon = (par, layers, z) => layers.map((l, i) => part(par, new THREE.ShapeGeometry(shapeOf(l[1], l[2])), l[0], 0, 0, z + i * .0012));
+  // water inside a vessel: blue at the bottom, warm tint towards a wavy top (same outline formula as the silhouette drawing)
+  const wCol = new THREE.Color(), wBlue = new THREE.Color(0x4aa6e6), wWarm = new THREE.Color(0xf28a48);
+  function waterGeo(kind, level, warm, ph) {
+    const [wb, wt, y0, y1] = SH.IN[kind], top = y0 + (y1 - y0) * level, x = y => wb + (wt - wb) * (y - y0) / (y1 - y0);
+    const rd = kind === 'thermos' ? .08 : (kind === 'pot' ? .13 : 0), pts = [];
+    const bz = (a, b, c) => { for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push([0, 1].map(k => (1 - u) * (1 - u) * a[k] + 2 * (1 - u) * u * b[k] + u * u * c[k])); } };
+    if (rd) { bz([-x(y0 + rd), y0 + rd], [-x(y0), y0], [-x(y0) + rd, y0]); bz([x(y0) - rd, y0], [x(y0), y0], [x(y0 + rd), y0 + rd]); } else pts.push([-wb, y0], [wb, y0]);
+    const w = x(top);
+    for (let i = 0; i <= 16; i++) pts.push([w - 2 * w * i / 16, top + .028 * Math.sin(i / 16 * 4 * Math.PI + ph)]);
+    const geo = new THREE.ShapeGeometry(shapeOf(pts)), a = geo.attributes.position, cols = [];
+    for (let i = 0; i < a.count; i++) { const k = cl((a.getY(i) - y0) / Math.max(.05, top - y0), 0, 1); wCol.copy(wBlue).lerp(wWarm, cl(warm * k * 1.5, 0, 1)); cols.push(wCol.r, wCol.g, wCol.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    return geo;
+  }
+  // kind: 'pot' | 'cup' | 'thermos'; the group origin is the visual centre. The first plane is the measuring plane.
+  const VS = { thermos: [1.44, 1.02, .12, -.51], pot: [1.58, .66, 0, -.28], cup: [.86, .8, 0, -.38] };
   function vessel(par, x, y, kind, sc) {
-    const g = sub(par, x, y, .02); g.scale.setScalar(sc || 1);
-    let wb, wt, y0, y1, th, gw, gh;
-    if (kind === 'pot') { wb = wt = .56; y0 = -.23; y1 = .25; th = .09; gw = 1.5; gh = .66; ghost(g, 0, 0, .09, gw, gh); potIcon(g, 0, 0, 1.72, COLD, false); part(g, rect(1.02, .56), 0xf4f8fb, 0, .03, .016); }
-    else if (kind === 'cup') { wb = .3; wt = .46; y0 = -.34; y1 = .36; th = .08; gw = 1.1; gh = .8; }
-    else { wb = wt = .49; y0 = -.31; y1 = .36; th = .06; gw = 1.34; gh = .84; }
-    if (kind !== 'pot') ghost(g, 0, 0, .09, gw, gh);
-    if (kind === 'thermos') { uWalls(g, wb + th + .05, wt + th + .05, y0 - th - .05, y1, .05, DARK, .018); uWalls(g, wb + th, wt + th, y0 - th, y1, .05, 0xe8eef4, .019); part(g, rect(wb * 2, y1 - y0), 0xf4f8fb, 0, (y0 + y1) / 2, .017); }
-    else if (kind === 'cup') { uWalls(g, wb + .02, wt + .02, y0 - .02, y1, th, DARK, .017); poly(g, [[-wb, y0], [wb, y0], [wt, y1], [-wt, y1]], 0xf4f8fb, .0175); }
-    const base = uWalls(g, wb, wt, y0, y1, th, COLD, .024);
-    const hot = sub(g, 0, y0 - th, .004), inner = sub(hot, 0, -(y0 - th), 0); uWalls(inner, wb, wt, y0, y1, th, HOT, .026);
-    hot.visible = false;
-    const wg = sub(g, 0, y0, 0), wm = part(wg, rect(1, 1), WATER, 0, .5, .03), wave = part(g, rr(.22, .035, .017), 0xffffff, 0, 0, .034);
-    let level = .001;
-    return { g, base, y0, y1, wt,
-      walls(k) { hot.visible = k > .02; hot.scale.y = Math.max(.001, k); },
-      color(c) { base.ms.forEach(m => m.material.color.set(c)); },
-      water(k, col, t) {
-        level = Math.max(.001, k * (y1 - y0) * .76); const w = 2 * lerp(wb, wt, level / (y1 - y0) / 2);
-        wg.visible = k > .02; wm.scale.set(w, level, 1); wm.position.y = level / 2; wm.material.color.set(col === undefined ? WATER : col);
-        wave.visible = k > .25; wave.position.set(.18 * Math.sin((t || 0) * 1.8), y0 + level - .05, .034);
-      } };
+    const g = sub(par, x, y, .02); g.scale.setScalar(sc || 1); g.userData.ic = kind;
+    const [gw, gh, ox, oy] = VS[kind]; ghost(g, 0, 0, .09, gw, gh);
+    const c = sub(g, ox, oy, 0);
+    const base = icon(c, kind === 'thermos' ? SH.THIC : (kind === 'pot' ? SH.POTIC : SH.CUPIC), .012);
+    let hot = null;
+    if (kind === 'pot') {
+      hot = sub(c, 0, -.085, .034); const inner = sub(hot, 0, .085, 0);
+      part(inner, new THREE.ShapeGeometry(shapeOf(SH.POTU)), HOT, 0, 0, 0); hot.visible = false;
+    }
+    const wm = new THREE.Mesh(new THREE.PlaneGeometry(.001, .001), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); wm.position.z = .037; c.add(wm);
+    const lid = kind === 'thermos' ? sub(c, 0, 0, .045) : null; if (lid) icon(lid, SH.THLID, 0);
+    if (kind === 'pot') icon(c, SH.RIM, .042);
+    return { g, c, base, lid,
+      walls(k) { if (hot) { hot.visible = k > .02; hot.scale.y = Math.max(.001, k); } },
+      water(level, warm, t) { wm.visible = level > .03; if (!wm.visible) return; wm.geometry.dispose(); wm.geometry = waterGeo(kind, level, warm, (t || 0) * 3.2); } };
   }
   // flat horizontal heat bar, fills from the right
   function heatBar(par, x, y, w) {
@@ -224,10 +234,12 @@ window.STORY = function (K) {
     const m = part(g, rect(1, .09), HOT, 0, 0, .004), a = new THREE.Color(), b = new THREE.Color(0x2f6ad0);
     return { g, set(k, cold, t) { const ww = Math.max(.001, w * k * (1 + .012 * Math.sin((t || 0) * 5))); m.scale.x = ww; m.position.x = w / 2 - ww / 2; m.material.color.copy(a.set(HOT).lerp(b, cold)); } };
   }
-  // wavy rising steam lines above (x, y)
+  // 3 S-shaped steam curls rising above (x, y)
   function steam(par, x, y) {
-    const ls = [-.24, 0, .24].map(dx => { const g = sub(par, x + dx, y, .05); [0, 1, 2].forEach(i => { const m = part(g, rr(.04, .09, .02), 0x7f8c9c, (i % 2 ? .025 : -.025), i * .065, 0); m.rotation.z = (i % 2 ? .45 : -.45); }); return { g, dx }; });
-    return (t, k) => ls.forEach((l, i) => { const u = (t * .5 + i * .33) % 1; l.g.visible = k > .05; l.g.position.y = y + u * .09; l.g.scale.setScalar(Math.max(.001, k * (.6 + .5 * Math.sin(u * PI)))); });
+    const curl = []; for (let i = 0; i <= 12; i++) curl.push([.045 * Math.sin(i / 12 * 2 * PI), i / 12 * .22]);
+    const poly1 = curl.map(q => [q[0] - .024, q[1]]).concat(curl.slice().reverse().map(q => [q[0] + .024, q[1]]));
+    const ls = [-.2, .02, .24].map(dx => { const g = sub(par, x + dx, y, .06); part(g, new THREE.ShapeGeometry(shapeOf(poly1)), 0x6f7d8f, 0, 0, 0); return { g }; });
+    return (t, k) => ls.forEach((l, i) => { const u = (t * .5 + i * .33) % 1; l.g.visible = k > .05; l.g.position.y = y + u * .05; l.g.scale.set(1, Math.max(.001, k * (.75 + .25 * Math.sin(u * PI))), 1); });
   }
   function flames(par, x, y, n, sc) {
     const g = sub(par, x, y, 0), fs = [];
@@ -235,12 +247,12 @@ window.STORY = function (K) {
     ghost(g, 0, .07 * sc, .13, n * .27 * sc + .04, .36 * sc);
     return { g, flick: t => fs.forEach((f, i) => f.scale.set(sc * (1 + .07 * Math.sin(t * 11 + i)), sc * (1 + .14 * Math.sin(t * 13 + i * 1.9)), 1)) };
   }
-  const PLY = 2.09;   // wall plate height: clear above the hero heads
+  const PLY = 1.97;   // wall plate height
   // camera: three shots (wide truck, medium push, close insert) summing to the beat
-  const shots = (d, sp, sd, ty) => { ty = ty || 1.27; return cuts([
-    [d[0], HH(punch(truck([sp[0][0], ty, -.3], { dur: d[0], dist0: sp[0][1], dist1: sp[0][1] - .15, h0: .65, h1: .55, a0: -5, a1: 4, fov0: 42, fov1: 42 }), [2.5]), sd)],
-    [d[1], HH(pushIn([sp[1][0] + .06, ty, -.3], { dur: d[1], dist0: sp[1][1], dist1: sp[1][1] - .2, h0: .85, h1: .7, a0: 5, a1: -3, fov0: 42, fov1: 42 }), sd + 1)],
-    [d[2], HH(insert([sp[2][0] - .04, ty, -.3], { dur: d[2], dist0: sp[2][1], dist1: sp[2][1] - .1, h0: .4, h1: .3, a0: -4, a1: 3, fov0: 40, fov1: 40 }), sd + 2)]
+  const shots = (d, sp, sd) => { const ty = TY; return cuts([
+    [d[0], HH(punch(truck([sp[0][0], ty, -.3], { dur: d[0], dist0: sp[0][1], dist1: sp[0][1] - .15, h0: .65 + EL, h1: .55 + EL, a0: -5, a1: 4, fov0: 42, fov1: 42 }), [2.5]), sd)],
+    [d[1], HH(pushIn([sp[1][0] + .06, ty, -.3], { dur: d[1], dist0: sp[1][1], dist1: sp[1][1] - .2, h0: .85 + EL, h1: .7 + EL, a0: 5, a1: -3, fov0: 42, fov1: 42 }), sd + 1)],
+    [d[2], HH(insert([sp[2][0] - .04, ty, -.3], { dur: d[2], dist0: sp[2][1], dist1: sp[2][1] - .1, h0: .4 + EL, h1: .3 + EL, a0: -4, a1: 3, fov0: 40, fov1: 40 }), sd + 2)]
   ]); };
   const finish = (Wd, S, occ, fixed) => { Wd.heroes = [S.TH, S.PT]; Wd.center = [0, 0]; Wd.occ = occ; Wd.fixed = [S.sign].concat(fixed); };
   const wob = t => .06 * Math.sin(t * 3), pulse = t => 1 + .04 * Math.sin(t * 3);
@@ -252,58 +264,59 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- 0. HOOK 0-14: close-up on the thermos, pull out to both heroes, the sign and the steaming thermos cut-away; "?"
   function hook(dur) {
     const Wd = kWf(); const S = mkBase(Wd, LC, {});
-    const W = wallG(Wd, -.1, PLY, 1, 1.8, 1.3), V = vessel(W, 0, -.1, 'thermos', 1), st = steam(W, 0, .34);
+    const W = wallG(Wd, -.1, PLY, 1, 1.8, 1.3), V = vessel(W, 0, -.13, 'thermos', .92), st = steam(W, .08, .36);
     const qT = tag(Wd, '?', 'grey', .6);
     Wd.on(t => {
       S.idle(t); S.sign.visible = t > 2.9; W.visible = t > 3;
-      V.water(.9, WARM, t); st(t, 1); V.g.rotation.z = .03 * Math.sin(t * 1.6);
+      V.water(.75, 1, t); st(t, 1); V.g.rotation.z = .03 * Math.sin(t * 1.6);
       S.faces(t, { talk: t > 2 ? .7 * talkAmt(t, 71) : 0, smile: .15, look: [.5, .6] }, { talk: t > 8 ? .45 * talkAmt(t, 31) : 0, smile: .2, look: [-.6, .5] });
       qT.set([1.45, 2.15, .1], popE(P(3.8, 4.6, t)) * (1 + .09 * Math.sin(t * 4)), .08 * Math.sin(t * 3));
     });
     Wd.mustSee = [{ g: S.tg, name: 'thermos hero', from: .3, to: 14, minW: .05 }, { g: S.pg, name: 'pot hero', from: 3.5, to: 14, minW: .05 }, { g: S.sign, name: 'sign shabbat', from: 3.5, to: 14, minW: .05 }, { g: V.g, name: 'thermos icon', from: 3.5, to: 14, minW: .12 }];
     finish(Wd, S, [qT.g], [W]); Wd.noQ = true;
     Wd.cam = cuts([
-      [3, HH(pullOut([-1.15, 1.05, -.3], { dur: 3, dist0: 3.2, dist1: 3.9, h0: .15, h1: .35, a0: -8, a1: 4, fov0: 36, fov1: 40 }), 1)],
-      [5, HH(punch(truck([0, 1.22, -.3], { dur: 5, dist0: 5.3, dist1: 5.15, h0: .65, h1: .55, a0: -5, a1: 4, fov0: 42, fov1: 42 }), [1.3]), 2)],
-      [6, HH(pullOut([0, 1.22, -.3], { dur: 6, dist0: 5.0, dist1: 5.5, h0: .5, h1: .8, a0: 5, a1: -4, fov0: 42, fov1: 42 }), 3)]
+      [3, HH(pullOut([-1.45, .95, -.3], { dur: 3, dist0: 3.2, dist1: 3.9, h0: .15, h1: .35, a0: -8, a1: 4, fov0: 36, fov1: 40 }), 1)],
+      [5, HH(punch(truck([0, TY, -.3], { dur: 5, dist0: 5.3, dist1: 5.15, h0: .65 + EL, h1: .55 + EL, a0: -5, a1: 4, fov0: 42, fov1: 42 }), [1.3]), 2)],
+      [6, HH(pullOut([0, TY, -.3], { dur: 6, dist0: 5.0, dist1: 5.5, h0: .5 + EL, h1: .8 + EL, a0: 5, a1: -4, fov0: 42, fov1: 42 }), 3)]
     ]);
     return Wd;
   }
 
-  // flat electric plug: body, two prongs, cable
-  function plugIc(par, x, y) {
-    const g = sub(par, x, y, .02); ghost(g, 0, 0, .09, .66, .6);
-    part(g, rr(.34, .34, .09), DARK, 0, 0, 0); part(g, rr(.28, .28, .07), 0xf2f2f2, 0, 0, .003);
-    for (const dy of [-.08, .08]) part(g, rr(.18, .055, .02), DARK, .25, dy, .002);
-    part(g, rect(.18, .07), DARK, -.24, 0, .001); part(g, rr(.07, .24, .03), DARK, -.31, -.1, .001);
-    return g;
-  }
-  // ---------------------------------------------------------------- 1. BEAT 14-28: water pours from the tilted pot icon into the thermos cut-away; the plug is struck through
+  // ---------------------------------------------------------------- 1. BEAT 14-28: the tilted pot pours one continuous ribbon into the open carafe; the dark plug is struck through
   function s1(dur) {
     const Wd = kWf(); const S = mkBase(Wd, LC, {});
-    const W = wallG(Wd, 0, PLY, 1, 3.8, 1.34);
-    const V = vessel(W, -.1, -.15, 'thermos', 1);
-    const PI_ = sub(W, 1.22, .1, .05); ghost(PI_, 0, 0, .09, .9, .55); potIcon(PI_, 0, 0, 1.05, 0x9fa6b2, false);
-    const PG = plugIc(W, -1.45, -.05), strike = part(sub(W, -1.45, -.05, .07), rr(.78, .075, .03), GREY, 0, 0, 0); strike.rotation.z = .65;
-    const drops = []; for (let i = 0; i < 14; i++) drops.push(part(W, rr(.08, .15, .04), 0x3b86d8, 0, 0, .1));
+    const W = wallG(Wd, 0, PLY, 1, 4.2, 1.34);
+    const V = vessel(W, -.12, -.11, 'thermos', .95); V.lid.visible = false;
+    const PI_ = sub(W, 1.0, .3, .05); PI_.userData.ic = 'pour'; ghost(PI_, 0, 0, .09, .8, .5);
+    const tp = sub(PI_, 0, 0, .02), tc = sub(tp, 0, -.14, 0); tp.scale.setScalar(.5);
+    tc.position.set(0, -.28, 0); icon(tc, SH.POTIC, .012); part(tc, new THREE.ShapeGeometry(shapeOf(SH.TILTW)), 0x3b86d8, 0, 0, .037); icon(tc, SH.RIM, .042);
+    const PG = sub(W, -1.75, -.06, .02); PG.userData.ic = 'plug'; ghost(PG, 0, 0, .09, 1.14, .62); icon(sub(PG, .012, .05, 0), SH.PLUG.map(l => [l[0], l[1].map(q => [q[0] * 1.15, q[1] * 1.15])]), .012);
+    const SK = sub(W, -1.75, -.06, .09); part(SK, rr(1.2, .15, .06), 0xf4f8fb, 0, 0, 0); part(SK, rr(1.16, .11, .045), 0x55555f, 0, 0, .002); SK.rotation.z = .55;
+    const rib = new THREE.Mesh(new THREE.PlaneGeometry(.001, .001), flat(0x3b86d8)); rib.position.set(0, 0, .14); W.add(rib);
+    const glints = []; for (let i = 0; i < 5; i++) glints.push(part(W, rr(.09, .022, .01), 0xcfeaff, 0, 0, .15));
     const tN = tagN(Wd, ['לא', 'חשמלי'], 'gold');
     Wd.on(t => {
       S.idle(t); fin(W, popE(P(.2, 1.0, t)));
-      const tilt = sm(P(.9, 1.7, t)); PI_.rotation.z = .7 * tilt + .03 * Math.sin(t * 3);
-      const fill = sm(P(1.9, 5.5, t)); V.water(.08 + .82 * fill, WATER, t);
-      drops.forEach((m, i) => {
-        const u = (t * .9 + i / 14) % 1, x0 = .9, y0 = .02, x1 = .12, y1 = -.12;
-        m.visible = t > 1.7 && (fill < 1 || i % 2 === 0);
-        m.position.set(lerp(x0, x1, u), lerp(y0, y1, u * u) + .2 * Math.sin(u * PI), .1); m.rotation.z = -1.2 + 1.2 * u;
-      });
-      const x = popE(P(3.4, 4.2, t)); strike.visible = x > .02; strike.scale.set(Math.max(.001, x), 1, 1);
-      PG.rotation.z = .08 * Math.sin(t * 2.3);
-      tN.set([0, 1.05, .1], popE(P(4.8, 5.6, t)) * pulse(t));
+      const tilt = sm(P(.9, 1.7, t)), ang = .70 * tilt + .02 * Math.sin(t * 3); tp.rotation.z = ang;
+      const lx = -.51 * .5, ly = .26 * .5, lip = [1.0 + lx * Math.cos(ang) - ly * Math.sin(ang), .3 + lx * Math.sin(ang) + ly * Math.cos(ang)];
+      const fill = sm(P(2.2, 5.6, t)); V.water(.1 + .72 * fill, .8, t);
+      const end = [0, -.37 + .5 * fill], c = [.08, .56], k = sm(P(1.6, 2.4, t));
+      const at = u => [0, 1].map(i => (1 - u) * (1 - u) * lip[i] + 2 * (1 - u) * u * c[i] + u * u * end[i]);
+      rib.visible = k > .03;
+      if (rib.visible) {
+        const a = [], b = [];
+        for (let i = 0; i <= 20; i++) { const u = k * i / 20, q = at(u), n = at(u + .02), m = at(u - .02), dx = n[0] - m[0], dy = n[1] - m[1], l = Math.hypot(dx, dy) || 1, w = .05 * (1 - .25 * u) * (1 + .12 * Math.sin(u * 22 - t * 11)); a.push([q[0] - dy / l * w, q[1] + dx / l * w]); b.push([q[0] + dy / l * w, q[1] - dx / l * w]); }
+        rib.geometry.dispose(); rib.geometry = new THREE.ShapeGeometry(shapeOf(a.concat(b.reverse())));
+      }
+      glints.forEach((m, i) => { const u = (t * .9 + i / 5) % 1, q = at(u), n = at(u + .02); m.visible = k >= 1 && u < .93; m.position.set(q[0], q[1], .15); m.rotation.z = Math.atan2(n[1] - q[1], n[0] - q[0]); });
+      const x = popE(P(3.4, 4.2, t)); SK.visible = x > .02; SK.scale.set(Math.max(.001, x), 1, 1);
+      PG.rotation.z = .07 * Math.sin(t * 2.3);
+      tN.set([0, 1.0, .1], popE(P(4.8, 5.6, t)) * pulse(t));
       S.faces(t, { talk: .8 * talkAmt(t, 71), smile: .4, look: [t < 6 ? .6 : -.4, .6] }, { talk: .2 * talkAmt(t, 31), smile: .3, look: [-.5, .6] });
     });
-    Wd.mustSee = [{ g: V.g, name: 'thermos icon', from: 1.2, to: 14, minW: .14 }, { g: PI_, name: 'pouring pot icon', from: 1.2, to: 14, minW: .08 }, { g: PG, name: 'plug struck through', from: 1.2, to: 14, minW: .06 }];
+    Wd.mustSee = [{ g: V.g, name: 'thermos icon', from: 1.2, to: 14, minW: .14 }, { g: PI_, name: 'pouring pot icon', from: 1.2, to: 14, minW: .08 }, { g: PG, name: 'plug struck through', from: 1.2, to: 14, minW: .10 }];
     finish(Wd, S, tN.gs, [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 5, 1.27);
+    Wd.cam = shots([4.6, 4.7, 4.7], SP, 5);
     return Wd;
   }
 
@@ -312,19 +325,19 @@ window.STORY = function (K) {
     const Wd = kWf(); const S = mkBase(Wd, LC, {});
     const W = wallG(Wd, 0, PLY, 1, 3.8, 1.34);
     const PF = sub(W, .72, 0, 0); ghost(PF, 0, -.03, .1, 1.52, 1.12);
-    const V = vessel(PF, 0, .24, 'pot', 1), F = flames(PF, 0, -.29, 4, .8), B = heatBar(PF, 0, -.52, 1.2);
+    const V = vessel(PF, 0, .14, 'pot', .93), st = steam(PF, 0, .36), F = flames(PF, 0, -.33, 4, .75), B = heatBar(PF, 0, -.53, 1.2);
     const P1 = sub(W, -.95, .05, .02); ghost(P1, 0, 0, .1, 1.4, .5); plq(P1, 'כלי', .42, 0, .5); plq(P1, 'ראשון', -.25, 0, .72);
     const tN = tagN(Wd, ['דפנות', 'חמות'], 'orange');
     Wd.on(t => {
       S.idle(t); fin(W, popE(P(.2, 1.0, t))); F.flick(t);
-      const h = sm(P(1.4, 4.8, t)); V.walls(h * (.97 + .03 * Math.sin(t * 5))); V.water(.8, WARM, t); B.set(1, 0, t);
+      const h = sm(P(1.4, 4.8, t)); V.walls(h * (.97 + .03 * Math.sin(t * 5))); V.water(.72, 1, t); st(t, 1); B.set(1, 0, t);
       fin(P1, popE(P(3.2, 4.0, t))); P1.rotation.z = .015 * Math.sin(t * 2);
-      tN.set([0, 1.05, .1], popE(P(5.0, 5.8, t)) * pulse(t));
+      tN.set([0, 1.0, .1], popE(P(5.0, 5.8, t)) * pulse(t));
       S.faces(t, { talk: .25 * talkAmt(t, 71), smile: .2, look: [.6, .6] }, { talk: .85 * talkAmt(t, 31), smile: .4, look: [-.3, .6] });
     });
     Wd.mustSee = [{ g: PF, name: 'pot icon over flame', from: 1.2, to: 14, minW: .16 }, { g: F.g, name: 'flame', from: 1.2, to: 14, minW: .05 }, { g: P1, name: 'plaque first vessel', from: 4.2, to: 14, minW: .12 }];
     finish(Wd, S, tN.gs, [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 9, 1.27);
+    Wd.cam = shots([4.6, 4.7, 4.7], SP, 9);
     return Wd;
   }
 
@@ -333,77 +346,77 @@ window.STORY = function (K) {
     const Wd = kWf(); const S = mkBase(Wd, LC, {});
     const W = wallG(Wd, 0, PLY, 1, 3.8, 1.34);
     const CB = sub(W, .72, 0, 0); ghost(CB, 0, -.03, .1, 1.52, 1.1);
-    const V = vessel(CB, 0, .02, 'cup', 1), B = heatBar(CB, 0, -.52, 1.4), st = steam(CB, 0, .41);
+    const V = vessel(CB, 0, -.02, 'cup', 1.06), B = heatBar(CB, 0, -.53, 1.4), st = steam(CB, 0, .36);
     const P1 = sub(W, -.95, .05, .02); ghost(P1, 0, 0, .1, 1.3, .5); plq(P1, 'כלי', .36, 0, .5); plq(P1, 'שני', -.3, 0, .66);
     const tN = tagN(Wd, ['המים', 'מתקררים'], 'blue');
-    const c0 = new THREE.Color(), c1 = new THREE.Color(WATER);
     Wd.on(t => {
       S.idle(t); fin(W, popE(P(.2, 1.0, t)));
       const c = sm(P(1.8, 11.5, t));
-      V.water(.85, c0.set(WARM).lerp(c1, c).getHex(), t); B.set(1 - .78 * c, c, t); st(t, 1 - .9 * c);
+      V.water(.8, 1 - c, t); B.set(1 - .78 * c, c, t); st(t, 1 - .9 * c);
       V.g.rotation.z = .02 * Math.sin(t * 2.1);
       fin(P1, popE(P(2.8, 3.6, t))); P1.rotation.z = .015 * Math.sin(t * 2);
-      tN.set([0, 1.05, .1], popE(P(5.0, 5.8, t)) * pulse(t));
+      tN.set([0, 1.0, .1], popE(P(5.0, 5.8, t)) * pulse(t));
       S.faces(t, { talk: .2 * talkAmt(t, 71), smile: .2, look: [.5, .6] }, { talk: .8 * talkAmt(t, 31), smile: .1 - .3 * c, look: [-.3, .6] });
     });
     Wd.mustSee = [{ g: CB, name: 'cup icon and heat bar', from: 1.2, to: 14, minW: .16 }, { g: V.g, name: 'cup icon', from: 1.2, to: 14, minW: .1 }, { g: P1, name: 'plaque second vessel', from: 3.8, to: 14, minW: .12 }];
     finish(Wd, S, tN.gs, [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 13, 1.27);
+    Wd.cam = shots([4.6, 4.7, 4.7], SP, 13);
     return Wd;
   }
 
-  // ---------------------------------------------------------------- 4. BEAT 56-72 (16 s): thermos stays hot while the day bar runs, slides toward the pot and stops half way with "?"
+  // ---------------------------------------------------------------- 4. BEAT 56-72 (16 s): the thermos slides a long way from the cup side toward the pot, stops, "?" between it and the pot, trembles
+  const S4 = { cup: -2.76, from: -1.86, to: .78, pot: 2.5 };
   function s4(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -3.0 });
-    const W = wallG(Wd, 0, PLY, 1, 4.6, 1.34);
-    const PT = vessel(W, 1.86, -.04, 'pot', .92), CP = vessel(W, -1.62, -.04, 'cup', .85);
-    const TM = sub(W, 0, 0, .02); ghost(TM, 0, -.09, .1, 1.34, .92);
-    const V = vessel(TM, 0, -.04, 'thermos', 1), B = heatBar(TM, 0, -.52, 1.15);
-    const Q = sub(TM, -.93, .05, .06); plq(Q, '?', 0, 0, .46);
-    const D = sub(W, 0, .48, .03); ghost(D, 0, 0, .02, 2.95, .14); part(D, rr(3.0, .1, .04), DARK, 0, 0, 0); part(D, rect(2.94, .05), 0xffffff, 0, 0, .002);
-    const df = part(D, rect(1, .05), 0xe0a83a, 0, 0, .004), mk = part(D, rr(.09, .17, .04), DARK, 0, 0, .008);
+    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -3.0, sy: 2.33 });
+    const W = wallG(Wd, 0, PLY, 1, 5.2, 1.34);
+    const PT = vessel(W, S4.pot, -.05, 'pot', .68), CP = vessel(W, S4.cup, -.13, 'cup', .79);
+    const TM = sub(W, S4.from, 0, .02); TM.userData.ic = 'slide'; ghost(TM, 0, -.05, .1, 1.34, .9);
+    const V = vessel(TM, 0, .01, 'thermos', .79), B = heatBar(TM, 0, -.47, 1.1);
+    const Q = sub(W, S4.to + .92, .02, .06); Q.userData.ic = 'q'; plq(Q, '?', 0, 0, .44);
+    const D = sub(W, 0, .48, .03); ghost(D, 0, 0, .02, 2.95, .13); part(D, rr(3.0, .1, .04), DARK, 0, 0, 0); part(D, rect(2.94, .05), 0xffffff, 0, 0, .002);
+    const df = part(D, rect(1, .05), 0xe0a83a, 0, 0, .004), mk = part(D, rr(.09, .13, .04), DARK, 0, 0, .008);
     for (let i = 0; i <= 6; i++) part(D, rect(.022, .1), DARK, -1.47 + i * .49, 0, .006);
     const tN = tagN(Wd, ['לא', 'מתקרר'], 'gold');
     Wd.on(t => {
       S.idle(t); fin(W, popE(P(.2, 1.0, t)));
-      PT.walls(1); PT.water(.8, WARM, t); CP.water(.8, WATER, t + 2);
-      V.water(.85, WARM, t); B.set(1, 0, t);
+      PT.walls(1); PT.water(.72, 1, t); CP.water(.75, 0, t + 2);
+      V.water(.78, 1, t); B.set(1, 0, t);
       const d = prog(t, .8, 15.2), ww = Math.max(.001, 2.94 * d); df.scale.x = ww; df.position.x = 1.47 - ww / 2; mk.position.x = 1.47 - ww;
-      const go = sm(P(2.6, 5.4, t)); TM.position.x = .4 * go; TM.rotation.z = .02 * Math.sin(t * 4) * go;
-      const q = popE(P(5.2, 6.0, t)); Q.visible = q > .02; Q.scale.setScalar(Math.max(.001, q) * (1 + .06 * Math.sin(t * 4)));
-      tN.set([0, 1.05, .1], popE(P(8.0, 8.8, t)) * pulse(t));
+      const go = sm(P(1.0, 4.8, t)), tr1 = sm(P(5.0, 5.6, t));
+      TM.position.x = lerp(S4.from, S4.to, go) + .025 * Math.sin(t * 17) * tr1; TM.rotation.z = .035 * Math.sin(t * 15) * tr1;
+      const q = popE(P(4.8, 5.5, t)); Q.visible = q > .02; Q.scale.setScalar(Math.max(.001, q) * (1 + .06 * Math.sin(t * 4)));
+      tN.set([0, 1.0, .1], popE(P(8.0, 8.8, t)) * pulse(t));
       S.faces(t, { talk: .8 * talkAmt(t, 71), smile: .3, surprise: .6 * sm(P(5.4, 6.2, t)) * (1 - sm(P(9, 10, t))), look: [.6, .6] }, { talk: .2 * talkAmt(t, 31), smile: .2, look: [-.6, .6] });
     });
     Wd.mustSee = [{ g: TM, name: 'thermos icon and heat bar', from: 1.2, to: 16, minW: .14 }, { g: PT.g, name: 'pot icon', from: 1.2, to: 16, minW: .08 }, { g: CP.g, name: 'cup icon', from: 1.2, to: 16, minW: .07 }, { g: Q, name: 'plaque question', from: 6.0, to: 16, minW: .04 }, { g: D, name: 'day bar', from: 1.2, to: 16, minW: .2 }];
     finish(Wd, S, tN.gs, [W]);
-    Wd.cam = shots([5.0, 5.5, 5.5], SP, 17, 1.27);
+    Wd.cam = shots([5.0, 5.5, 5.5], SP, 17);
     return Wd;
   }
 
-  // ---------------------------------------------------------------- 5. BEAT 72-86 (good): the thermos slides LEFT to the cup, a green frame closes around both; check on the frame, away from the pot
+  // ---------------------------------------------------------------- 5. BEAT 72-86 (good): between the heroes the thermos slides LEFT to the cup, a green frame closes around both; plaque + check, no tags
   function s5(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -3.0 });
-    const W = wallG(Wd, 0, PLY, 1, 4.6, 1.34);
-    const PT = vessel(W, 1.78, -.18, 'pot', .92);
-    const FR = sub(W, -.58, .035, .02); ghost(FR, 0, 0, .0, 2.46, 1.06);
-    const CP = vessel(FR, -.72, -.2, 'cup', .76), V = vessel(FR, 1.33, -.2, 'thermos', .76);
-    const bars = [[2.5, .05, 0, .56], [2.5, .05, 0, -.56], [.05, 1.16, 1.25, 0], [.05, 1.16, -1.25, 0]].map(([w, h, x, y]) => ({ m: part(FR, rect(w, h), GRN, x, y, .05), x, y }));
-    const P1 = sub(FR, .2, .335, .06); ghost(P1, 0, 0, .1, 1.3, .44); plq(P1, 'כלי', .36, 0, .5, GRN); plq(P1, 'שני', -.3, 0, .66, GRN);
-    const ck = mk3(Wd, 'check'), sk = shock(Wd, 0x66ff88), tN = tagN(Wd, ['כלי', 'שני'], 'green');
+    const Wd = kWf(); const S = mkBase(Wd, LC, {});
+    const W = wallG(Wd, 0, PLY, 1, 5.0, 1.34);
+    const PT = vessel(W, 2.0, -.12, 'pot', .68);
+    const FR = sub(W, -.02, .035, .02); FR.userData.ic = 'frame'; ghost(FR, 0, 0, .0, 2.3, 1.08);
+    const CP = vessel(FR, -.68, -.22, 'cup', .79), V = vessel(FR, .95, -.24, 'thermos', .69);
+    const bars = [[2.34, .05, 0, .57], [2.34, .05, 0, -.57], [.05, 1.18, 1.17, 0], [.05, 1.18, -1.17, 0]].map(([w, h, x, y]) => ({ m: part(FR, rect(w, h), GRN, x, y, .05), x, y }));
+    const P1 = sub(FR, .28, .325, .06); ghost(P1, 0, 0, .1, 1.3, .44); plq(P1, 'כלי', .36, 0, .5, GRN); plq(P1, 'שני', -.3, 0, .66, GRN);
+    const ck = mk3(Wd, 'check'), sk = shock(Wd, 0x66ff88);
     Wd.on(t => {
       S.idle(t); fin(W, popE(P(.2, 1.0, t)));
-      PT.walls(1); PT.water(.8, WARM, t); CP.water(.8, WATER, t + 2); V.water(.85, WARM, t);
-      const go = sm(P(1.2, 3.0, t)); V.g.position.x = lerp(1.33, .46, go); V.g.rotation.z = .2 * Math.sin(PI * go) + .02 * Math.sin(t * 3);
-      const fr = sm(P(3.0, 4.0, t)); bars.forEach(b => { b.m.visible = fr > .02; }); bars.forEach(b => b.m.position.set(b.x * (1 + .25 * (1 - fr)), b.y * (1 + .25 * (1 - fr)), .05));
+      PT.walls(1); PT.water(.72, 1, t); CP.water(.75, 0, t + 2); V.water(.78, .9, t);
+      const go = sm(P(1.2, 3.0, t)); V.g.position.x = lerp(.95, .38, go); V.g.rotation.z = .16 * Math.sin(PI * go) + .02 * Math.sin(t * 3);
+      const fr = sm(P(3.0, 4.0, t)); bars.forEach(b => { b.m.visible = fr > .02; b.m.position.set(b.x * (1 + .2 * (1 - fr)), b.y * (1 + .2 * (1 - fr)), .05); });
       const p = popE(P(3.8, 4.6, t)); P1.visible = p > .02; P1.scale.setScalar(Math.max(.001, p) * .89 * (1 + .02 * Math.sin(t * 3)));
-      stamp(ck, sk, t, 4.0, W.position.x + FR.position.x - .9, PLY + .3);
-      tN.set([0, 1.05, .1], popE(P(5.4, 6.2, t)) * pulse(t));
+      stamp(ck, sk, t, 4.0, W.position.x + FR.position.x - .86, PLY + .3);
       const good = sm(P(4.0, 4.8, t));
-      S.faces(t, { talk: .8 * talkAmt(t, 71), smile: .3 + .7 * good, look: [.2, .6] }, { talk: .2 * talkAmt(t, 31), smile: .2 + .5 * good, look: [-.6, .6] });
+      S.faces(t, { talk: .8 * talkAmt(t, 71), smile: .3 + .7 * good, look: [.3, .6] }, { talk: .2 * talkAmt(t, 31), smile: .2 + .5 * good, look: [-.5, .6] });
     });
     Wd.mustSee = [{ g: FR, name: 'frame thermos and cup', from: 4.2, to: 14, minW: .22 }, { g: V.g, name: 'thermos icon', from: 1.2, to: 14, minW: .09 }, { g: CP.g, name: 'cup icon', from: 1.2, to: 14, minW: .07 }, { g: PT.g, name: 'pot icon', from: 1.2, to: 14, minW: .08 }, { g: P1, name: 'green plaque second vessel', from: 4.8, to: 14, minW: .1 }];
-    finish(Wd, S, tN.gs.concat([ck.g]), [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 21, 1.27);
+    finish(Wd, S, [ck.g], [W]);
+    Wd.cam = shots([4.6, 4.7, 4.7], SP, 21);
     return Wd;
   }
 
@@ -412,25 +425,25 @@ window.STORY = function (K) {
     const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -3.0 });
     const W = wallG(Wd, 0, PLY, 1, 4.4, 1.34);
     const PF = sub(W, 1.15, 0, 0); ghost(PF, 0, -.06, .1, 1.52, 1.04);
-    const PT = vessel(PF, 0, .18, 'pot', 1), F = flames(PF, 0, -.36, 4, .8);
+    const PT = vessel(PF, 0, .1, 'pot', .93), F = flames(PF, 0, -.38, 4, .75);
     part(PF, rect(1.5, .06), DARK, 0, -.55, .02);
     const TM = sub(W, -.42, .04, 0); ghost(TM, 0, -.06, .1, 1.34, 1.04);
-    const V = vessel(TM, 0, .04, 'thermos', 1);
+    const V = vessel(TM, 0, -.02, 'thermos', .92);
     part(TM, rect(1.34, .06), DARK, 0, -.55, .02);
     const ck = mk3(Wd, 'check'), sk = shock(Wd, 0x66ff88), tN = tagN(Wd, ['לא', 'על', 'האש'], 'green');
-    const c0 = new THREE.Color(), c1 = new THREE.Color(0xd8e6f2);
+    const wall = [[3, 0x24406e, 0x6f9bd0], [4, 0x7f9cc4, 0xdcebff], [5, 0x24406e, 0x6f9bd0]].map(([i, a, b]) => ({ m: V.base[i].material, a: new THREE.Color(a), b: new THREE.Color(b) }));
     Wd.on(t => {
       S.idle(t); fin(W, popE(P(.2, 1.0, t))); F.flick(t);
-      PT.walls(.97 + .03 * Math.sin(t * 5)); PT.water(.8, WARM, t); V.water(.85, WARM, t);
-      V.color(c0.set(COLD).lerp(c1, .5 + .5 * Math.sin(t * 3.4)).getHex()); TM.scale.setScalar(1 + .025 * Math.sin(t * 3.4) * sm(P(2, 3, t)));
+      PT.walls(.97 + .03 * Math.sin(t * 5)); PT.water(.72, 1, t); V.water(.78, 1, t);
+      wall.forEach(w => w.m.color.copy(w.a).lerp(w.b, .5 + .5 * Math.sin(t * 3.4))); TM.scale.setScalar(1 + .025 * Math.sin(t * 3.4) * sm(P(2, 3, t)));
       stamp(ck, sk, t, 3.6, W.position.x + TM.position.x - 1.08, PLY + .1);
-      tN.set([0, 1.05, .1], popE(P(5.0, 5.8, t)) * pulse(t));
+      tN.set([0, 1.0, .1], popE(P(5.0, 5.8, t)) * pulse(t));
       const good = sm(P(3.6, 4.4, t));
       S.faces(t, { talk: .85 * talkAmt(t, 71), smile: .3 + .7 * good, look: [.3, .6] }, { talk: .2 * talkAmt(t, 31), smile: .2 + .6 * good, look: [-.5, .6] });
     });
     Wd.mustSee = [{ g: TM, name: 'thermos icon no flame', from: 1.2, to: 14, minW: .14 }, { g: PF, name: 'pot icon over flame', from: 1.2, to: 14, minW: .14 }, { g: F.g, name: 'flame', from: 1.2, to: 14, minW: .05 }];
     finish(Wd, S, tN.gs.concat([ck.g]), [W]);
-    Wd.cam = shots([4.6, 4.7, 4.7], SP, 25, 1.27);
+    Wd.cam = shots([4.6, 4.7, 4.7], SP, 25);
     return Wd;
   }
 
@@ -439,9 +452,9 @@ window.STORY = function (K) {
     const LIFT = 1.3;
     const Wd = kWf(); const S = mkBase(Wd, LIFT, { hs: .8, bx: -1.6, nx: 1.7, sx: -2.0, sy: LIFT + 1.22 });
     const W = wallG(Wd, 2.0, 2.58, .6, 2.2, 1.1), I = sub(W, 0, 0, 0); ghost(I, 0, 0, .1, 2.1, .9);
-    const T = vessel(I, -.48, 0, 'thermos', .85), C = vessel(I, .55, 0, 'cup', .85);
+    const T = vessel(I, -.42, 0, 'thermos', .8), C = vessel(I, .66, 0, 'cup', .8);
     Wd.on(t => {
-      S.idle(t); T.water(.85, WARM, t); C.water(.8, WATER, t + 2); I.scale.setScalar(1 + .04 * Math.sin(t * 2.6));
+      S.idle(t); T.water(.75, 1, t); C.water(.75, 0, t + 2); I.scale.setScalar(1 + .04 * Math.sin(t * 2.6));
       S.faces(t, { talk: .25 * talkAmt(t, 71), smile: 1, look: [.3, 0] }, { talk: .1 * talkAmt(t, 31), smile: .9, look: [-.3, 0] });
     });
     finish(Wd, S, [], [W]); Wd.mustSee = heroSee(S, 20, 1); Wd.ansD = 6.4;
