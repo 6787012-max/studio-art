@@ -119,35 +119,30 @@ window.STORY = function (K) {
 
 
   // ---------------------------------------------------------------- props: heroes = low wide white BOWL (left) + low wide green NUT BOX (right), side by side on the counter
-  const BOWL = 0xf7f7f2, NUT = 0xffc21a, NUTHI = 0xffe58a, SHELL = 0x8a7a68, SHELLD = 0x5c5044, BOX = 0x3f8f4e, BOXD = 0x2b6b39, CREAM = 0xfff4d2, DARK = 0x2b2b33;
+  const BOWL = 0xf7f7f2, NUT = 0xffc21a, NUTHI = 0xffe58a, SHELL = 0x8a7a68, SHELLD = 0x5c5044, BOX = 0x3f9a55, LID = 0xbfe3b4, CREAM = 0xfff4d2, DARK = 0x2b2b33;
   const noShadow = m => { m.g.traverse(o => { o.castShadow = false; }); return m; };
   const pulse = t => 1 + .04 * Math.sin(t * 3), wob = t => .06 * Math.sin(t * 3);
   const heroArc = f => f.g.children[0].children.find(m => m.geometry && m.geometry.type === 'TorusGeometry');
   const word = (g, text, col, w, h, x, y, z) => { const m = texPlane(w, h, drawText(text, col), { cw: 256 }); m.position.set(x, y, z === undefined ? .03 : z); g.add(m); return m; };
-  // almond kernel: rounded end on the left, pointed tip on the right, lengthwise grooves
-  const drop = d => shp(p => { p.moveTo(-.19 - d, 0); p.quadraticCurveTo(-.18 - d, .13 + d, -.03, .12 + d); p.quadraticCurveTo(.11, .1 + d, .23 + d * 1.6, 0); p.quadraticCurveTo(.11, -.1 - d, -.03, -.12 - d); p.quadraticCurveTo(-.18 - d, -.13 - d, -.19 - d, 0); });
-  // broken half shell seen from the side: round bottom, low uneven broken rim, dark hollow under the rim, wrinkles outside
+  // walnut: lumpy round outline, middle seam, wrinkles (light brown). Waste = dark walnut half shell with a rim and a hollow
+  const WAL = 0xdcab68, WALD = 0x96622c, SHWALL = 0x7c481f, SHRIM = 0xb98450, SHIN = 0x43240e;
   const poly = pts => shp(p => { p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.lineTo(pts[0][0], pts[0][1]); });
-  const BOT = Array.from({ length: 13 }, (_, i) => { const a = (180 + i * 15) * PI / 180; return [.2 * Math.cos(a), .03 + .17 * Math.sin(a)]; });
-  const SHP = BOT.concat([[.15, .085], [.11, .055], [.06, .075], [.02, .025], [-.03, .08], [-.09, .06], [-.13, .095]]);
-  const HOL = [[-.17, .035], [-.13, .075], [-.09, .042], [-.03, .06], [.02, .006], [.06, .055], [.11, .037], [.15, .064], [.17, .035], [.09, -.02], [0, -.035], [-.09, -.02]];
-  const shellShape = k => poly(SHP.map(q => [q[0] * k, q[1] * k]));
+  const lumpy = (rx, ry, amp, tip) => poly(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * 2 * PI, r = 1 + amp * Math.cos(9 * a) + (i === 0 ? tip || 0 : (i === 1 || i === 47) ? (tip || 0) * .5 : 0); return [rx * r * Math.cos(a), ry * r * Math.sin(a)]; }));
   // a thin curved groove: width w, bend up (+) or down (-)
   const groove = (w, bend, t) => { const top = Array.from({ length: 9 }, (_, i) => { const u = i / 4 - 1; return [u * w / 2, bend * (1 - u * u) + t / 2]; }); return poly(top.concat(top.slice().reverse().map(q => [q[0], q[1] - t]))); };
-  // one kernel (food) / one broken shell (waste): different colour AND outline
   function kernel(par, z) {
     const g = new THREE.Group(); g.position.z = z || 0; par.add(g);
-    part(g, drop(.022), DARK, 0, 0, 0); part(g, drop(0), NUT, 0, 0, .003);
-    for (const [y, w, bend] of [[.035, .27, .035], [-.005, .29, .006], [-.045, .25, -.03]]) part(g, groove(w, bend, .014), 0xb87a0a, -.005, y, .006);
-    part(g, circ(.022), NUTHI, -.11, .055, .008);
+    part(g, lumpy(.205, .175, .07), DARK, 0, 0, 0); part(g, lumpy(.183, .153, .07), WAL, 0, 0, .003);
+    part(g, groove(.33, .008, .022), WALD, 0, 0, .006);
+    for (const [x, y, b] of [[-.085, .08, .04], [.075, .082, -.035], [-.02, .05, -.03], [-.075, -.075, -.04], [.085, -.078, .035], [.01, -.052, .03]]) part(g, groove(.095, b, .015), WALD, x, y, .007);
     return g;
   }
   function shell(par, z) {
     const g = new THREE.Group(); g.position.z = z || 0; par.add(g);
-    part(g, shellShape(1.12), DARK, 0, 0, 0); const a = part(g, shellShape(1), SHELL, 0, 0, .003);
-    const b = part(g, poly(HOL), SHELLD, 0, 0, .006);
-    part(g, groove(.3, -.05, .014), SHELLD, 0, -.052, .007); part(g, groove(.18, -.028, .013), SHELLD, .005, -.095, .007);
-    g.userData.cols = [[a, SHELL], [b, SHELLD]];
+    part(g, lumpy(.215, .178, .035, .16), DARK, 0, 0, 0); const a = part(g, lumpy(.194, .158, .035, .16), SHWALL, 0, 0, .003);
+    const r = part(g, lumpy(.158, .124, .02, .14), SHRIM, 0, 0, .005), c = part(g, lumpy(.128, .096, .03, .1), SHIN, 0, 0, .007);
+    const m = part(g, rect(.12, .022), SHRIM, -.07, 0, .009);
+    g.userData.cols = [[a, SHWALL], [r, SHRIM], [c, SHIN], [m, SHRIM]];
     return g;
   }
   const dim = (g, on) => (g.userData.cols || []).forEach(([m, c]) => m.material.color.setHex(on ? 0xb9b4ac : c));
@@ -194,28 +189,36 @@ window.STORY = function (K) {
     for (let i = -8; i <= 8; i++) add(box(.014, 6, .004, 0xb3cfda, { ink: false }), [i * .8, 3, -1.898]);
     for (let j = 1; j <= 7; j++) add(box(14, .014, .004, 0xb3cfda, { ink: false }), [0, j * .8, -1.898]);
     add(box(14, .12, 6, 0xcfc6b8), [0, -.06, .5]);
-    add(box(7.6, L, 2.25, 0xf2eee6), [0, L / 2, -.775]);
-    const sign = texPlane(.62, .26, drawTag('שבת', ST.gold), { cw: 360 }); sign.position.set(o.sx === undefined ? -2.4 : o.sx, o.sy === undefined ? 2.3 : o.sy, WZ + .03); sign.userData.box = 'tag shabbat'; Wd.add(sign);
+    add(box(7.6, L, 2.25, 0xf2eee6, { ink: false }), [0, L / 2, -.775]);
+    const sign = texPlane(.74, .31, drawTag('שבת', ST.gold), { cw: 360 }); sign.position.set(o.sx === undefined ? -2.4 : o.sx, o.sy === undefined ? 2.3 : o.sy, WZ + .03); sign.userData.box = 'tag shabbat'; Wd.add(sign);
     // hero 1: low wide white BOWL, a flat gold nut printed above the face
     const BN = new THREE.Group(); BN.position.set(bx, L, HZ0); BN.scale.setScalar(hs * 1.05); Wd.add(BN);
     const bw = new THREE.Group(); bw.scale.z = .55; BN.add(bw);
-    const foot = cyl(.42, .44, .07, 0xc9d6e4); foot.position.set(0, .035, 0); bw.add(foot);
-    const sh = cyl(.7, .47, .66, BOWL); sh.position.set(0, .39, 0); bw.add(sh);
-    const rim = cyl(.73, .73, .05, 0x3b86d8); rim.position.set(0, .73, 0); bw.add(rim);
-    const print = kernel(BN, .42); print.position.set(0, .59, .42); print.scale.setScalar(.7);
-    const ng = new THREE.Group(); BN.add(ng); ghost(ng, 0, .35, .44, .9, .55);
-    const bf = face(Wd, { w: .4, parent: BN, pos: [0, .28, .39], seed: 68 });
-    // hero 2: low wide green NUT BOX (body, lid, base, name plate above the face)
+    // a low wide salad bowl: rounded profile, open top (rim + inside)
+    const prof = [[0, .045], [.3, .05], [.5, .1], [.64, .19], [.73, .31], [.79, .45], [.81, .53]].map(p => new THREE.Vector2(p[0], p[1]));
+    const foot = cyl(.34, .38, .07, 0xc9d6e4); foot.position.set(0, .035, 0); bw.add(foot);
+    const skin = cyl(.1, .1, .1, BOWL).material.clone(); skin.side = THREE.DoubleSide;
+    const shellM = new THREE.Mesh(new THREE.LatheGeometry(prof, 36), skin); bw.add(shellM);
+    const ink = new THREE.Mesh(shellM.geometry, new THREE.MeshBasicMaterial({ color: DARK, side: THREE.BackSide })); ink.scale.set(1.03, 1.0, 1.03); bw.add(ink);
+    const rim = cyl(.84, .84, .05, 0x3b86d8); rim.position.set(0, .545, 0); bw.add(rim);
+    const inside = cyl(.76, .76, .012, 0xe7eef2); inside.position.set(0, .574, 0); bw.add(inside);
+    const print = kernel(BN, .452); print.position.set(0, .445, .452); print.scale.setScalar(.48);
+    const ng = new THREE.Group(); BN.add(ng); ghost(ng, 0, .3, .47, .9, .4);
+    const bf = face(Wd, { w: .36, parent: BN, pos: [0, .22, .43], seed: 68 });
+    // hero 2: a lunch box of nuts: rounded body, separate lighter lid with a seam, two clasps, big name plate
     const NB = new THREE.Group(); NB.position.set(nx, L, HZ0); NB.scale.setScalar(hs); Wd.add(NB);
-    const body = box(1.36, .7, .5, BOX); body.position.y = .41; NB.add(body);
-    const lid = box(1.54, .1, .6, BOXD); lid.position.y = .8; NB.add(lid);
-    const base = box(1.4, .08, .53, BOXD); base.position.y = .04; NB.add(base);
-    for (const x of [-.68, .68]) { const e = cyl(.06, .06, .7, BOXD); e.position.set(x, .41, .23); NB.add(e); }
-    NB.add(box(1.36, .035, .012, NUT, { pos: [0, .745, .254], ink: false }));
-    for (const x of [-.47, .47]) { const k = kernel(NB, .262); k.position.set(x * 1.06, .19, .262); k.scale.setScalar(.55); k.rotation.z = x < 0 ? 1.15 : PI - 1.15; }   // nuts printed on the front
-    part(NB, rr(.72, .22, .06), DARK, 0, .63, .256); part(NB, rr(.68, .18, .05), CREAM, 0, .63, .259); const boxName = word(NB, 'אגוזים', INK, .64, .18, 0, .63, .264);
+    const slab = (w, h, r, d, col, y) => {
+      const sh = new THREE.Shape(), x = -w / 2 + .02, yy = -h / 2 + .02, ww = w - .04, hh = h - .04;
+      sh.moveTo(x + r, yy); sh.lineTo(x + ww - r, yy); sh.quadraticCurveTo(x + ww, yy, x + ww, yy + r); sh.lineTo(x + ww, yy + hh - r); sh.quadraticCurveTo(x + ww, yy + hh, x + ww - r, yy + hh); sh.lineTo(x + r, yy + hh); sh.quadraticCurveTo(x, yy + hh, x, yy + hh - r); sh.lineTo(x, yy + r); sh.quadraticCurveTo(x, yy, x + r, yy);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: d - .04, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2, curveSegments: 8 }); geo.translate(0, 0, -(d - .04) / 2);
+      const m = new THREE.Mesh(geo, cyl(.1, .1, .1, col).material); m.position.y = y; NB.add(m);
+      const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: DARK, side: THREE.BackSide })); o.position.set(0, y, 0); o.scale.set(1 + .035 / w, 1 + .035 / h, 1); NB.add(o);
+    };
+    slab(1.34, .64, .16, .5, BOX, .32); slab(1.46, .2, .09, .56, LID, .745);
+    for (const x of [-.52, .52]) { part(NB, rr(.15, .24, .05), DARK, x, .63, .286); part(NB, rr(.11, .2, .04), 0xf3f6f8, x, .63, .289); }
+    part(NB, rr(.86, .27, .07), DARK, 0, .47, .256); part(NB, rr(.82, .23, .06), CREAM, 0, .47, .259); const boxName = word(NB, 'אגוזים', INK, .8, .25, 0, .47, .264);
     const tg = new THREE.Group(); NB.add(tg); ghost(tg, 0, .35, .29, .95, .5);
-    const nf = face(Wd, { w: .4, parent: NB, pos: [0, .29, .265], seed: 69 });
+    const nf = face(Wd, { w: .36, parent: NB, pos: [0, .19, .265], seed: 69 });
     const a1 = heroArc(bf), a2 = heroArc(nf);
     const S = { sign, BN, NB, ng, tg, bf, nf, boxName };
     S.faces = (t, a, b) => { bf.set(t, a); nf.set(t, b); if (!o.keepMouth) { a1.position.y -= .4 * .075; a2.position.y -= .4 * .075; } };
@@ -234,9 +237,9 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- 0. HOOK 0-14: close-up on the bowl, pull out to both heroes, sign "שבת", the mixture swirls; "?"
   function hook(dur) {
     const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.15, bx: -1.92 });
-    const M = item(Wd, 'mixture', 0, 2.06, 2.36, .78);
+    const M = item(Wd, 'mixture', 0, 2.035, 2.36, .78);
     const ps = MIX.map((m, i) => (m.k ? kernel : shell)(M, .03 + i * .0005));
-    const Q = item(Wd, 'plaque question', 1.6, 2.02, .56, .56); word(Q, '?', INK, .55, .58, 0, 0, .022); part(Q, circ(.29), CREAM, 0, 0, .012);
+    const Q = item(Wd, 'plaque question', 1.66, 2.015, .56, .56); word(Q, '?', INK, .55, .58, 0, 0, .022); part(Q, circ(.29), CREAM, 0, 0, .012);
     Wd.on(t => {
       S.idle(t); S.sign.visible = t >= 3; S.boxName.visible = t >= 3; M.visible = t >= 3; Q.visible = t >= 3.5;
       Q.scale.setScalar(Math.max(.001, popE(P(3.5, 4.3, t)) * (1 + .06 * Math.sin(t * 4))));
@@ -255,38 +258,47 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 1. BEAT 14-28 (bad): the SHELLS leave the food one by one toward "פסולת"; red cross on their far side
   function s1(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -3.05 });
-    const MX = .6, MY = 2.17, M = item(Wd, 'mixture', MX, MY, 2.45, .9);
+    const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -3.0 });
+    const MX = .95, MY = 2.17, M = item(Wd, 'mixture', MX, MY, 2.45, .9);
     const K_ = KS.map((m, i) => { const k = kernel(M, .03 + i * .0005); k.position.x = m.x; k.position.y = m.y; return k; });
     const W = crowd(Wd, 5, shell);
-    const END = [[-1.76, 2.5], [-1.4, 2.5], [-1.04, 2.5], [-1.58, 2.32], [-1.22, 2.32]];
-    const pW = plaqueI(Wd, 'פסולת', -1.4, 1.9, 1.0, .44, 0xcfc4b6, '#4a3c2c'), pF = plaqueI(Wd, 'אוכל', 2.45, MY, .8, .46, 0xffd24a);
+    const END = [[-1.78, 2.5], [-1.46, 2.5], [-1.14, 2.5], [-1.62, 2.32], [-1.3, 2.32]];
+    const pW = plaqueI(Wd, 'פסולת', -1.44, 1.875, 1.0, .44, 0xcfc4b6, '#4a3c2c'), pF = plaqueI(Wd, 'אוכל', 2.75, 1.93, .8, .44, 0xffd24a);
+    pF.position.y = MY + .02; pF.position.x = 2.72;
+    // the arrow points from the mixture to the waste; its dashes run
+    const AR = item(Wd, 'arrow', -.56, 2.45, .52, .24);
+    const head = part(AR, tri(.24, .2), 0xd42a2a, -.06, 0, .012); head.rotation.z = PI / 2;
+    const dash = [0, 1, 2].map(() => part(AR, rr(.08, .08, .02), 0xd42a2a, 0, 0, .01));
     const ck = noShadow(mark3d(Wd, 'cross', .6)), sk = shock(Wd, 0xff7a7a);
     Wd.on(t => {
       S.idle(t);
       K_.forEach((k, i) => { k.rotation.z = KS[i].rz + .15 * Math.sin(t * 2 + i); });
-      W.place(i => { const m = WS[i], p = sm(P(.8 + i * .5, 1.7 + i * .5, t)), sh = P(4.0, 4.4, t) * .035 * Math.sin(t * 13 + i);
-        return [lerp(MX + m.x, END[i][0], p) + sh, lerp(MY + m.y, END[i][1], p), m.rz * (1 - p) + .1 * Math.sin(t * 3 + i)]; });
-      W.g.userData.box = t > 4.0 ? 'shells' : undefined;
+      const u = t < 6.5 ? t : (t - 6.5) % 4.6 + .3;          // the shells are taken out again and again
+      const back = t < 6.5 ? 1 : Math.min(1, u / .6);
+      W.place(i => { const m = WS[i], p = sm(P(.8 + i * .5, 1.7 + i * .5, u)), shake = P(4.0, 4.4, u) * .03 * Math.sin(t * 13 + i);
+        return [lerp(MX + m.x, END[i][0], p) + shake, lerp(MY + m.y, END[i][1], p), m.rz * (1 - p) + .1 * Math.sin(t * 3 + i), back]; });
+      W.g.userData.box = u > 3.8 ? 'shells' : undefined;
+      dash.forEach((d, i) => { d.position.x = .24 - ((t * .35 + i / 3) % 1) * .26; });
+      AR.scale.setScalar(1 + .05 * Math.sin(t * 5));
       pW.scale.setScalar(pulse(t));
-      const cp = [W.box.x - W.box.w / 2 - .3, W.box.y, WZ + .2];
-      ck.set(cp, popE(P(4.0, 4.6, t)) * .7 * pulse(t), wob(t)); sk.set([cp[0], cp[1], cp[2] - .05], P(4.0, 4.7, t), .6);
+      const cp = [AR.position.x, AR.position.y - .41, WZ + .2];
+      ck.set(cp, popE(P(4.0, 4.6, t)) * .7 * pulse(t), wob(t)); sk.set([cp[0], cp[1], cp[2] - .05], P(4.0, 4.7, t), .5);
       const bad = sm(P(3.8, 4.4, t));
       S.faces(t, { talk: .8 * talkAmt(t, 68), smile: .2 - .8 * bad, look: [-.3, .6], surprise: t > 4 && t < 6 ? 1 : 0 }, { talk: .2 * talkAmt(t, 69), smile: .1 - .7 * bad, look: [-.7, .5], surprise: t > 4 && t < 6 ? 1 : 0 });
     });
     Wd.mustSee = [see(M, 'mixture', .5, 14, .24), see(W.g, 'shells moving out', 4.5, 14, .1), see(pW, 'plaque waste', .5, 14, .08)];
-    finish(Wd, S, [ck.g], [M, pW, pF]);
+    finish(Wd, S, [ck.g], [M, pW, pF, AR]);
     Wd.cam = shots([4.6, 4.7, 4.7], 5);
     return Wd;
   }
 
   // ---------------------------------------------------------------- 2. BEAT 28-42 (good): the GOLD KERNELS leave one by one to the right, line up by "אוכל"; tile 1; check
   function s2(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.25, sx: -3.12 });
-    const MX = -.98, MY = 2.17, M = item(Wd, 'mixture', MX, MY, 2.45, .9);
+    const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.25, sx: -3.07 });
+    const MX = -.98, MY = 2.17, M = item(Wd, 'mixture', MX, MY, 2.34, .9);
     const W = crowd(Wd, 5, shell), F = crowd(Wd, 5, kernel);
-    const pF = plaqueI(Wd, 'אוכל', 1.2, 1.91, .9, .44, 0xffd24a);
-    const N = numTile(Wd, '1', -2.48, 2.17);
+    const pF = plaqueI(Wd, 'אוכל', 1.2, 1.885, .9, .44, 0xffd24a);
+    const N = numTile(Wd, '1', -2.4, 2.17);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     Wd.on(t => {
       S.idle(t);
@@ -312,14 +324,17 @@ window.STORY = function (K) {
     const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -2.85 });
     const pH = plaqueI(Wd, 'ביד', 1.55, 1.96, 1.25, .5, 0xffd24a);
     const F = crowd(Wd, 4, kernel);
-    const SV = item(Wd, 'sieve', -1.4, 2.42, 1.55, .5);
-    part(SV, shp(p => { p.moveTo(-.56, .15); p.lineTo(.56, .15); p.lineTo(.4, -.21); p.lineTo(-.4, -.21); p.lineTo(-.56, .15); }), DARK, 0, 0, .008);
-    part(SV, shp(p => { p.moveTo(-.52, .13); p.lineTo(.52, .13); p.lineTo(.38, -.18); p.lineTo(-.38, -.18); p.lineTo(-.52, .13); }), 0xa9adb3, 0, 0, .011);
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 7 - j; i++) part(SV, circ(.032), WALLC, (i - (6 - j) / 2) * .12, .06 - j * .095, .015);
-    part(SV, rr(1.22, .09, .04), DARK, 0, .18, .018); part(SV, rr(1.17, .05, .02), 0xc3c7cc, 0, .18, .021);
-    part(SV, rr(.22, .09, .03), DARK, -.66, .14, .014);
-    const pK = plaqueI(Wd, 'כלי', -1.4, 1.93, .9, .44, 0xd0d0d0, '#4a4a4a');
-    const line = part(pK, rect(1.0, .05), DARK, 0, 0, .04);
+    const SV = item(Wd, 'sieve', -1.4, 2.43, 1.55, .54);
+    const oval = (rx, ry) => shp(p => { p.absellipse(0, 0, rx, ry, 0, 2 * PI, false, 0); });
+    const WOOD = 0xc4884a;
+    part(SV, oval(.645, .205), DARK, 0, -.055, .006); part(SV, rect(1.29, .1), DARK, 0, -.005, .007);
+    part(SV, oval(.62, .185), 0x9a6430, 0, -.055, .008); part(SV, rect(1.24, .1), 0x9a6430, 0, -.005, .009);
+    part(SV, oval(.645, .205), DARK, 0, .045, .01); part(SV, oval(.62, .185), WOOD, 0, .045, .012);
+    part(SV, oval(.54, .145), 0xf6f1e4, 0, .045, .014);
+    for (let i = -6; i <= 6; i++) { const x = i * .078; part(SV, rect(.015, 2 * .145 * Math.sqrt(1 - (x / .54) ** 2)), 0x55606c, x, .045, .016); }
+    for (let j = -2; j <= 2; j++) { const y = j * .052; part(SV, rect(2 * .54 * Math.sqrt(1 - (y / .145) ** 2), .013), 0x55606c, 0, .045 + y, .017); }
+    const pK = plaqueI(Wd, 'כלי', -1.4, 1.905, .9, .44, 0xd0d0d0, '#4a4a4a');
+    const line = part(pK, rect(1.0, .022), DARK, 0, 0, .04);
     const N = numTile(Wd, '2', 0, 2.17);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     Wd.on(t => {
@@ -352,16 +367,18 @@ window.STORY = function (K) {
     const gl = part(B1, rr(1.6, .54, .12), NUT, .25, .19, .002);
     part(B1, rr(1.5, .48, .08), DARK, .25, .19, .008); part(B1, rr(1.44, .42, .06), 0xffd24a, .25, .19, .012);
     word(B1, 'אכילה', INK, .66, .38, .61, .19, .022); word(B1, 'לאלתר', INK, .66, .38, -.11, .19, .022);
-    part(B2, rr(1.2, .48, .08), 0x8a8a8a, -1.75, .19, .008); part(B2, rr(1.14, .42, .06), 0xd6d6d6, -1.75, .19, .012);
-    word(B2, 'לאחר', '#5a5a5a', .52, .38, -1.47, .19, .022); word(B2, 'זמן', '#5a5a5a', .52, .38, -2.03, .19, .022);
+    part(B2, rr(1.1, .48, .08), 0x8a8a8a, -2.0, .19, .008); part(B2, rr(1.04, .42, .06), 0xd6d6d6, -2.0, .19, .012);
+    word(B2, 'לאחר', '#5a5a5a', .48, .36, -1.75, .19, .022); word(B2, 'זמן', '#5a5a5a', .48, .36, -2.25, .19, .022);
+    const mk = new THREE.Group(); BAR.add(mk); part(mk, circ(.115), DARK, 0, 0, .02); part(mk, circ(.085), 0xd42a2a, 0, 0, .023); part(mk, circ(.035), 0xffffff, 0, 0, .026);
     const ks = [0, 1, 2].map(i => kernel(BAR, .04 + i * .0005));
     const N = numTile(Wd, '3', 2.8, 2.2);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     Wd.on(t => {
       S.idle(t);
-      const m = sm(P(1.4, 3.4, t));
+      const u = (t + 3.0) % 4.2, m = sm(P(.3, 2.5, u));
+      mk.position.set(lerp(2.05, .25, m), -.33, 0); mk.scale.setScalar(1 + .15 * Math.sin(t * 6));
       ks.forEach((k, i) => { k.position.x = lerp(1.75 + i * .27, -.02 + i * .27, m); k.position.y = -.19 + .025 * Math.sin(t * 4 + i * 1.7); k.scale.setScalar(.65); k.rotation.z = .2 * Math.sin(t * 2 + i); });
-      gl.visible = t > 3.4; gl.scale.set(1 + .02 * Math.sin(t * 5), 1 + .04 * Math.sin(t * 5), 1);
+      gl.visible = t > 3.4 && u > 2.3; gl.scale.set(1 + .02 * Math.sin(t * 5), 1 + .04 * Math.sin(t * 5), 1);
       N.upd(t, t > 3.4);
       const cp = [X + 1.3, 2.34, WZ + .2];
       ck.set(cp, popE(P(3.6, 4.2, t)) * .65 * pulse(t), wob(t)); sk.set([cp[0], cp[1], cp[2] - .05], P(3.6, 4.3, t), .4);
@@ -418,25 +435,29 @@ window.STORY = function (K) {
   }
   function s6(dur) {
     const Wd = kWf(); const S = mkBase(Wd, LC, { sx: -2.95, sy: 2.45 });
-    const X = -.48, PT = item(Wd, 'path', X, 2.02, 2.95, .6);
+    const X = -.48, PT = item(Wd, 'path', X, 2.02, 2.95, .52);
     const lx = x => x - X;
     const dots = Array.from({ length: 9 }, (_, i) => part(PT, rr(.15, .09, .04), 0x9a9a9a, lx(.9 - i * .21), -.02, .006));
     part(PT, rect(1.1, .06), DARK, lx(-1.4), -.25, .008);                                            // table line
     part(PT, shp(p => { p.moveTo(-.46, .09); p.lineTo(.46, .09); p.quadraticCurveTo(.4, -.28, .2, -.29); p.lineTo(-.2, -.29); p.quadraticCurveTo(-.4, -.28, -.46, .09); }), DARK, lx(-1.4), .06, .01);
     part(PT, shp(p => { p.moveTo(-.42, .065); p.lineTo(.42, .065); p.quadraticCurveTo(.36, -.245, .19, -.255); p.lineTo(-.19, -.255); p.quadraticCurveTo(-.36, -.245, -.42, .065); }), BOWL, lx(-1.4), .06, .013);
     part(PT, rr(.98, .06, .03), 0x3b86d8, lx(-1.4), .155, .016);
-    const ks = [0, 1, 2].map(i => kernel(PT, .03 + i * .0005));
     const M = item(Wd, 'mixture', 1.75, 2.1, 1.4, .8);
-    MIX.forEach((m, i) => { const p = (m.k ? kernel : shell)(M, .03 + i * .0005); p.position.x = m.x * .57; p.position.y = m.y * .9; p.rotation.z = m.rz; p.scale.setScalar(.65); });
-    const C = item(Wd, 'plaque cards', -.3, 2.55, 1.3, .3);
-    const cs = [['א', .45], ['י', 0], ['ל', -.45]].map(([l, x]) => { const c = new THREE.Group(); c.position.x = x; C.add(c); part(c, rr(.34, .3, .05), DARK, 0, 0, .006); part(c, rr(.3, .26, .04), 0xffd24a, 0, 0, .009); word(c, l, INK, .24, .24, 0, 0, .02); return c; });
+    const at = m => [1.75 + m.x * .57, 2.1 + m.y * .9];
+    const GO = [...MIX.filter(m => m.k)].sort((a, b) => a.x - b.x).slice(0, 3);     // these three nuts are the ones that move
+    MIX.filter(m => !GO.includes(m)).forEach((m, i) => { const p = (m.k ? kernel : shell)(M, .03 + i * .0005); p.position.x = m.x * .57; p.position.y = m.y * .9; p.rotation.z = m.rz; p.scale.setScalar(.65); });
+    const ks = GO.map((m, i) => kernel(PT, .03 + i * .0005));
+    const C = item(Wd, 'plaque cards', -.3, 2.515, 1.6, .36);
+    const cs = [['א', .56], ['י', 0], ['ל', -.56]].map(([l, x]) => { const c = new THREE.Group(); c.position.x = x; C.add(c); part(c, rr(.42, .36, .06), DARK, 0, 0, .006); part(c, rr(.37, .31, .05), 0xffd24a, 0, 0, .009); word(c, l, INK, .32, .32, 0, 0, .02); return c; });
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0), tT = pairTag(Wd, 'דרך', 'אכילה');
     Wd.on(t => {
       S.idle(t);
-      ks.forEach((k, i) => { const p = sm(P(.8 + i * .6, 3.0 + i * .6, t)); k.visible = t > .8 + i * .6; k.position.x = lerp(lx(.82), lx(-1.62 + i * .22), p); k.position.y = p < .9 ? .06 : lerp(.06, .2, P(.9, 1, p)) + .015 * Math.sin(t * 4 + i); k.scale.setScalar(.65); });
+      ks.forEach((k, i) => { const p = sm(P(1.0 + i * .7, 3.2 + i * .7, t)), a = at(GO[i]);
+        k.position.x = lerp(lx(a[0]), lx(-1.62 + i * .22), p); k.position.y = lerp(a[1] - 2.02, .06, Math.min(1, p * 2.5)) + (p > .9 ? lerp(0, .1, P(.9, 1, p)) + .012 * Math.sin(t * 4 + i) : 0);
+        k.rotation.z = GO[i].rz * (1 - p); k.scale.setScalar(.65); });
       dots.forEach((d, i) => { d.material.color.setHex(t > 1.0 + i * .28 ? NUT : 0x9a9a9a); d.scale.setScalar(1 + .12 * Math.max(0, Math.sin(t * 5 - i * .8))); });
       cs.forEach((c, i) => { c.scale.setScalar(Math.max(.001, popE(P(.3 + i * .3, 1.0 + i * .3, t)) * (1 + .06 * Math.sin(t * 3 - i)))); });
-      const cp = [-2.45, 1.99, WZ + .2];
+      const cp = [-2.45, 1.965, WZ + .2];
       ck.set(cp, popE(P(3.4, 4.0, t)) * .8 * pulse(t), wob(t)); sk.set([cp[0], cp[1], cp[2] - .05], P(3.4, 4.1, t), .55);
       tT.set([0, 1.4, .1], popE(P(3.8, 4.6, t)) * pulse(t));
       const good = sm(P(3.4, 4.1, t));
