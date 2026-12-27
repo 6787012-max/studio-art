@@ -645,7 +645,7 @@ window.STORY = function (K) {
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
     const W = wallq(Wd, 0, 1.415), door = doorPart(Wd, W.q), heart = heartPart(Wd, W.q);
-    Wd.center = [0, 1.6]; heart.g.position.x = -2.5; door.g.position.x = 0; Wd.ansD = 6.4; Wd.fixed = [W.g];
+    Wd.center = [0, 1.6]; heart.g.position.x = -4.5; door.g.position.x = 4.4; W.g.position.y += 1.8; heart.g.children[0].scale.set(1.3, 1.3, 1); S.gr.g.position.x = 3.1; S.bx.g.position.x = -3.05; Wd.ansD = 6.4; Wd.fixed = [W.g];
     Wd.mustSee = [{ g: heart.g, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
     Wd.on(t => {
       door.set(t, .95 + .05 * Math.sin(t * 2)); heart.set(t, '#d23a4a'); W.g.visible = t > 1.2;
@@ -653,7 +653,7 @@ window.STORY = function (K) {
       S.gr.f.set(t, { smile: .9, talk: 0, look: [-.5, 0] });
       S.bx.f.set(t, { smile: .9, talk: 0, look: [.5, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 27/12: whole answer card in frame, heroes beside it
     return Wd;
   }
 
