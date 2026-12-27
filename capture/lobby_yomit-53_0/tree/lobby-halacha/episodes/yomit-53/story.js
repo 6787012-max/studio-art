@@ -109,6 +109,9 @@ window.STORY = function (K) {
       [0, 1].forEach(j => bx(g, .09, .09, .56, GOLD, [sd * .73, j ? .68 : .04, 0]));
     });
     bx(g, .56, .07, .02, STRAP, [0, .63, .26]);
+    [-.22, .22].forEach(x => bx(g, .07, .15, .09, 0x2a2a34, [x, .82, 0]));          // carry handle: an open loop, two posts and a grip
+    bx(g, .56, .065, .11, 0x2a2a34, [0, .915, 0]);
+    [-.55, .55].forEach(x => { bx(g, .17, .11, .02, GOLD, [x, .5, .268]); bx(g, .07, .045, .024, 0x3a2a14, [x, .5, .272]); });   // buckles
     const f = face(Wd, { w: .42, parent: g, pos: [0, .34, .262], seed });
     return { g, f };
   }
@@ -118,14 +121,15 @@ window.STORY = function (K) {
     const g = mkG(Wd, pos); g.scale.setScalar(sc);
     const BODY = 0xf08a24, TRIM = 0xb85f12;
     bx(g, 1.4, .8, .5, BODY, [0, .4, 0]);
-    bx(g, 1.44, .05, .54, TRIM, [0, .825, 0]);
+    bx(g, 1.47, .045, .545, TRIM, [0, .825, 0]);
     bx(g, 1.44, .05, .54, TRIM, [0, .025, 0]);
-    bx(g, 1.4, .035, .012, TRIM, [0, .68, .256]);
-    bx(g, .3, .13, .02, 0xc9ccd4, [0, .68, .264]);
-    bx(g, .14, .04, .026, 0x6c6f78, [0, .68, .268]);
+    bx(g, 1.46, .17, .53, 0xffbe5c, [0, .725, 0]);                              // the lid
+    bx(g, 1.47, .04, .54, 0x4a3320, [0, .63, 0]);                               // the seam between lid and box
+    bx(g, .24, .12, .03, 0xc9ccd4, [0, .65, .282]);                             // the catch, over the seam
+    bx(g, .11, .045, .036, 0x50535c, [0, .63, .286]);
     const f = face(Wd, { w: .46, parent: g, pos: [0, .38, .262], seed });
     [-.47, .47].forEach(x => disc(g, .17, 0xfff6e0, [x, .34, .258]));
-    breadIcon(g, [-.47, .34, .262], 1.15); appleIcon(g, [.47, .37, .262], 1.05);
+    breadIcon(g, [-.47, .34, .262], 1.15); appleIcon(g, [.47, .32, .262], 1.05);
     return { g, f };
   }
 
@@ -171,10 +175,11 @@ window.STORY = function (K) {
   };
   const appleIcon = (par, p, k) => {
     const g = mkG(par, p); g.scale.set(k, k, 1);
-    const half = (r, c, z) => shape(g, q => { q.moveTo(-r, 0); q.absarc(0, 0, r, Math.PI, 2 * Math.PI, false); q.lineTo(-r, 0); }, c, z);
-    half(.12, 0xc82828, .001); half(.098, 0xfff4cd, .003);
-    [-1, 1].forEach(sd => { const m = face2(g, .012, .034, 0x50300f, [sd * .012, -.035, .006]); m.rotation.z = sd * .5; });   // core seeds, close together (not two dots)
-    face2(g, .014, .05, 0x6a4a20, [0, .025, .006]);             // stem
+    const body = (c, q2, z) => { const m = shape(g, q => { q.moveTo(0, .06); q.bezierCurveTo(.05, .11, .15, .08, .135, -.015); q.bezierCurveTo(.125, -.1, .05, -.135, 0, -.105);
+      q.bezierCurveTo(-.05, -.135, -.125, -.1, -.135, -.015); q.bezierCurveTo(-.15, .08, -.05, .11, 0, .06); }, c, z); m.scale.set(q2, q2, 1); };
+    body(0x7a1414, 1.1, .001); body(0xd62828, 1, .003);
+    face2(g, .022, .085, 0x5a3a14, [.004, .095, .006]).rotation.z = -.2;                                             // stem
+    shape(g, q => { q.moveTo(.012, .1); q.quadraticCurveTo(.05, .17, .115, .13); q.quadraticCurveTo(.07, .08, .012, .1); }, 0x2f8f3a, .008);   // leaf
     return g;
   };
   // the LUNCH-BOX icon (.6 x .36), lid hinged at the back edge, food behind it
@@ -182,14 +187,16 @@ window.STORY = function (K) {
     const g = mkG(par, p); measure(g, .6, .37);
     const glow = rr(g, .72, .47, .12, 0xffd54a, [0, 0, .001]); glow.visible = false;
     rr(g, .6, .28, .06, INK, [0, -.045, .004]); rr(g, .55, .24, .05, C_OR, [0, -.045, .008]);
-    const lid = mkG(g, [0, .1, .02]);
-    rr(lid, .6, .09, .03, INK, [0, .035, 0]); rr(lid, .55, .055, .02, 0xffb04a, [0, .035, .004]);
-    const clasp = face2(g, .12, .07, 0xc9ccd4, [0, .07, .03]);
+    rr(g, .6, .03, .01, INK, [0, .09, .012]);                                   // seam
+    const lid = mkG(g, [-.29, .095, .02]);                                      // pivot = the hinge at the left end of the box's top edge
+    rr(lid, .6, .1, .035, INK, [.29, .048, 0]); rr(lid, .55, .065, .025, 0xffbe5c, [.29, .048, .004]);
+    disc(g, .032, 0x6c6f78, [-.29, .095, .03]);
+    const clasp = face2(g, .11, .08, 0xc9ccd4, [0, .095, .032]);
     const food = mkG(g, [0, -.045, .012]); food.visible = false;
-    breadIcon(food, [-.12, 0, .001], 1); appleIcon(food, [.13, .05, .001], 1);
-    const front = breadIcon(g, [0, -.055, .012], .75);          // the picture on the front of the box; hidden once the food inside shows
+    breadIcon(food, [-.13, .015, .001], 1); appleIcon(food, [.14, 0, .001], .95);
+    const front = mkG(g, [0, -.06, .012]); breadIcon(front, [-.14, 0, 0], .72); appleIcon(front, [.14, -.008, 0], .68);   // the picture on the front
     return { g, set(open, lit, t) {
-      lid.position.y = .1 + .1 * open; lid.rotation.z = .12 * open; clasp.visible = open < .05; front.visible = open < .05; food.visible = open > .05;
+      lid.rotation.z = .46 * open; clasp.visible = open < .05; front.visible = open < .05; food.visible = open > .05;
       glow.visible = lit > .05; glow.scale.setScalar(.95 + .05 * lit + .03 * Math.sin(t * 5)); } };
   }
   // the SEAT: an empty L-shaped bench seen from the side
@@ -214,13 +221,14 @@ window.STORY = function (K) {
     face2(g, 1.76, .5, C_HOLD, [0, -.39, .022]);
     const hold = mkG(g, [0, -.39, 0]); measure(hold, 1.76, .5).position.z = .03;
     const inside = face2(hold, 1.64, .4, C_WARM, [0, 0, .024]);
-    const door = mkG(hold, [0, .2, .05]);                        // hangs from the hold's upper edge and slides down
-    const leaf = face2(door, 1.66, .4, 0x7b8088, [0, -.2, 0]); face2(door, .3, .06, INK, [0, -.32, .004]);
+    const door = mkG(hold, [0, .2, .12]);
+    const trap = (w0, w1, h, col, z, y0) => shape(door, q => { q.moveTo(-w0 / 2, y0); q.lineTo(w0 / 2, y0); q.lineTo(w1 / 2, h); q.lineTo(-w1 / 2, h); q.lineTo(-w0 / 2, y0); }, col, z);
+    trap(1.74, 1.94, .22, INK, 0, -.005); const leaf = trap(1.66, 1.84, .2, 0x7b8088, .003, .008); face2(door, .34, .045, INK, [0, .155, .006]);
     door.visible = false;
     const wheels = [-1.14, 1.14].map(x => { const w = mkG(g, [x, -.56, .06]); disc(w, .19, 0x26262c, [0, 0, 0]); disc(w, .08, 0xc9ccd4, [0, 0, .004]); face2(w, .3, .035, 0xc9ccd4, [0, 0, .008]); face2(w, .035, .3, 0xc9ccd4, [0, 0, .008]); return w; });
     return { g, hold, inside, wins,
       drive(t, k) { wheels.forEach(w => w.rotation.z = t * 3 * k); g.rotation.z = .012 * k * Math.sin(t * 5); },
-      shut(k) { door.visible = k > .02; door.scale.y = Math.max(.001, k); },
+      hatch(k) { door.visible = true; const v = lerp(1, -2, k); door.scale.y = Math.abs(v) < .02 ? .02 : v; },
       glow(k, col, t) { inside.material.color.copy(lerpC(C_WARM, col, k * (.75 + .25 * Math.sin(t * 4)))); leaf.material.color.copy(lerpC(0x7b8088, col, k * .7 * (.75 + .25 * Math.sin(t * 4)))); } };
   }
   // the BED (2.3 x .9): empty, a low mattress, a pillow block at the head, two short legs, a plain flat blanket
@@ -356,7 +364,7 @@ window.STORY = function (K) {
       h1.set(pop(t, .9), t); h2.set(pop(t, .9), t);
       const a = sm(P(2.2, 2.8, t)) * (1 - sm(P(7.2, 7.8, t))), c = sm(P(7.6, 8.2, t));
       R.lit(a, t); Lf.lit(c, t);
-      r1.set(pop(t, 2.2), t, a * .5); l1.set(pop(t, 3.6), t, c * .5); l2.set(pop(t, 4.3), t, c * .5);
+      r1.set(pop(t, 2.2), t); l1.set(pop(t, 3.6), t); l2.set(pop(t, 4.3), t);
       sway(Y, t, .7);
       eyes(Y, t, { smile: .1, look: [-.7, .4], talk: talk(t, 2, 7, .6, 131) }, { smile: .1, look: [.7, .4], talk: talk(t, 7.6, 13, .55, 132) });
     });
@@ -380,7 +388,7 @@ window.STORY = function (K) {
     const CK = check(Wd);
     Wd.on(t => {
       grow(bed, pop(t, .4)); grow(st, pop(t, .9));
-      judge(Wd, CK, st, -.92, .32, popE(P(3.8, 4.5, t)), t);
+      judge(Wd, CK, st, -.92, .37, popE(P(3.8, 4.5, t)), t);
       p1.set(pop(t, 1.0), t); p2.set(pop(t, 1.5), t, sm(P(3.2, 4.0, t)));
       const d = sm(P(2.0, 2.8, t)); grow(ne, popE(P(2.0, 2.6, t)), 1 + .06 * Math.sin(t * 3)); ne.position.y = 1.1 + .6 * (1 - d);
       const u = sm(P(3.0, 7.0, t)); mist.g.position.x = lerp(.95, .15, u); mist.set(sm(P(1.6, 2.4, t)) * (1 - sm(P(5.0, 7.0, t))), t);
@@ -401,11 +409,14 @@ window.STORY = function (K) {
     const out = wallG(Wd, 'plaque box', 0, 0), ic = boxIcon(out, [0, 0, .002]);
     const tg = plaque(Wd, 'tag noissur', -2.38, 1.93, [['אין', .46], ['איסור', .72]], 0x2f7a46);
     const CK = check(Wd);
+    const path = mkG(Wd, [0, 1.0 - .39 * .7, WZ + .12]); [-.22, -.02, .18, .38].forEach(x => { disc(path, .066, INK, [x, 0, 0]); disc(path, .043, 0xffffff, [x, 0, .003]); });
     Wd.on(t => {
       grow(bus, pop(t, .3), .7); b.drive(t, .25); pl.set(pop(t, .9), t, .6);
-      const u = sm(P(1.8, 4.2, t));
-      out.visible = t > .9; out.position.set(lerp(-.6, 1.12, u), lerp(1.02 - .39 * .7, 1.0, u) + .012 * Math.sin(t * 3), WZ + .08); out.scale.setScalar(lerp(.7, 2.0, u));
-      judge(Wd, CK, out, 0, .42, popE(P(3.8, 4.5, t)), t);
+      const u = sm(P(1.6, 3.0, t)), v = sm(P(3.0, 4.2, t)), hy = 1.0 - .39 * .7;
+      b.hatch(0);
+      out.visible = t > .9; out.position.set(lerp(lerp(-.6, .72, u), 1.12, v), lerp(hy, 1.0, v) + .012 * Math.sin(t * 3) * v, WZ + .14); out.scale.setScalar(lerp(.7, 2.0, v));
+      path.visible = t > 1.2; path.children.forEach((d, i) => d.scale.setScalar(1 + .22 * Math.max(0, Math.sin(t * 6 - i))));
+      judge(Wd, CK, out, -.2, .52, popE(P(3.8, 4.5, t)), t);
       ic.set(sm(P(4.2, 5.2, t)), sm(P(2.6, 3.4, t)), t);
       tg.set(pop(t, 4.4), t, .3);
       const hop = Math.abs(Math.sin(t * 4)) * .1 * (t > 4.6 && t < 8 ? 1 : 0); Y.lb.g.position.y = hop;
@@ -419,18 +430,18 @@ window.STORY = function (K) {
   // ================================================================ BEAT 6 (14, good): the box slides in along a short dotted path; the door closes; the hold glows green
   function s6(dur) {
     const Wd = mkWorld({}); const Y = room(Wd);
-    const bus = wallG(Wd, 'plaque bus', -.08, BY), b = makeBus(bus, [0, 0, .002]);
-    const dots = [1.5, 1.33, 1.16, .99].map(x => disc(b.g, .04, INK, [x, -.39, .07]));
+    const bus = wallG(Wd, 'plaque bus', .1, BY), b = makeBus(bus, [0, 0, .002]);
+    const dots = [1.28, 1.12, .96, .8].map(x => { const d = mkG(b.g, [x, -.39, .2]); disc(d, .066, INK, [0, 0, 0]); disc(d, .043, 0xffffff, [0, 0, .003]); return d; });
     const ic = boxIcon(b.hold, [0, 0, .035]);
     const tg = plaque(Wd, 'tag lechat', 2.4, 1.96, [['אף', .4], ['לכתחילה', .86]], 0x2f7a46);
     const CK = check(Wd);
     Wd.on(t => {
-      grow(bus, pop(t, .3));
+      grow(bus, pop(t, .3), .94);
       const u = sm(P(1.8, 4.2, t));
-      ic.g.visible = t > .9 && t < 5.4; ic.g.position.set(lerp(1.62, 0, u), 0, lerp(.08, .035, sm(P(3.6, 4.2, t)))); ic.set(0, sm(P(1.2, 1.8, t)), t);
+      ic.g.visible = t > .9 && t < 5.4; ic.g.position.set(lerp(1.48, 0, u), 0, lerp(.08, .035, sm(P(3.6, 4.2, t)))); ic.set(0, sm(P(1.2, 1.8, t)), t);
       dots.forEach((d, i) => { d.visible = t > 1.0 && t < 4.6; d.scale.setScalar(1 + .25 * Math.max(0, Math.sin(t * 6 + i))); });
-      b.shut(sm(P(4.3, 5.3, t))); b.glow(sm(P(5.2, 5.9, t)), C_GLOW, t);
-      judge(Wd, CK, b.g, -1.74, .42, popE(P(5.3, 5.9, t)), t);
+      b.hatch(sm(P(4.3, 5.3, t))); b.glow(sm(P(5.2, 5.9, t)), C_GLOW, t);
+      judge(Wd, CK, b.g, -1.74, -.39, popE(P(5.3, 5.9, t)), t);
       tg.set(pop(t, 4.6), t, .3);
       sway(Y, t, .7);
       eyes(Y, t, { smile: 1, look: [-.7, .4], talk: talk(t, 1.5, 7, .6, 161) }, { smile: 1, look: [.7, .4], talk: talk(t, 7.5, 13, .55, 162) });
@@ -443,7 +454,7 @@ window.STORY = function (K) {
   function answer(dur) {
     const Wd = mkWorld({}); const Y = room(Wd, { fy: .95, hx: 2.1 });
     const bus = wallG(Wd, 'plaque bus', 2.1, 2.45), b = makeBus(bus, [0, 0, .002]);
-    b.shut(1);
+    b.hatch(1);
     Wd.on(t => {
       bus.scale.setScalar(.52); bus.rotation.z = .02 * Math.sin(t * 1.3); b.glow(1, C_GLOW, t);
       sway(Y, t, 1.6);
