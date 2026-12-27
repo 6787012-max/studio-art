@@ -226,10 +226,11 @@ window.STORY = function (K) {
     return S;
   }
   // camera: three shots (wide truck, medium push, close insert)
-  const shots = (d, sd) => { const ty = 1.3; return cuts([
-    [d[0], HH(punch(truck([-.1, ty, -.3], { dur: d[0], dist0: 5.3, dist1: 5.15, h0: .6, h1: .5, a0: -5, a1: 4, fov0: 42, fov1: 42 }), [2.5]), sd)],
-    [d[1], HH(pushIn([.06, ty, -.3], { dur: d[1], dist0: 5.15, dist1: 4.95, h0: .65, h1: .55, a0: 5, a1: -3, fov0: 42, fov1: 42 }), sd + 1)],
-    [d[2], HH(insert([-.1, ty, -.3], { dur: d[2], dist0: 5.05, dist1: 4.95, h0: .4, h1: .3, a0: -4, a1: 3, fov0: 40, fov1: 40 }), sd + 2)]
+  // lift > 0: the camera looks a little lower (same position), so the heroes' faces stay above a TWO-line caption (its top is NDC -0.40)
+  const shots = (d, sd, lift) => { const L = lift || 0, ty = 1.3 - L; return cuts([
+    [d[0], HH(punch(truck([-.1, ty, -.3], { dur: d[0], dist0: 5.3, dist1: 5.15, h0: .6 + L, h1: .5 + L, a0: -5, a1: 4, fov0: 42, fov1: 42 }), [2.5]), sd)],
+    [d[1], HH(pushIn([.06, ty, -.3], { dur: d[1], dist0: 5.15, dist1: 4.95, h0: .65 + L, h1: .55 + L, a0: 5, a1: -3, fov0: 42, fov1: 42 }), sd + 1)],
+    [d[2], HH(insert([-.1, ty, -.3], { dur: d[2], dist0: 5.05, dist1: 4.95, h0: .4 + L, h1: .3 + L, a0: -4, a1: 3, fov0: 40, fov1: 40 }), sd + 2)]
   ]); };
   const finish = (Wd, S, occ, fixed) => { Wd.heroes = [S.BN, S.NB]; Wd.center = [0, 0]; Wd.occ = occ; Wd.fixed = [S.sign].concat(fixed); };
   const see = (g, name, from, to, minW) => ({ g, name, from, to, minW });
@@ -294,28 +295,28 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 2. BEAT 28-42 (good): the GOLD KERNELS leave one by one to the right, line up by "אוכל"; tile 1; check
   function s2(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.25, sx: -3.07 });
-    const MX = -.98, MY = 2.17, M = item(Wd, 'mixture', MX, MY, 2.34, .9);
+    const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.11, sx: -3.07 });
+    const MX = -.98, MY = 2.17, M = item(Wd, 'mixture', MX, MY, 2.28, .6);   // the waste plaque stands under the mixture
     const W = crowd(Wd, 5, shell), F = crowd(Wd, 5, kernel);
-    const pF = plaqueI(Wd, 'אוכל', 1.2, 1.885, .9, .44, 0xffd24a);
-    const N = numTile(Wd, '1', -2.4, 2.17);
+    const pW = plaqueI(Wd, 'פסולת', MX, 1.65, 1.0, .44, 0xcfc4b6, '#4a3c2c');
+    const pF = plaqueI(Wd, 'אוכל', .78, 1.71, .9, .44, 0xffd24a);
+    const N = numTile(Wd, '1', -2.4, 2.03);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
     Wd.on(t => {
       S.idle(t);
-      W.place(i => { const m = WS[i]; return [MX + m.x, MY + m.y, m.rz + .12 * Math.sin(t * 2 + i)]; });
-      W.ps.forEach(p => dim(p, t > 4.0));
+      W.place(i => { const m = WS[i]; return [MX + m.x, MY + m.y * .65, m.rz + .12 * Math.sin(t * 2 + i)]; });   // the shells stay, in their own colours
       F.place(i => { const m = KS[i], p = sm(P(.8 + i * .5, 1.7 + i * .5, t));
-        return [lerp(MX + m.x, .46 + i * .37, p), lerp(MY + m.y, 2.35, p) + .04 * Math.sin(t * 3 + i) * p, m.rz * (1 - p)]; });
+        return [lerp(MX + m.x, .46 + i * .37, p), lerp(MY + m.y * .65, 2.17, p) + .04 * Math.sin(t * 3 + i) * p, m.rz * (1 - p)]; });
       F.g.userData.box = t > 4.2 ? 'kernels' : undefined;
       N.upd(t, t > 4.2); pF.scale.setScalar(pulse(t));
-      const cp = [F.box.x + F.box.w / 2 + .42, F.box.y, WZ + .2];
+      const cp = [F.box.x + F.box.w / 2 + .42, F.box.y - .09, WZ + .2];
       ck.set(cp, popE(P(3.9, 4.5, t)) * .72 * pulse(t), wob(t)); sk.set([cp[0], cp[1], cp[2] - .05], P(3.9, 4.6, t), .6);
       const good = sm(P(3.9, 4.6, t));
       S.faces(t, { talk: .3 * talkAmt(t, 68), smile: .2 + .8 * good, look: [.5, .5] }, { talk: .8 * talkAmt(t, 69), smile: .2 + .8 * good, look: [-.1, .6] });
     });
-    Wd.mustSee = [see(F.g, 'kernels', 4.5, 14, .16), see(W.g, 'shells stay', .5, 14, .16), see(pF, 'plaque food', .5, 14, .07)];
-    finish(Wd, S, [ck.g], [M, pF, N.g]);
-    Wd.cam = shots([4.6, 4.7, 4.7], 9);
+    Wd.mustSee = [see(F.g, 'kernels', 4.5, 14, .16), see(W.g, 'shells stay', .5, 14, .16), see(pF, 'plaque food', .5, 14, .07), see(pW, 'plaque waste', .5, 14, .07)];
+    finish(Wd, S, [ck.g], [M, pF, pW, N.g]);
+    Wd.cam = shots([4.6, 4.7, 4.7], 9, .17);   // two-line caption
     return Wd;
   }
 
@@ -357,19 +358,19 @@ window.STORY = function (K) {
 
   // ---------------------------------------------------------------- 4. BEAT 56-72 (good, 16 s): time strip right to left: "ברירה" -> "אכילה לאלתר" (gold); "לאחר זמן" far left, dim
   function s4(dur) {
-    const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.25, sx: -3.05 });
-    const X = -.1, SP_ = item(Wd, 'strip', X, 2.15, 5.1, .9);
+    const Wd = kWf(); const S = mkBase(Wd, LC, { sy: 2.13, sx: -3.08 });
+    const X = -.1, SP_ = item(Wd, 'strip', X, 2.075, 5.1, .82);
     const sub = () => { const g = new THREE.Group(); SP_.add(g); return g; };
     const BAR = sub(), B0 = sub(), B1 = sub(), B2 = sub();
     part(BAR, rect(4.7, .12), DARK, .12, -.33, .004); part(BAR, rect(4.68, .08), 0x6fb4e8, .12, -.33, .007);
-    const hd = part(BAR, tri(.3, .22), DARK, -2.2, -.33, .01); hd.rotation.z = PI / 2;
+    const hd = part(BAR, tri(.2, .22), DARK, -2.2, -.33, .01); hd.rotation.z = PI / 2;
     plq(B0, 'ברירה', 2.05, .19, .9, .48);
-    const gl = part(B1, rr(1.6, .54, .12), NUT, .25, .19, .002);
+    const gl = part(B1, rr(1.6, .5, .12), NUT, .25, .19, .002);
     part(B1, rr(1.5, .48, .08), DARK, .25, .19, .008); part(B1, rr(1.44, .42, .06), 0xffd24a, .25, .19, .012);
     word(B1, 'אכילה', INK, .66, .38, .61, .19, .022); word(B1, 'לאלתר', INK, .66, .38, -.11, .19, .022);
     part(B2, rr(1.1, .48, .08), 0x8a8a8a, -2.0, .19, .008); part(B2, rr(1.04, .42, .06), 0xd6d6d6, -2.0, .19, .012);
     word(B2, 'לאחר', '#5a5a5a', .48, .36, -1.75, .19, .022); word(B2, 'זמן', '#5a5a5a', .48, .36, -2.25, .19, .022);
-    const mk = new THREE.Group(); BAR.add(mk); part(mk, circ(.115), DARK, 0, 0, .02); part(mk, circ(.085), 0xd42a2a, 0, 0, .023); part(mk, circ(.035), 0xffffff, 0, 0, .026);
+    const mk = new THREE.Group(); BAR.add(mk); part(mk, circ(.09), DARK, 0, 0, .02); part(mk, circ(.066), 0xd42a2a, 0, 0, .023); part(mk, circ(.028), 0xffffff, 0, 0, .026);
     const ks = [0, 1, 2].map(i => kernel(BAR, .04 + i * .0005));
     const N = numTile(Wd, '3', 2.8, 2.2);
     const ck = noShadow(mark3d(Wd, 'check', .6)), sk = shock(Wd, 0x8fe0a0);
@@ -380,14 +381,14 @@ window.STORY = function (K) {
       ks.forEach((k, i) => { k.position.x = lerp(1.75 + i * .27, -.02 + i * .27, m); k.position.y = -.19 + .025 * Math.sin(t * 4 + i * 1.7); k.scale.setScalar(.65); k.rotation.z = .2 * Math.sin(t * 2 + i); });
       gl.visible = t > 3.4 && u > 2.3; gl.scale.set(1 + .02 * Math.sin(t * 5), 1 + .04 * Math.sin(t * 5), 1);
       N.upd(t, t > 3.4);
-      const cp = [X + 1.3, 2.34, WZ + .2];
+      const cp = [X + 1.3, 2.19, WZ + .2];
       ck.set(cp, popE(P(3.6, 4.2, t)) * .65 * pulse(t), wob(t)); sk.set([cp[0], cp[1], cp[2] - .05], P(3.6, 4.3, t), .4);
       const good = sm(P(3.6, 4.3, t));
       S.faces(t, { talk: .8 * talkAmt(t, 68), smile: .2 + .8 * good, look: [t < 2 ? .7 : .3, .5] }, { talk: .2 * talkAmt(t, 69), smile: .1 + .8 * good, look: [-.4, .5] });
     });
     Wd.mustSee = [see(SP_, 'time strip', .5, 16, .3)];
     finish(Wd, S, [ck.g], [SP_, N.g]);
-    Wd.cam = shots([5.0, 5.5, 5.5], 17);
+    Wd.cam = shots([5.0, 5.5, 5.5], 17, .17);   // two-line caption
     return Wd;
   }
 
@@ -472,15 +473,15 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- ANSWER 100-120: both heroes smiling, the three cards small on the wall; no cross
   function answerBg(dur) {
     const LIFT = 1.25;
-    const Wd = kWf(); const S = mkBase(Wd, LIFT, { keepMouth: true, hs: .8, bx: -1.75, nx: 1.75, sx: -1.8, sy: LIFT + 1.45 });
-    const C = mkCards(Wd, 1.85, 2.73); C.g.scale.setScalar(.55);
+    const Wd = kWf(); const S = mkBase(Wd, LIFT, { keepMouth: true, hs: .8, bx: -2.9, nx: 2.9, sx: -3.6, sy: 3.4 });
+    const C = mkCards(Wd, 3.25, 3.4); C.g.scale.setScalar(.46);
     Wd.on(t => {
       S.idle(t);
       C.cs.forEach((c, i) => { c.scale.setScalar(1 + .04 * Math.max(0, Math.sin(t * 2.2 - i * 2.1))); c.rotation.z = .02 * Math.sin(t * 2 + i); });
       S.faces(t, { talk: .25 * talkAmt(t, 68), smile: 1, look: [.3, 0] }, { talk: .1 * talkAmt(t, 69), smile: .8, look: [-.3, 0] });
     });
     finish(Wd, S, [], [C.g]); Wd.mustSee = [see(S.ng, 'bowl', 1, 20, .05), see(S.tg, 'nut box', 1, 20, .05)]; Wd.ansD = 6.4;
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.6, dist1: 5.3, h0: .3, h1: .5, a0: 8, a1: -6, fov0: 42, fov1: 42, ease: 'out' }), 28)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.78, -1.2], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 27/12: whole answer card in frame, heroes beside it
     return Wd;
   }
 
