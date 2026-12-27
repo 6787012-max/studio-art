@@ -135,7 +135,6 @@ window.STORY = function (K) {
     const g = new THREE.Group(); g.position.set(x, TOP + .425, HZ); Wd.add(g);
     g.add(box(1.3, .85, .55, BOXRED));
     const em = new THREE.Mesh(new THREE.ExtrudeGeometry(heartShape(.36), { depth: .012, bevelEnabled: false }), matOf(EMBLEM)); em.position.set(0, .24, .278); g.add(em);
-    const slot = box(.18, .035, .012, DARK); slot.position.set(0, .25, .3); g.add(slot);
     const f = face(Wd, { w: .68, parent: g, pos: [0, -.13, .29], seed });
     return { g, f, set(s) { g.scale.setScalar(Math.max(.001, s)); } };
   }
@@ -254,7 +253,17 @@ window.STORY = function (K) {
   }
   function plate(Wd, g, w, h, x, y) {
     const m = board(Wd, w, h, [x || 0, y || 0, -2.835 - g.position.z], '#f6e7c6', false, g);
-    g.children.splice(g.children.indexOf(m), 1); g.children.unshift(m);
+    g.children.splice(g.children.indexOf(m), 1); g.children.unshift(m); m.castShadow = false; m.receiveShadow = true;
+  }
+  function zz(w, h, th, mat) {
+    const g = new THREE.Group(), n = 4, segs = [];
+    for (let i = 0; i < n; i++) {
+      const x0 = -w / 2 + w * i / n, x1 = -w / 2 + w * (i + 1) / n, y0 = i % 2 ? h / 2 : -h / 2, y1 = -y0;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + th * .6, th, .008), mat);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, i * .0008); m.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(m); segs.push(m);
+    }
+    g.userData.setP = pr => { g.visible = pr > .02; segs.forEach((m, i) => { m.visible = pr * n > i + .05; }); };
+    return g;
   }
   // a small flat speech-bubble icon: calm light lines, or a dark zig-zag
   function bubIcon(Wd, name, x, y, k, col, parent) {
@@ -262,7 +271,7 @@ window.STORY = function (K) {
     b.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push([o.material, o.material.color.clone()]); } });
     delete b.userData.box;
     const lines = [.2, .06, -.06].map((yy, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry((i === 2 ? .46 : .68) * k, .055 * k, .01), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(0, (yy + .06) * k, .06); g.add(m); return m; });
-    const z = zig(.76 * k, .42 * k, .14, 5, 2); z.position.set(0, .12 * k, .075); g.add(z);
+    const z = zz(.74 * k, .34 * k, .065 * k, new THREE.MeshBasicMaterial({ color: 0x1a1a22 })); z.position.set(0, .12 * k, .075); g.add(z); z.userData.setP(0);
     return { g, set(t, dark, dim) {
       const d = clamp01(dim || 0);
       mats.forEach(([m, c]) => m.color.copy(c).lerp(WALLC, d * .6));
@@ -278,12 +287,13 @@ window.STORY = function (K) {
     const em = heartPlane(.36, .3); em.userData.set(0, '#ffdede'); em.position.set(0, 0, .032); g.add(em);
     return g;
   }
-  // a flat low table: rounded rectangle top
+  // a low table in side profile: thick top with a lighter edge and two legs
   function tableIcon(Wd, x, y, w, parent) {
-    const g = item(Wd, 'table icon', x, y, parent), h = .24, r = .1, s = new THREE.Shape(), a = w / 2, b = h / 2;
-    s.moveTo(-a + r, b); s.lineTo(a - r, b); s.quadraticCurveTo(a, b, a, b - r); s.lineTo(a, -b + r); s.quadraticCurveTo(a, -b, a - r, -b);
-    s.lineTo(-a + r, -b); s.quadraticCurveTo(-a, -b, -a, -b + r); s.lineTo(-a, b - r); s.quadraticCurveTo(-a, b, -a + r, b);
-    extr(s, .03, 0x9a6a3a, 0, g); return g;
+    const g = item(Wd, 'table icon', x, y, parent);
+    const top = box(w, .12, .06, 0x9a6a3a); top.position.y = .05; g.add(top);
+    const edge = box(w - .08, .03, .01, 0xc08a52); edge.position.set(0, .085, .045); g.add(edge);
+    for (const sx of [-1, 1]) { const l = box(.08, .24, .05, 0x7a4e28); l.position.set(sx * (w / 2 - .12), -.13, 0); g.add(l); }
+    return g;
   }
   // KEY DIAGRAM: four bubbles of soft colours in a wide half ring around a flat table, one small heart-box icon among them
   const SOFTS = [0xa9c8ee, 0xbfe0b0, 0xf2d49a, 0xd9c0ea];
@@ -312,12 +322,23 @@ window.STORY = function (K) {
     const g = item(Wd, name, x, y, parent), p = plaque(w, .44, text, col, fg || '#ffffff'); delete p.userData.box; g.add(p);
     return { g, p };
   }
-  function strike(g, w) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .045, .01), new THREE.MeshBasicMaterial({ color: 0x1a1a22 })); m.position.set(0, 0, .09); g.add(m); return m; }
+  function strike(g, w) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .016, .01), new THREE.MeshBasicMaterial({ color: 0x1a1a22 })); m.position.set(0, 0, .09); g.add(m); return m; }
   function doorAt(Wd, x, y, open, sealed) {   // sealed = full closed panel with the word on it
     const g = item(Wd, 'door', x, y), d = doorIcon(g, open);
     g.children[0].userData.box = undefined;
     if (sealed) { const p = plaque(.8, .44, 'סגור', 0x8e4a4a, '#ffffff'); delete p.userData.box; p.position.set(0, -.04, .17); g.add(p); }
     return { g, set: d.set };
+  }
+  function closedDoor(Wd, x, y) {
+    const g = item(Wd, 'door', x, y), W = .74, H = 1.08;
+    const slab = (w, h, px, py, z, col, dp) => { const m = box(w, h, dp || .02, col); m.position.set(px, py, z); g.add(m); return m; };
+    slab(W - .14, H - .08, 0, -.04, .03, 0x9c3f28);
+    for (const sx of [-1, 1]) slab(.09, H, sx * (W - .09) / 2, 0, .06, 0x4a2712, .08);
+    slab(W + .04, .1, 0, H / 2 - .05, .07, 0x4a2712, .09);
+    slab(.44, .36, 0, .24, .048, 0x5e2014); slab(.44, .36, 0, -.3, .048, 0x5e2014); slab(.34, .26, 0, -.3, .06, 0xb0523a);
+    slab(.07, .15, .22, -.05, .075, 0xb07c14); slab(.17, .055, .17, -.03, .095, 0xe0a92a);
+    const p = plaque(.6, .44, 'סגור', 0x8e4a4a, '#ffffff'); delete p.userData.box; p.position.set(0, .22, .14); g.add(p);
+    return { g };
   }
   // flat sound arcs with small zig-zags travelling leftward from x0 to x1, fading at the end
   function waves(Wd, x0, x1, y) {
@@ -326,13 +347,13 @@ window.STORY = function (K) {
       const w = new THREE.Group(); g.add(w);
       const mat = new THREE.MeshBasicMaterial({ color: 0x3a4460, transparent: true });
       const r = new THREE.Mesh(new THREE.RingGeometry(.19, .25, 24, 1, PI - .8, 1.6), mat); r.position.x = .2; w.add(r);
-      const z = zig(.2, .18, .16, 6, 1); z.position.set(.14, 0, .02); z.userData.setP(1); w.add(z);
-      list.push({ w, mat, z });
+      const zm = new THREE.MeshBasicMaterial({ color: 0x1a1a22, transparent: true }), z = zz(.2, .14, .03, zm); z.position.set(.14, 0, .02); w.add(z);
+      list.push({ w, mat, zm });
     }
     return { g, set(t, go) {
       g.visible = go > .01;
       list.forEach((o, i) => { const u = (t * .4 + i / 3) % 1, a = (1 - sm(P(.7, 1, u))) * sm(P(0, .15, u)) * clamp01(go);
-        o.w.position.x = mix(x0 - x1, 0, u); o.mat.opacity = a; o.z.material.opacity = a; o.w.visible = a > .12; });
+        o.w.position.x = mix(x0 - x1, 0, u); o.mat.opacity = a; o.zm.opacity = a; o.w.visible = a > .12; });
     } };
   }
   // one tag group: a single group, one text plane per word, first word on the right (a single word = one plate)
@@ -397,7 +418,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 1 (14): calm lines, then one after another dark zig-zags; the heart-box trembles; grey "אסור"
   function beat1(dur) {
     const [Wd, S] = start(), R = ring(Wd);
-    const no = sign(Wd, 'plaque asur', .6, 1.5, .85, 'אסור', 0x7a7a84);
+    const no = sign(Wd, 'plaque asur', .68, 1.43, .85, 'אסור', 0x7a7a84);
     const tags = tagOne(Wd, ['דברים', 'אסורים'], TAG_NEU);
     Wd.mustSee = [{ g: R.g, name: 'group diagram', from: .8, to: 13.9, minW: .3 }, { g: no.g, name: 'plaque asur', from: 6.0, to: 13.9, minW: .07 }];
     Wd.on(t => {
@@ -441,19 +462,19 @@ window.STORY = function (K) {
   // ================================================================ BEAT 3 (14): the door is closed; the heart-box stays by the bubbles; three shields 1 2 3 (right to left) light one after another
   function beat3(dur) {
     const [Wd, S] = start();
-    const door = doorAt(Wd, -.83, 2.3, false, true); door.g.scale.set(.82, .66, 1);
-    const at = [[.92, 2.47], [.42, 2.47], [.92, 2.05], [.42, 2.05]];
-    const bubs = at.map(([x, y], i) => bubIcon(Wd, 'bubble' + i, x, y, .34, SOFTS[i]));
-    const heart = heartIcon(Wd, -.06, 2.2); heart.scale.setScalar(.85);
-    plate(Wd, door.g, 1.15, 1.25);
+    const door = closedDoor(Wd, -1.13, 2.13);
+    const at = [[1.27, 2.47], [.65, 2.47], [1.27, 1.92], [.65, 1.92]];
+    const bubs = at.map(([x, y], i) => bubIcon(Wd, 'bubble' + i, x, y, .5, SOFTS[i]));
+    const heart = heartIcon(Wd, -.22, 2.2); heart.scale.setScalar(.85);
+    plate(Wd, door.g, .78, 1.08);
     const G = new THREE.Group(); Wd.add(G);
-    const sh = [.9, -.05, -1.0].map((x, i) => { const s = shield(Wd, 'shield' + (i + 1), x, 1.42, .86, String(i + 1)); G.add(s.g); return s; });
-    plate(Wd, G, 2.5, .68, -.05, 1.42);
+    const sh = [.89, -.08, -1.05].map((x, i) => { const s = shield(Wd, 'shield' + (i + 1), x, 1.23, .8, String(i + 1)); G.add(s.g); return s; });
+    plate(Wd, G, 2.5, .62, -.08, 1.23);
     const tags = tagOne(Wd, ['שלושה', 'דברים'], TAG_BLUE);
     Wd.mustSee = [{ g: G, name: 'three shields', from: 3.0, to: 13.9, minW: .26 }, { g: door.g, name: 'closed door', from: .8, to: 13.9, minW: .07 }, { g: heart, name: 'heartbox icon', from: .8, to: 13.9, minW: .03 }];
     Wd.on(t => {
       bubs.forEach(b => b.set(t, 1));
-      heart.position.x = -.06 + .015 * Math.sin(t * 13);
+      heart.position.x = -.22 + .015 * Math.sin(t * 13);
       sh.forEach((s, i) => { const t0 = 1.2 + i * 1.3; s.set(t, sm(P(t0 + .5, t0 + 1.1, t)), popE(P(t0, t0 + .6, t))); });
       tags.set(popE(P(5.4, 6.1, t)));
       S.gr.f.set(t, { smile: -.1, talk: talkAmt(t, 15), look: [-1, .2] });
@@ -495,11 +516,14 @@ window.STORY = function (K) {
     const meter = item(Wd, 'meter', -.85, 2.34), MW = 2.2;
     plate(Wd, meter, MW + .08, .46, 0, .06);
     meter.add(box(MW + .08, .3, .03, DARK));
-    const bg = box(MW, .22, .02, 0xffffff); bg.position.z = .025; meter.add(bg);
+    const bg = box(MW, .22, .02, 0xd9d9e0); bg.position.z = .025; meter.add(bg);
     const fill = box(MW, .2, .02, 0xd6283c); fill.position.z = .045; meter.add(fill);
     for (let i = 1; i < 5; i++) { const k = box(.03, .1, .01, DARK); k.position.set(-MW / 2 + i * MW / 5, -.06, .07); meter.add(k); }
     const pin = new THREE.Group(); meter.add(pin);
     const tri = new THREE.Shape(); tri.moveTo(-.11, .2); tri.lineTo(.11, .2); tri.lineTo(0, 0); tri.closePath(); extr(tri, .03, 0x1c1c24, .06, pin);
+    const chev = [0, 1, 2].map(() => { const c = new THREE.Group();
+      for (const u of [1, -1]) { const b = box(.14, .035, .01, 0x1c1c24); b.position.y = u * .04; b.rotation.z = -u * .7; c.add(b); }
+      meter.add(c); return c; });
     const fun = sign(Wd, 'plaque hanaa', .82, 2.34, .9, 'הנאה', 0x8d5aa8);
     const sh = shield(Wd, 'shield2', -.55, 1.55, .9, '2');
     const src = bubIcon(Wd, 'bubble source', .9, 1.62, .42, SOFTS[1]);
@@ -509,10 +533,11 @@ window.STORY = function (K) {
     Wd.on(t => {
       sh.set(t, sm(P(.6, 1.6, t)), popE(P(.2, .9, t)));
       src.set(t, 1); arcs.set(t, sm(P(1.0, 1.8, t)));
-      const push = sm(P(1.6, 3.0, t)) * (1 - sm(P(3.6, 4.6, t)));
-      const v = .02 + .34 * push + .012 * Math.sin(t * 17) * (t > 1.6 ? 1 : 0) + .006;   // 0 = empty, right end
-      pin.position.set(MW / 2 - MW * v - .02, .15, 0);
-      fill.scale.x = Math.max(.01, v); fill.position.x = MW / 2 * (1 - Math.max(.01, v));
+      const rise = sm(P(1.4, 3.0, t)), fall = sm(P(3.8, 6.2, t));
+      const v = Math.max(.012, mix(.3 + .45 * rise, .012, fall) + .015 * Math.sin(t * 17) * rise * (1 - fall));   // 0 = empty, right end
+      pin.position.set(MW / 2 - MW * v, .15, 0);
+      fill.scale.x = v; fill.position.x = MW / 2 * (1 - v);
+      chev.forEach((c, i) => { c.visible = t > 3.8; c.position.set(-.45 + i * .4 + .1 * ((t * 1.3) % 1), -.27, .07); });
       markAt(t, M.ck, M.sk, meter, -.45, -.76, 4.4, .85);
       tags.set(popE(P(5.0, 5.7, t)));
       S.gr.f.set(t, { smile: .1, talk: talkAmt(t, 15), look: [-1, .2] });
@@ -525,7 +550,7 @@ window.STORY = function (K) {
   // ================================================================ BEAT 6 (14, good): shield 3; the grey stone does not move when the arcs hit it, the bubbles around it bob; "מסכים" stays dark and struck through; check on the stone
   function beat6(dur) {
     const [Wd, S] = start();
-    const stone = item(Wd, 'stone', -.52, 1.42);
+    const stone = item(Wd, 'stone', -.52, 1.69); stone.scale.y = .86;
     plate(Wd, stone, 1.6, .72, 0, .02);
     const poly = pts => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
     const PTS = [[-.78, -.3], [-.7, .02], [-.45, .12], [-.3, .34], [.08, .27], [.32, .38], [.55, .14], [.74, .06], [.78, -.3]];
@@ -533,10 +558,10 @@ window.STORY = function (K) {
     extr(poly(PTS), .03, 0x8d8d96, .014, stone);
     for (const [a, b] of [[[-.45, .12], [-.2, -.08]], [[-.2, -.08], [-.3, -.3]], [[.08, .27], [.18, 0]], [[.18, 0], [.55, .14]], [[.18, 0], [.3, -.3]]]) {
       const m = box(Math.hypot(b[0] - a[0], b[1] - a[1]), .025, .01, DKG); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, .05); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); stone.add(m); }
-    const nm = sign(Wd, 'plaque even', -.34, 2.08, .9, 'אבן', 0x6d6d78);
+    const nm = sign(Wd, 'plaque even', -.52, 1.125, .9, 'אבן', 0x6d6d78);
     const yes = sign(Wd, 'plaque maskim', .75, 1.14, .9, 'מסכים', 0x4a4a55, '#d8d8de'); strike(yes.p, .84).material.color.set(0xffffff);
     const sh = shield(Wd, 'shield3', -1.86, 2.46, .8, '3');
-    const bubs = [[.85, 2.42], [.36, 2.55], [-1.02, 2.54]].map(([x, y], i) => bubIcon(Wd, 'bubble' + i, x, y, .36, SOFTS[i]));
+    const bubs = [[.72, 2.42], [-.1, 2.42], [-.94, 2.42]].map(([x, y], i) => bubIcon(Wd, 'bubble' + i, x, y, .54, SOFTS[i]));
     const arcs = waves(Wd, .95, .42, 1.62);
     const M = mkCheck(Wd), tags = tagOne(Wd, ['כאבן', 'דומם'], TAG_NEU);
     Wd.mustSee = [{ g: stone, name: 'stone', from: .8, to: 13.9, minW: .16 }, { g: yes.g, name: 'plaque maskim', from: .8, to: 13.9, minW: .07 }, { g: nm.g, name: 'plaque even', from: .8, to: 13.9, minW: .07 }];
@@ -575,5 +600,10 @@ window.STORY = function (K) {
     return Wd;
   }
 
-  return { hook, scenes: [beat1, beat2, beat3, beat4, beat5, beat6], answer };
+  const clean = fn => dur => {
+    const Wd = fn(dur), p = new THREE.Vector3(); Wd.scene.updateMatrixWorld(true);
+    Wd.scene.traverse(o => { if (!o.isMesh) return; o.getWorldPosition(p); if (p.z < -2.2 && !(o.geometry.parameters && o.geometry.parameters.width > 8)) o.castShadow = false; });
+    return Wd;
+  };
+  return { hook: clean(hook), scenes: [beat1, beat2, beat3, beat4, beat5, beat6].map(clean), answer: clean(answer) };
 };
