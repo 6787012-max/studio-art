@@ -581,22 +581,22 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): the door open with warm light, three small gold shields in a row, the heart clean; both heroes smiling
   function answer(dur) {
     const [Wd, S] = start();
-    const door = doorAt(Wd, -.3, 1.58, true, false); door.g.scale.set(.8, .8, 1);
+    const door = doorAt(Wd, -4.05, 3.55, true, false); door.g.scale.set(1, 1, 1);
     plate(Wd, door.g, 1.48, 1.75, 0, -.25);
-    const hg = item(Wd, 'heart', -1.45, 1.8), hp = heartPlane(.66, .56); hg.add(hp);
-    const sh = [1.05, .72, .39].map((x, i) => shield(Wd, 'shield' + (i + 1), x, 2.02, .42, ''));
-    S.gr.g.position.x = 1.7; S.bx.g.position.x = -1.74;
+    const hg = item(Wd, 'heart', -5.25, 3.55), hp = heartPlane(.66, .56); hg.add(hp);
+    const sh = [5.3, 4.55, 3.8].map((x, i) => shield(Wd, 'shield' + (i + 1), x, 3.5, .8, ''));
+    S.gr.g.position.x = 3.05; S.bx.g.position.x = -3.05;
     Wd.center = [0, 1.6]; Wd.ansD = 6.4;
     Wd.mustSee = [{ g: hg, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }, { g: door.g, name: 'open door', from: 1.5, to: 19.9, minW: .08 }];
     Wd.on(t => {
       door.set(t, .95 + .05 * Math.sin(t * 2));
-      hp.userData.set(0, '#d23a4a'); hg.scale.setScalar(1 + .035 * Math.sin(t * 3.4));
+      hp.userData.set(0, '#d23a4a'); hg.scale.setScalar(1.3 * (1 + .035 * Math.sin(t * 3.4)));
       sh.forEach((s, i) => s.set(t, 1, popE(P(1 + i * .5, 1.6 + i * .5, t))));
       S.gr.set(1 + .015 * Math.sin(t * 2)); S.bx.set(1 + .015 * Math.sin(t * 2 + 1));
       S.gr.f.set(t, { smile: .9, talk: 0, look: [-.5, 0] });
       S.bx.f.set(t, { smile: .9, talk: 0, look: [.5, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 27/12: whole answer card in frame, heroes beside it
     return Wd;
   }
 
