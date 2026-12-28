@@ -592,7 +592,8 @@ window.STORY = function (K) {
     Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [hp.g, gt.g]; S.gr.g.position.x = 3.1; S.bx.g.position.x = -3.05;
     Wd.mustSee = [{ g: heartG, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
     Wd.on(t => {
-      heart.userData.set(0, '#d23a4a'); heartG.scale.setScalar(1 + .035 * Math.sin(t * 3.4)); hp.g.visible = t > 1.2; door.set(t, .95 + .05 * Math.sin(t * 2)); gt.g.visible = t > 1.2;
+      heart.userData.set(0, '#d23a4a'); heartG.scale.setScalar(1 + .035 * Math.sin(t * 3.4)); hp.g.visible = t > 1.2; door.set(t, .02 + .02 * Math.sin(t * 2));   // closed: "forbidden even to listen"
+      gt.g.visible = t > 1.2;
       S.gr.set(1 + .015 * Math.sin(t * 2)); S.bx.set(1 + .015 * Math.sin(t * 2 + 1));
       S.gr.f.set(t, { smile: .9, talk: 0, look: [-.5, 0] });
       S.bx.f.set(t, { smile: .9, talk: 0, look: [.5, 0] });
