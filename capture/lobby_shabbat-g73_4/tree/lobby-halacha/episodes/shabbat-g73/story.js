@@ -187,13 +187,14 @@ window.STORY = function (K) {
     return { g, peel: (from, to) => segs.forEach(m => { m.visible = !(m.userData.cx >= from && m.userData.cx <= to); }) };
   }
   // a flat ribbon of peel along a centre line: dark band with a light middle line
-  function ribbon(par, n, z) {
+  function ribbon(par, n, z, cols) {
     const mk = (col, dz) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
       const ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); geo.setIndex(ix);
       const m = new THREE.Mesh(geo, flat(col)); m.position.z = z + dz; m.frustumCulled = false; par.add(m); return m;
     };
-    const layers = [[mk(DARK, 0), 1.28], [mk(CUKE, .002), 1], [mk(STRIPE, .004), .26]];
+    const [c0, c1, c2, w2] = cols || [DARK, CUKE, STRIPE, .26];
+    const layers = [[mk(c0, 0), 1.28], [mk(c1, .002), 1], [mk(c2, .004), w2]];
     return (pts, w) => layers.forEach(([m, k]) => {
       const a = m.geometry.attributes.position.array;
       pts.forEach((p, i) => {
@@ -449,7 +450,7 @@ window.STORY = function (K) {
   // ---------------------------------------------------------------- 6. BEAT 86-100 (good): a red APPLE, a peel ribbon coming off, slides at once to the gold block "אכילה"; "סמוך" "לאכילה"; check on the block
   function pairTag(Wd, a, b, x, y) {
     const g = new THREE.Group(); g.position.set(x, y, WZ + .05); g.userData.box = 'tag'; Wd.add(g); ghost(g, 0, 0, .02, 1.14, .44);
-    [[a, .29], [b, -.29]].forEach(([w1, wx]) => { const m = texPlane(.56, .44, drawTag(w1, ST.green), { cw: 360 }); m.position.x = wx; g.add(m); });
+    [[a, .36, .46], [b, -.23, .68]].forEach(([w1, wx, tw]) => { const m = texPlane(tw, .44, drawTag(w1, ST.green), { cw: Math.round(tw * 643) }); m.position.x = wx; g.add(m); });
     return g;
   }
   function s6(dur) {
@@ -459,7 +460,7 @@ window.STORY = function (K) {
     word(B, 'אכילה', INK, .96, .42, 0, .22, .022);
     const pl = new THREE.Group(); pl.position.set(0, -.25, .012); B.add(pl); draw(pl, PLATE);
     const A = item(Wd, 'apple', 1.85, 2.09, 1.2, 1.22); draw(A, APPLE);
-    const rg = new THREE.Group(); A.add(rg); const setR = ribbon(rg, 24, .03);
+    const rg = new THREE.Group(); A.add(rg); const setR = ribbon(rg, 24, .03, [DK, 0xd8362c, 0xfff0cf, .5]);   // the peel of a red apple is red, cream inside
     const tT = pairTag(Wd, 'סמוך', 'לאכילה', -2.25, 2.12);
     const J = judge(Wd, 'check', 0x8fe0a0);
     Wd.on(t => {
