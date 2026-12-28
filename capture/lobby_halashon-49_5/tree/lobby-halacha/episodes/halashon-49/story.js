@@ -550,17 +550,17 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): the zig-zag stops before the heart, the heart is clean and warm red, the plaque "חברו" gold; both heroes smiling; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, -1.85, 1.45), fp = friendPlate(Wd, 3.2, 1.45, .65);
-    Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [dg.g, fp.g];
+    const dg = diagram(Wd, -4.6, 3.3, 'heart'), fp = friendPlate(Wd, 4.6, 3.3, .7);
+    Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [dg.g, fp.g]; S.gr.g.position.x = 3.1; S.bx.g.position.x = -3.05;
     Wd.mustSee = [{ g: dg.heartG, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
     Wd.on(t => {
-      dg.set(t, { u: .55 * sm(P(1.4, 5, t)), col: '#d23a4a', shake: t > 5 }); dg.g.visible = t > 1.2;
+      dg.set(t, { col: '#d23a4a' }); dg.g.visible = t > 1.2;
       fp.set(t, { gold: 1 }); fp.g.visible = t > 2.6;
       S.gr.set(1 + .015 * Math.sin(t * 2)); S.bx.set(1 + .015 * Math.sin(t * 2 + 1));
       S.gr.f.set(t, { smile: .9, talk: 0, look: [-.5, 0] });
       S.bx.f.set(t, { smile: .9, talk: 0, look: [.5, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 28/12: whole answer card in frame, heroes beside it
     return Wd;
   }
 
