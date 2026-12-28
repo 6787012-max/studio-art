@@ -554,16 +554,17 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): the dish turned away, the arcs fade before it, the heart clean warm red; both heroes smiling; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const dg = diagram(Wd, -1.25, 1.4, 1);
-    Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [dg.g];
-    Wd.mustSee = [{ g: dg.heartG, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
+    const hp = icon(Wd, -4.6, 3.3, 1.7, 1.3), heartG = new THREE.Group(), heart = heartPlane(1.15, .95); heartG.position.z = .06; heartG.add(heart); hp.p.add(heartG);   // 28/12: clean heart above the left hero
+    const ds = icon(Wd, 4.6, 3.3, 1.48, 1.3), dish = dishIcon(); dish.g.position.z = .02; dish.g.scale.setScalar(1.08); ds.p.add(dish.g);
+    Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [hp.g, ds.g]; S.gr.g.position.x = 3.1; S.bx.g.position.x = -3.05;
+    Wd.mustSee = [{ g: heartG, name: 'clean heart', from: 1.5, to: 19.9, minW: .05 }];
     Wd.on(t => {
-      dg.set(t, { ang: PI * sm(P(1.4, 4, t)), col: '#d23a4a', stop: DX + .95, lit: .6 * (1 - sm(P(4, 8, t))), go: 1 - .5 * sm(P(4, 9, t)) }); dg.g.visible = t > 1.2;
+      heart.userData.set(0, '#d23a4a'); heartG.scale.setScalar(1 + .035 * Math.sin(t * 3.4)); hp.g.visible = t > 1.2; dish.head.rotation.z = .07 * Math.sin(t * 2.3); ds.g.visible = t > 1.2;
       S.gr.set(1 + .015 * Math.sin(t * 2)); S.bx.set(1 + .015 * Math.sin(t * 2 + 1));
       S.gr.f.set(t, { smile: .9, talk: 0, look: [-.5, 0] });
       S.bx.f.set(t, { smile: .9, talk: 0, look: [.5, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 28/12: whole answer card in frame, heroes beside it
     return Wd;
   }
 
