@@ -370,7 +370,7 @@ window.STORY = function (K) {
     Wd.mustSee = [{ g: B.g, name: 'balance scale', from: .8, to: 13.9, minW: .26 }, { g: T, name: 'claim tile', from: 2.0, to: 13.9, minW: .055 }];
     Wd.on(t => {
       const inn = sm(P(2.6, 4.8, t)), tip = sm(P(4.6, 6.0, t));
-      B.set(-.16 * tip + .01 * Math.sin(t * 2.6));
+      B.set(.16 * tip + .01 * Math.sin(t * 2.6));
       const p = B.pans[1].p.position, tx = .6 + p.x, ty = 2.0 + p.y - .5;
       T.position.set(mix(.65, tx, inn) - .6, mix(ty, ty, inn) - 2.0 + .02 * Math.sin(t * 4) * (1 - inn), .2);
       pop(tl, t, 1.0, 1 + .03 * Math.sin(t * 4));
