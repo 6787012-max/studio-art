@@ -651,17 +651,17 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): slow crane; heroes smiling; the red notebook clean; the two plates of beat 1 small at the sides; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const rn = redNb(Wd, -2.7, 1.1);
-    const sd = sidPlate(Wd, 2.9, 1.55, .5), lk = linkPlateK(Wd, -3.3, 1.55, .5);
-    Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [rn.G, sd.g, lk.g];
+    const rn = redNb(Wd, -1.9, 1.1);
+    const sd = sidPlate(Wd, 4.6, 3.3, .6), lk = linkPlateK(Wd, -4.6, 3.3, .6);
+    Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [rn.G, sd.g, lk.g]; S.fr.g.position.x = 3.1;
     Wd.on(t => {
       sd.glow(t, 1); lk.draw(t, .2);
       rn.glow(.6 + .3 * Math.sin(t * 2));
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
-      S.bu.set(BUB, 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
+      S.bu.set([-3.05, BUB[1], BUB[2]], 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
       S.bu.f.set(t, { smile: .8, talk: 0, look: [1, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 30/12: whole answer card in frame, heroes beside it
     return Wd;
   }
 
