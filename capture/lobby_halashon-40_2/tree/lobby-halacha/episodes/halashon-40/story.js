@@ -623,18 +623,18 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): slow crane; heroes smiling; red notebook clean; the three plates and the letter; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const rn = redNb(Wd, -2.7, 1.1), lt = letter(Wd);
-    const p1 = wordPlate(Wd, 3.0, 1.5, 'חרטה'), p2 = wordPlate(Wd, 1.9, 1.5, 'וידוי'), p3 = wordPlate(Wd, .8, 1.5, 'קבלה');
-    lt.g.position.set(-1.9, TOP + .03, 1.3); lt.g.rotation.y = .2;
-    Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [rn.G, p1.g, p2.g, p3.g, lt.g];
+    const rn = redNb(Wd, -1.9, 1.1), lt = letter(Wd);
+    const p1 = wordPlate(Wd, 4.55, 3.4, 'חרטה'), p2 = wordPlate(Wd, 4.55, 2.5, 'וידוי'), p3 = wordPlate(Wd, -4.55, 3.2, 'קבלה');
+    lt.g.position.set(1.9, TOP + .03, 1.3); lt.g.rotation.y = .2;
+    Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [rn.G, p1.g, p2.g, p3.g, lt.g]; S.fr.g.position.x = 3.1;
     Wd.on(t => {
       p1.light(.8 + .2 * Math.sin(t * 2)); p2.light(.8 + .2 * Math.sin(t * 2 + 1)); p3.light(.8 + .2 * Math.sin(t * 2 + 2));
       rn.glow(.6 + .3 * Math.sin(t * 2));
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
-      S.bu.set(BUB, 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
+      S.bu.set([-3.05, BUB[1], BUB[2]], 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
       S.bu.f.set(t, { smile: .8, talk: 0, look: [1, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 02/01: whole answer card in frame, heroes beside it
     return Wd;
   }
 
