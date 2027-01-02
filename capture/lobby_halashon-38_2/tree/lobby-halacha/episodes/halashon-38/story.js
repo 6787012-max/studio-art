@@ -553,15 +553,15 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): slow crane; heroes smiling, shield on the wall, notebooks, open book; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const lec = lectern(Wd, 2.25, -.3); lec.g.scale.setScalar(.9); const sh = shieldIcon(Wd, .1, 2.15), nb = notebooks(Wd, 1.0, .95);
+    const lec = lectern(Wd, 4.42, -.6); lec.g.scale.setScalar(.8); const sh = shieldIcon(Wd, -4.55, 3.2), nb = notebooks(Wd, 1.0, .95);
     Wd.center = [0, 1.6]; Wd.ansD = 6.4; Wd.fixed = [lec.g, sh.g, nb.g];
     Wd.on(t => {
       sh.glow(.35 + .3 * Math.sin(t * 2)); nb.idle(t, 1);
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
-      S.fr.g.position.x = -.5; S.bu.set([-1.5, BUB[1], BUB[2]], 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
+      S.fr.g.position.x = 3.1; S.bu.set([-3.05, BUB[1], BUB[2]], 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
       S.bu.f.set(t, { smile: .8, talk: 0, look: [1, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 02/01: whole answer card in frame, heroes beside it
     return Wd;
   }
 
