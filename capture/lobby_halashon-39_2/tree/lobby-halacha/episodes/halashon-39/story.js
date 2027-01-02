@@ -596,17 +596,17 @@ window.STORY = function (K) {
   // ================================================================ ANSWER (20 s): slow crane; heroes smiling; the puzzle pieces joined on the wall; the shield beside the shop icon; no cross
   function answer(dur) {
     const Wd = mkWorld({}); const S = stage(Wd);
-    const shop = shopIcon(Wd, SHOPX, SHOPY), sh = shieldIcon(Wd, 2.9, SHY);
-    const pz = icon(Wd, PUZA, PUZY, 2.0, 1.2);
+    const shop = shopIcon(Wd, 4.55, 2.35), sh = shieldIcon(Wd, 4.55, 3.55);
+    const pz = icon(Wd, -4.55, 3.2, 2.0, 1.2);
     const pL = puzzle(PZC, 1.0), pR = puzzle(PZC2, 1.0); pL.position.x = -.21; pR.position.x = .21; pz.p.add(pL); pz.p.add(pR);
-    Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [shop.g, sh.g, pz.g];
+    Wd.center = [.2, 1.6]; Wd.ansD = 6.4; Wd.fixed = [shop.g, sh.g, pz.g]; S.fr.g.position.x = 3.1;
     Wd.on(t => {
       sh.glow(.3 + .2 * Math.sin(t * 2));
       S.fr.f.set(t, { smile: .9, talk: 0, look: [1, 0] });
-      S.bu.set(BUB, 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
+      S.bu.set([-3.05, BUB[1], BUB[2]], 1 + .015 * Math.sin(t * 2)); S.bu.g.rotation.y = .3;
       S.bu.f.set(t, { smile: .8, talk: 0, look: [1, 0] });
     });
-    Wd.camAns = cuts([[20, HH(crane([0, 1.6, -1.0], { dur: 20, dist0: 5.2, dist1: 4.8, h0: 1.0, h1: 2.2, a0: 6, a1: -6, fov0: 44, fov1: 42, ease: 'out' }), 25)]]);
+    Wd.camAns = cuts([[20, HH(K.crane([0, 1.8, .4], { dur: 20, dist0: 7.0, dist1: 6.85, h0: 0, h1: .3, a0: 2, a1: -2, fov0: 42, fov1: 42, ease: 'out' }), 25)]]);   // 02/01: whole answer card in frame, heroes beside it
     return Wd;
   }
 
